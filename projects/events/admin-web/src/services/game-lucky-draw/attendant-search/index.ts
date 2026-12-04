@@ -29,10 +29,16 @@ export const useServicesGameLuckyDrawAttendantSearch: Types.Service = async (req
          query = query.eq('has_won', true);
       } else if (filter === 'NOT_WINNER') {
          query = query.eq('has_won', false);
+      } else if (filter === 'ABSENT_FORFEITED') {
+         query = query.contains('custom_metadata', { is_absent_forfeited: true });
       } else if (filter === 'EMAIL_SENT') {
          query = query.eq('email_status', 'SENT');
       } else if (filter === 'EMAIL_PENDING') {
          query = query.or('email_status.is.null,email_status.eq.NOT_SENT,email_status.eq.FAILED');
+      } else if (filter === 'DRAW_ELIGIBLE') {
+         query = query.eq('is_draw_eligible', true);
+      } else if (filter === 'DRAW_INELIGIBLE') {
+         query = query.eq('is_draw_eligible', false);
       }
 
       const attendants = await query.order('ticket_code', { ascending: false }).range(from, to);

@@ -15,12 +15,14 @@ CREATE TYPE check_in_method_type AS ENUM (
 CREATE TABLE public.lucky_draw_attendants (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     game_id UUID NOT NULL REFERENCES public.games(id) ON DELETE CASCADE,
+    salutation TEXT DEFAULT NULL CHECK (salutation IS NULL OR salutation IN ('Anh', 'Chị', 'Ông', 'Bà')),
     full_name TEXT NOT NULL,
     email TEXT,
     phone TEXT,
     ticket_code TEXT NOT NULL,
     company_name TEXT,
     department TEXT,
+    representative_salutation TEXT DEFAULT NULL CHECK (representative_salutation IS NULL OR representative_salutation IN ('Anh', 'Chị', 'Ông', 'Bà')),
     representative TEXT,
     custom_metadata JSONB DEFAULT '{}'::jsonb,
     qr_code_payload TEXT UNIQUE NOT NULL,
@@ -31,6 +33,7 @@ CREATE TABLE public.lucky_draw_attendants (
     checked_in_by UUID REFERENCES public.accounts(id) ON DELETE SET NULL,
     check_in_method check_in_method_type,
     has_won BOOLEAN DEFAULT false,
+    is_draw_eligible BOOLEAN NOT NULL DEFAULT true,
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now(),
 

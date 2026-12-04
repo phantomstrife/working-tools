@@ -17,6 +17,12 @@ export const vi = {
          description: `Không có dữ liệu nào phù hợp với tiêu chí tìm kiếm của bạn. Vui lòng thử lại với các tiêu chí khác.`,
          retry: 'Thử lại',
       },
+      app_version_tag: {
+         tooltip_synced: 'Phiên bản hiện tại: {{client}} (Máy chủ: {{server}}) · Nhấn để kiểm tra cập nhật',
+         tooltip_mismatch: 'Có phiên bản mới! Trình duyệt: {{client}} → Máy chủ: {{server}} · Nhấn để tải lại trang',
+         update_label: 'Cập nhật',
+         checking: 'Đang kiểm tra phiên bản...',
+      },
    },
    features: {
       authorize: {
@@ -124,7 +130,7 @@ export const vi = {
                create_game_title: 'Tạo trò chơi mới',
                create_game_description: 'Khởi tạo trò chơi tương tác mới thuộc sự kiện của công ty.',
                edit_game_title: 'Cập nhật trò chơi',
-               edit_game_description: 'Chỉnh sửa tên, trạng thái hoặc mô tả của trò chơi.',
+               edit_game_description: 'Chỉnh sửa tên, trạng thái, giao diện hoặc mô tả của trò chơi.',
                delete_game_title: 'Xác nhận xóa trò chơi',
                delete_game_description: 'Hành động này không thể hoàn tác.',
                delete_game_message: 'Bạn có chắc chắn muốn xóa trò chơi "{{name}}" khỏi sự kiện này không?',
@@ -205,6 +211,9 @@ export const vi = {
                status: {
                   label: 'Trạng thái trò chơi',
                },
+               theme: {
+                  label: 'Giao diện trò chơi (Theme)',
+               },
                description: {
                   label: 'Mô tả trò chơi',
                   placeholder: 'Ghi chú thể lệ hoặc mô tả ngắn về trò chơi...',
@@ -212,6 +221,10 @@ export const vi = {
             },
             game_types: {
                LUCKY_DRAW: 'Quay số trúng thưởng (LUCKY DRAW)',
+            },
+            themes: {
+               'theme-02': 'Giao diện 02 — Mặc định cũ',
+               'theme-03': 'Giao diện 03 — Màn hình LED 7.2m × 2.6m',
             },
             statuses: {
                PENDING: 'Chờ cấu hình (PENDING)',
@@ -240,6 +253,7 @@ export const vi = {
          overview: {
             prize: 'Giải thưởng',
             staff: 'Nhân viên',
+            reset_game: 'Đặt lại dữ liệu game',
          },
       },
       lucky_draw: {
@@ -272,15 +286,20 @@ export const vi = {
                   winner_group: 'Trạng thái trúng thưởng',
                   winner: 'Đã trúng thưởng',
                   not_winner: 'Chưa trúng thưởng',
+                  absent: 'Vắng mặt (hủy giải)',
                   email_group: 'Trạng thái Email',
                   email_sent: 'Đã gửi Email',
                   email_pending: 'Chưa gửi / Lỗi',
+                  eligibility_group: 'Quyền quay thưởng',
+                  draw_eligible: 'Được quay thưởng',
+                  draw_ineligible: 'Không được quay thưởng',
                },
             },
             table: {
                headers: {
                   citizen_id: 'CCCD / CMND',
                   full_name: 'Họ và tên',
+                  salutation: 'Danh xưng',
                   representative: 'Người đại diện',
                   representative_phone: 'SĐT đại diện',
                   phone: 'Số điện thoại',
@@ -290,8 +309,15 @@ export const vi = {
                   ticket_code: 'Mã vé',
                   email_status: 'Email',
                   checked_in: 'Check-In',
+                  draw_eligible: 'Quay thưởng',
                   has_won: 'Trúng thưởng',
                   actions: 'Thao tác',
+               },
+               toggle: {
+                  enabled_title: 'Đang cho phép tham gia quay thưởng — Nhấn để tắt',
+                  disabled_title: 'Đang loại khỏi lượt quay thưởng — Nhấn để bật',
+                  enable_aria: 'Bật quyền quay thưởng cho {{name}}',
+                  disable_aria: 'Tắt quyền quay thưởng cho {{name}}',
                },
                badges: {
                   accommodation_true: 'true',
@@ -299,6 +325,7 @@ export const vi = {
                   checked_in: 'Đã Check-In',
                   pending: 'Chờ',
                   winner: 'Trúng thưởng',
+                  absent: 'Vắng mặt',
                   no: 'Chưa',
                   email_NOT_SENT: 'Chưa gửi',
                   email_SENDING: 'Đang gửi...',
@@ -332,6 +359,8 @@ export const vi = {
                email_batch_success: 'Đã gửi thành công {{sent}}/{{total}} email qua {{provider}}.',
                email_batch_partial: 'Đã gửi {{sent}}/{{total}} email ({{failed}} thất bại) qua {{provider}}.',
                select_attendants_first: 'Vui lòng chọn ít nhất một người tham dự trong bảng để gửi email.',
+               eligibility_enabled: 'Đã bật quyền quay thưởng cho {{name}} ({{ticket}}).',
+               eligibility_disabled: 'Đã tắt quyền quay thưởng cho {{name}} ({{ticket}}).',
             },
          },
          attendant_form: {
@@ -340,6 +369,10 @@ export const vi = {
                history: 'Lịch sử chỉnh sửa',
             },
             fields: {
+               salutation: {
+                  label: 'Danh xưng',
+                  placeholder: '-- Chọn danh xưng --',
+               },
                full_name: {
                   label: 'Họ và tên',
                   placeholder: 'Ví dụ: Nguyễn Văn A',
@@ -368,6 +401,18 @@ export const vi = {
                   label: 'Phòng ban',
                   placeholder: 'Ví dụ: Kỹ thuật',
                },
+               representative_salutation: {
+                  label: 'Danh xưng người đại diện',
+                  placeholder: '-- Chọn danh xưng --',
+               },
+               representative: {
+                  label: 'Người đại diện',
+                  placeholder: 'Ví dụ: Trần Văn B',
+               },
+               representative_phone: {
+                  label: 'SĐT người đại diện',
+                  placeholder: '0909876543',
+               },
                sale_in_charge: {
                   label: 'Sale phụ trách',
                   placeholder: 'Ví dụ: Lê Văn C',
@@ -375,6 +420,16 @@ export const vi = {
                accommodation: {
                   label: 'Lưu trú (VIP)',
                   checkbox_label: 'Khách lưu trú VIP (gửi kèm nút Xác nhận / Thay đổi trong Email)',
+               },
+               is_checked_in: {
+                  label: 'Trạng thái check-in',
+                  checkbox_label: 'Đã check-in tham dự sự kiện',
+                  checked_in_at_hint: 'Đã check-in lúc {{time}}',
+               },
+               is_draw_eligible: {
+                  label: 'Quyền quay thưởng',
+                  checkbox_label: 'Cho phép tham gia quay thưởng',
+                  hint: 'Tắt để loại khách này khỏi tất cả lượt quay, kể cả danh sách ưu tiên.',
                },
                qr_code_payload: {
                   label: 'Mã định danh QR (Tự động tạo)',
@@ -406,10 +461,12 @@ export const vi = {
                   GUARD_EDIT: 'Cổng Guard',
                },
                fields: {
+                  salutation: 'Danh xưng',
                   full_name: 'Họ và tên',
                   citizen_id: 'CCCD / CMND',
                   email: 'Email',
                   phone: 'Số điện thoại',
+                  representative_salutation: 'Danh xưng người đại diện',
                   representative: 'Người đại diện',
                   representative_phone: 'SĐT người đại diện',
                },
@@ -437,6 +494,9 @@ export const vi = {
                row_prefix: 'Dòng {{row}}',
                reasons: {
                   missing_required_fields: 'Thiếu họ tên (full_name) hoặc mã vé (ticket_code)',
+                  invalid_salutation: 'Giá trị danh xưng không hợp lệ (chỉ nhận Anh, Chị, Ông, Bà)',
+                  invalid_representative_salutation:
+                     'Giá trị danh xưng đại diện không hợp lệ (chỉ nhận Anh, Chị, Ông, Bà)',
                   invalid_email: 'Định dạng email không hợp lệ',
                   invalid_accommodation: 'Giá trị accommodation không hợp lệ (chỉ nhận true hoặc false)',
                   duplicate_in_file: 'Trùng mã vé trong cùng tệp CSV',
@@ -475,6 +535,7 @@ export const vi = {
             },
             summary: {
                title: 'Thông tin khách tham dự',
+               salutation: 'Danh xưng',
                full_name: 'Họ và tên',
                citizen_id: 'Số CCCD / CMND',
                email: 'Email',
@@ -484,6 +545,10 @@ export const vi = {
                title: 'Cập nhật thông tin khách tham dự',
                description: 'Vui lòng kiểm tra và chỉnh sửa thông tin cá nhân nếu có thay đổi.',
                fields: {
+                  salutation: {
+                     label: 'Danh xưng',
+                     placeholder: '-- Chọn danh xưng --',
+                  },
                   full_name: {
                      label: 'Họ và tên',
                      placeholder: 'Nhập họ và tên',
@@ -529,6 +594,7 @@ export const vi = {
             },
             table: {
                tier_label: 'Hạng #{{tier}}',
+               designated_badge: 'Chỉ định: {{count}} người',
                headers: {
                   tier: 'Hạng giải',
                   prize: 'Giải thưởng',
@@ -580,6 +646,37 @@ export const vi = {
                description: {
                   label: 'Mô tả giải thưởng',
                   placeholder: 'Thông tin chi tiết về phần thưởng...',
+               },
+               designated_attendants: {
+                  label: 'Chỉ định người trúng giải (theo thứ hạng ưu tiên)',
+                  helper:
+                     'Hệ thống ưu tiên trao giải theo thứ tự #1 → #2 → #3 nếu khách đã check-in, chưa trúng giải và đang bật quyền quay thưởng. Nếu không ai đủ điều kiện, giải sẽ quay ngẫu nhiên.',
+                  selected_count: '{{count}} người',
+                  clear_all: 'Xóa tất cả',
+                  empty: 'Chưa chỉ định — giải thưởng này sẽ quay ngẫu nhiên trong danh sách khách đủ điều kiện.',
+                  search_placeholder: 'Tìm khách theo mã vé, họ tên, công ty...',
+                  search_prompt: 'Nhập mã vé, họ tên, công ty hoặc số điện thoại để tìm và thêm khách tham dự.',
+                  clear_search: 'Xóa từ khóa tìm kiếm',
+                  loading: 'Đang tải danh sách khách tham dự...',
+                  no_candidates: 'Chưa có khách tham dự nào trong trò chơi này.',
+                  no_search_results: 'Không tìm thấy khách tham dự phù hợp.',
+                  all_selected: 'Tất cả khách tham dự đã được thêm vào danh sách ưu tiên.',
+                  representative_prefix: 'Đại diện: {{name}}',
+                  missing_attendant: 'Khách không còn tồn tại',
+                  status: {
+                     ELIGIBLE: 'Đủ điều kiện',
+                     NOT_CHECKED_IN: 'Chưa check-in',
+                     HAS_WON: 'Đã trúng giải',
+                     ABSENT: 'Vắng mặt',
+                     INELIGIBLE: 'Đã tắt quay thưởng',
+                     MISSING: 'Không tìm thấy',
+                  },
+                  actions: {
+                     move_up: 'Tăng thứ hạng ưu tiên',
+                     move_down: 'Giảm thứ hạng ưu tiên',
+                     remove: 'Gỡ khỏi danh sách ưu tiên',
+                     add: 'Thêm vào danh sách ưu tiên',
+                  },
                },
             },
             actions: {
@@ -687,6 +784,45 @@ export const vi = {
                edit_success: 'Cập nhật thông tin nhân sự thành công.',
             },
          },
+         game_reset: {
+            modal: {
+               title: 'Đặt lại dữ liệu trò chơi',
+               description: 'Làm sạch dữ liệu quay số trước khi chạy lại trò chơi.',
+               description_admin:
+                  'Chỉ đặt lại dữ liệu quay số và khôi phục số lượng giải thưởng. Toàn bộ lịch sử check-in và danh sách khách tham dự được giữ nguyên.',
+               target_game: 'Trò chơi áp dụng',
+               scope_title: 'Phạm vi đặt lại',
+               game_data_only_label: 'Chỉ đặt lại dữ liệu quay số',
+               game_data_only_hint:
+                  'Giữ nguyên dữ liệu check-in của khách, chỉ xóa kết quả trúng giải và đặt lại số lượng giải thưởng về ban đầu.',
+               default_scope_title: 'Luôn thực hiện mặc định',
+               default_scope_winners:
+                  'Xóa toàn bộ danh sách trúng giải (lucky_draw_winners) và trạng thái trúng/vắng mặt của khách',
+               default_scope_attendants:
+                  'Đặt lại trạng thái trúng giải & vắng mặt của khách (has_won = false, xóa is_absent_forfeited)',
+               default_scope_prizes: 'Khôi phục số lượng ban đầu của tất cả giải thưởng',
+               default_scope_preserve: 'Giữ nguyên toàn bộ lịch sử check-in và danh sách khách tham dự',
+               optional_title: 'Tùy chọn nâng cao (Chỉ SUPER_ADMIN)',
+               reset_check_ins_label: 'Đặt lại trạng thái Check-in',
+               reset_check_ins_hint:
+                  'Đưa toàn bộ khách tham dự về trạng thái chưa check-in (xóa thời gian & phương thức check-in).',
+               delete_attendants_label: 'Xóa toàn bộ danh sách khách tham dự',
+               delete_attendants_hint: 'Xóa vĩnh viễn tất cả bản ghi khách tham dự của trò chơi này.',
+               delete_attendants_warning:
+                  'Cảnh báo: Toàn bộ khách tham dự của trò chơi này sẽ bị xóa vĩnh viễn và không thể khôi phục. Bạn sẽ cần nhập lại danh sách mới trước khi quay số.',
+            },
+            actions: {
+               cancel: 'Hủy',
+               confirm_saving_false: 'Xác nhận đặt lại',
+               confirm_saving_true: 'Đang đặt lại...',
+            },
+            toast: {
+               success_reset:
+                  'Đã đặt lại dữ liệu game: xóa {{winners}} lượt trúng giải, khôi phục {{prizes}} giải thưởng, đặt lại {{attendants}} khách.',
+               success_deleted:
+                  'Đã xóa dữ liệu game: xóa {{winners}} lượt trúng giải, khôi phục {{prizes}} giải thưởng, xóa {{attendants}} khách tham dự.',
+            },
+         },
       },
       guard: {
          check_in: {
@@ -754,6 +890,8 @@ export const vi = {
             edit_modal: {
                title: 'Cập nhật người đại diện',
                description: 'Nhân viên kiểm soát chỉ được phép chỉnh sửa thông tin người đại diện.',
+               representative_salutation_label: 'Danh xưng người đại diện',
+               representative_salutation_placeholder: '-- Không chọn --',
                field_label: 'Người đại diện',
                field_placeholder: 'Nhập họ tên người đại diện (để trống nếu xóa)...',
                phone_label: 'SĐT người đại diện',
@@ -773,6 +911,8 @@ export const vi = {
                error_title: 'KHÔNG THỂ CHECK-IN',
                ticket_label: 'Mã vé',
                company_label: 'Đơn vị',
+               representative_salutation_label: 'Danh xưng người đại diện',
+               representative_salutation_placeholder: '-- Không chọn --',
                representative_label: 'Người đại diện',
                representative_placeholder: 'Nhập họ tên người đại diện (nếu có)...',
                representative_phone_label: 'SĐT người đại diện',
@@ -830,6 +970,14 @@ export const vi = {
             ready: 'Sẵn sàng',
             all_awarded: 'Đã trao hết',
             remaining_count: 'Còn lại {{remaining}}/{{total}}',
+            theme_03: {
+               standby_status: 'VÒNG QUAY ĐÃ SẴN SÀNG',
+               drawing_status: 'ĐANG TÌM CHỦ NHÂN GIẢI THƯỞNG',
+               winner_status: 'CHÚC MỪNG KHÁCH MỜI MAY MẮN',
+               select_prize_status: 'VUI LÒNG CHỌN GIẢI THƯỞNG',
+               prize_exhausted_status: 'GIẢI THƯỞNG ĐÃ ĐƯỢC TRAO HẾT',
+               close_winner_overlay: 'Đóng thông báo trúng thưởng',
+            },
          },
          controls: {
             title: 'Bảng Điều Khiển Quay Số',
@@ -874,6 +1022,8 @@ export const vi = {
             preparing_short: 'Đang xử lý...',
             spinning_short: 'Đang quay...',
             stop_short: 'Dừng',
+            drag_hint: 'Kéo để di chuyển bảng điều khiển (nhấp đúp để đặt lại)',
+            reset_box_tooltip: 'Đặt lại vị trí & kích thước mặc định',
             shortcuts_hint:
                'Phím tắt: [Shift + Space] Quay số / Dừng · [Shift + W] Ẩn/hiện DS trúng giải · [Shift + H] Ẩn/hiện bảng điều khiển · [Shift + F] Toàn màn hình',
          },
@@ -988,6 +1138,8 @@ export const vi = {
          attendant: {
             not_found: 'Không tìm thấy người tham dự.',
             missing_required_fields: 'Vui lòng nhập đầy đủ Họ tên và Mã vé.',
+            invalid_salutation: 'Danh xưng không hợp lệ (chỉ chấp nhận Anh, Chị, Ông hoặc Bà).',
+            invalid_representative_salutation: 'Danh xưng đại diện không hợp lệ (chỉ chấp nhận Anh, Chị, Ông hoặc Bà).',
             duplicate_ticket_code: 'Mã vé này đã tồn tại trong trò chơi. Vui lòng sử dụng mã vé khác.',
             save_failed: 'Không thể lưu thông tin người tham dự.',
             csv_empty: 'Tệp CSV trống hoặc không có dòng dữ liệu nào.',
@@ -1015,6 +1167,12 @@ export const vi = {
             no_eligible_attendants: 'Không còn khách tham dự đủ điều kiện (đã check-in) để quay số.',
             draw_conflict: 'Có xung đột dữ liệu khi lưu kết quả quay số. Vui lòng thử lại.',
             failed: 'Không thể thực hiện quay số. Vui lòng thử lại.',
+         },
+         game_reset: {
+            forbidden:
+               'Chỉ Quản trị hệ thống (SUPER_ADMIN) hoặc Quản trị viên (ADMIN) mới có quyền đặt lại dữ liệu trò chơi.',
+            admin_option_forbidden:
+               'Tài khoản ADMIN chỉ được phép thực hiện "Chỉ đặt lại dữ liệu quay số", không được phép đặt lại Check-in hoặc xóa danh sách khách tham dự.',
          },
       },
       user: {

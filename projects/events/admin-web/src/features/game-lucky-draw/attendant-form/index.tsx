@@ -13,7 +13,9 @@ import {
    Mail,
    Phone,
    RefreshCw,
+   Trophy,
    User,
+   UserCheck,
    Users,
 } from 'lucide-react';
 
@@ -46,10 +48,12 @@ export const AttendantForm: AdminWeb.Component<Types.Properties> = (properties) 
 
    const resolveFieldLabel = (field: string) => {
       const knownFields = [
+         'salutation',
          'full_name',
          'citizen_id',
          'email',
          'phone',
+         'representative_salutation',
          'representative',
          'representative_phone',
       ];
@@ -89,6 +93,28 @@ export const AttendantForm: AdminWeb.Component<Types.Properties> = (properties) 
                onSubmit={func.onSubmit}
             >
                <div className={grid}>
+                  <FormField
+                     id="attendant-salutation"
+                     Icon={User}
+                     label={func.translate('fields.salutation.label')}
+                     error={param.errors.salutation?.message}
+                  >
+                     <select
+                        id="attendant-salutation"
+                        {...func.register('salutation')}
+                     >
+                        <option value="">{func.translate('fields.salutation.placeholder')}</option>
+                        {param.salutationOptions.map((option) => (
+                           <option
+                              key={option}
+                              value={option}
+                           >
+                              {option}
+                           </option>
+                        ))}
+                     </select>
+                  </FormField>
+
                   <FormField
                      id="attendant-full-name"
                      Icon={User}
@@ -190,6 +216,56 @@ export const AttendantForm: AdminWeb.Component<Types.Properties> = (properties) 
                   </FormField>
 
                   <FormField
+                     id="attendant-representative-salutation"
+                     Icon={User}
+                     label={func.translate('fields.representative_salutation.label')}
+                     error={param.errors.representative_salutation?.message}
+                  >
+                     <select
+                        id="attendant-representative-salutation"
+                        {...func.register('representative_salutation')}
+                     >
+                        <option value="">{func.translate('fields.representative_salutation.placeholder')}</option>
+                        {param.salutationOptions.map((option) => (
+                           <option
+                              key={option}
+                              value={option}
+                           >
+                              {option}
+                           </option>
+                        ))}
+                     </select>
+                  </FormField>
+
+                  <FormField
+                     id="attendant-representative"
+                     Icon={User}
+                     label={func.translate('fields.representative.label')}
+                     error={param.errors.representative?.message}
+                  >
+                     <input
+                        id="attendant-representative"
+                        type="text"
+                        placeholder={func.translate('fields.representative.placeholder')}
+                        {...func.register('representative')}
+                     />
+                  </FormField>
+
+                  <FormField
+                     id="attendant-representative-phone"
+                     Icon={Phone}
+                     label={func.translate('fields.representative_phone.label')}
+                     error={param.errors.representative_phone?.message}
+                  >
+                     <input
+                        id="attendant-representative-phone"
+                        type="tel"
+                        placeholder={func.translate('fields.representative_phone.placeholder')}
+                        {...func.register('representative_phone')}
+                     />
+                  </FormField>
+
+                  <FormField
                      id="attendant-sale-in-charge"
                      Icon={User}
                      label={func.translate('fields.sale_in_charge.label')}
@@ -223,6 +299,70 @@ export const AttendantForm: AdminWeb.Component<Types.Properties> = (properties) 
                         />
                         <span className={checkbox_field.label}>
                            {func.translate('fields.accommodation.checkbox_label')}
+                        </span>
+                     </label>
+                  </div>
+
+                  <div className={checkbox_field.wrapper}>
+                     <div className={checkbox_field.title_row}>
+                        <UserCheck
+                           size={15}
+                           className={checkbox_field.title_icon}
+                        />
+                        <span>{func.translate('fields.is_checked_in.label')}</span>
+                     </div>
+                     <label
+                        htmlFor="attendant-is-checked-in"
+                        className={checkbox_field.control}
+                     >
+                        <input
+                           id="attendant-is-checked-in"
+                           type="checkbox"
+                           className={checkbox_field.input}
+                           {...func.register('is_checked_in')}
+                        />
+                        <span className={checkbox_field.label_group}>
+                           <span className={checkbox_field.label}>
+                              {func.translate('fields.is_checked_in.checkbox_label')}
+                           </span>
+                           {param.mode === 'edit' &&
+                              param.attendant?.is_checked_in &&
+                              param.attendant.checked_in_at && (
+                                 <span className={checkbox_field.hint}>
+                                    {func.translate('fields.is_checked_in.checked_in_at_hint', {
+                                       time: formatDateTime(param.attendant.checked_in_at),
+                                    })}
+                                 </span>
+                              )}
+                        </span>
+                     </label>
+                  </div>
+
+                  <div className={checkbox_field.wrapper}>
+                     <div className={checkbox_field.title_row}>
+                        <Trophy
+                           size={15}
+                           className={checkbox_field.title_icon}
+                        />
+                        <span>{func.translate('fields.is_draw_eligible.label')}</span>
+                     </div>
+                     <label
+                        htmlFor="attendant-is-draw-eligible"
+                        className={checkbox_field.control}
+                     >
+                        <input
+                           id="attendant-is-draw-eligible"
+                           type="checkbox"
+                           className={checkbox_field.input}
+                           {...func.register('is_draw_eligible')}
+                        />
+                        <span className={checkbox_field.label_group}>
+                           <span className={checkbox_field.label}>
+                              {func.translate('fields.is_draw_eligible.checkbox_label')}
+                           </span>
+                           <span className={checkbox_field.hint}>
+                              {func.translate('fields.is_draw_eligible.hint')}
+                           </span>
                         </span>
                      </label>
                   </div>

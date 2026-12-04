@@ -9,7 +9,7 @@ import { RowActions } from '@admin-web/components/row-actions';
 import { AttendantForm } from '@admin-web/features/game-lucky-draw/attendant-form';
 import { AttendantImport } from '@admin-web/features/game-lucky-draw/attendant-import';
 
-import { MODAL_ID } from './constants';
+import { MODAL_ID, isAbsentForfeited } from './constants';
 import { useLogic } from './use-logic';
 import { useStyle } from './use-style';
 
@@ -110,6 +110,10 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
                               label: func.translate('toolbar.filters.not_winner'),
                               value: 'NOT_WINNER',
                            },
+                           {
+                              label: func.translate('toolbar.filters.absent'),
+                              value: 'ABSENT_FORFEITED',
+                           },
                         ],
                      },
                      {
@@ -125,6 +129,19 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
                            },
                         ],
                      },
+                     {
+                        label: func.translate('toolbar.filters.eligibility_group'),
+                        options: [
+                           {
+                              label: func.translate('toolbar.filters.draw_eligible'),
+                              value: 'DRAW_ELIGIBLE',
+                           },
+                           {
+                              label: func.translate('toolbar.filters.draw_ineligible'),
+                              value: 'DRAW_INELIGIBLE',
+                           },
+                        ],
+                     },
                   ],
                   onChange: func.handleFilterChange,
                },
@@ -136,17 +153,12 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
                   header: func.translate('table.headers.citizen_id'),
                },
                {
+                  key: 'salutation',
+                  header: func.translate('table.headers.salutation'),
+               },
+               {
                   key: 'full_name',
                   header: func.translate('table.headers.full_name'),
-                  emphasis: true,
-               },
-               {
-                  key: 'representative',
-                  header: func.translate('table.headers.representative'),
-               },
-               {
-                  key: 'representative_phone',
-                  header: func.translate('table.headers.representative_phone'),
                },
                {
                   key: 'phone',
@@ -155,6 +167,18 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
                {
                   key: 'email',
                   header: func.translate('table.headers.email'),
+               },
+               {
+                  key: 'representative',
+                  header: func.translate('table.headers.representative'),
+                  render: (row) =>
+                     row.representative?.trim()
+                        ? [row.representative_salutation?.trim(), row.representative.trim()].filter(Boolean).join(' ')
+                        : '—',
+               },
+               {
+                  key: 'representative_phone',
+                  header: func.translate('table.headers.representative_phone'),
                },
                {
                   key: 'sale_in_charge',
@@ -217,17 +241,48 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
                   ),
                },
                {
+                  key: 'is_draw_eligible',
+                  header: func.translate('table.headers.draw_eligible'),
+                  align: 'center',
+                  render: (row) => {
+                     const isEligible = Boolean(row.is_draw_eligible);
+                     const isRowPending = Boolean(param.togglingEligibilityIds[row.id]);
+
+                     return (
+                        <button
+                           type="button"
+                           role="switch"
+                           aria-checked={isEligible}
+                           aria-label={func.translate(
+                              isEligible ? 'table.toggle.disable_aria' : 'table.toggle.enable_aria',
+                              { name: row.full_name },
+                           )}
+                           title={func.translate(
+                              isEligible ? 'table.toggle.enabled_title' : 'table.toggle.disabled_title',
+                           )}
+                           disabled={isRowPending}
+                           onClick={() => void func.handleToggleEligibility(row)}
+                           className={cell.eligibility_switch({ checked: isEligible, pending: isRowPending })}
+                        >
+                           <span className={cell.eligibility_thumb({ checked: isEligible })} />
+                        </button>
+                     );
+                  },
+               },
+               {
                   key: 'has_won',
                   header: func.translate('table.headers.has_won'),
-                  render: (row) => (
-                     <span
-                        className={cell.status_badge({
-                           variant: row.has_won ? 'winner' : 'notWinner',
-                        })}
-                     >
-                        {row.has_won ? func.translate('table.badges.winner') : func.translate('table.badges.no')}
-                     </span>
-                  ),
+                  render: (row) => {
+                     const isAbsent = isAbsentForfeited(row.custom_metadata);
+                     const variant = row.has_won ? 'winner' : isAbsent ? 'absent' : 'notWinner';
+                     const labelKey = row.has_won
+                        ? 'table.badges.winner'
+                        : isAbsent
+                          ? 'table.badges.absent'
+                          : 'table.badges.no';
+
+                     return <span className={cell.status_badge({ variant })}>{func.translate(labelKey)}</span>;
+                  },
                },
                {
                   key: 'actions',
@@ -251,9 +306,7 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
 
          <Modal
             id={MODAL_ID.ATTENDANT_FORM}
-            title={
-               param.targetAttendant ? func.translate('modals.edit_title') : func.translate('modals.create_title')
-            }
+            title={param.targetAttendant ? func.translate('modals.edit_title') : func.translate('modals.create_title')}
             description={
                param.targetAttendant
                   ? func.translate('modals.edit_description')
@@ -295,7 +348,9 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
             title={func.translate('modals.delete_title')}
             description={func.translate('modals.delete_description')}
             message={func.translate('modals.delete_message', {
-               name: param.targetAttendant?.full_name ?? '',
+               name: [param.targetAttendant?.salutation?.trim(), param.targetAttendant?.full_name]
+                  .filter(Boolean)
+                  .join(' '),
                ticket: param.targetAttendant?.ticket_code ?? '',
             })}
             cancelLabel={func.translate('actions.cancel')}
