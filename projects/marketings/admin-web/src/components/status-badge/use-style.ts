@@ -1,0 +1,36 @@
+import { tv } from 'tailwind-variants';
+
+const themes = {
+   status: tv({
+      slots: {
+         wrapper: 'inline-flex w-fit items-center gap-[calc(var(--spacing-primary)/2)] px-2.5 py-1 rounded-full',
+         dot: 'size-1.5 rounded-full',
+      },
+      variants: {
+         status: {
+            ACTIVE: {
+               wrapper: 'bg-success-100 text-success-700',
+               dot: 'bg-success-500 animate-pulse',
+            },
+            INACTIVE: {
+               wrapper: 'bg-neutral-200 text-neutral-700',
+               dot: 'bg-neutral-500',
+            },
+            SUSPENDED: {
+               wrapper: 'bg-error-100 text-error-700',
+               dot: 'bg-error-500',
+            },
+         },
+      },
+      defaultVariants: {
+         status: 'INACTIVE',
+      },
+   }),
+};
+
+export const useStyle = {
+   root: themes.status,
+   info: {
+      text: 'text-11 font-semibold',
+   },
+};

@@ -1,0 +1,24 @@
+id,category,code,label_i18n,color,order_index,is_active,created_at,updated_at
+30000000-0000-4000-8000-000000000001,brand,brand_core,"{""en"":""Core Brand"",""vi"":""Thương hiệu chính""}",#0036e5,0,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000002,brand,brand_retail,"{""en"":""Retail & Commerce"",""vi"":""Bán lẻ & Thương mại""}",#0089ea,1,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000003,brand,brand_corporate,"{""en"":""Corporate PR"",""vi"":""Truyền thông doanh nghiệp""}",#7f22fe,2,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000004,submit_type,campaign_launch,"{""en"":""Campaign Launch"",""vi"":""Ra mắt chiến dịch""}",#0036e5,0,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000005,submit_type,event_coverage,"{""en"":""Event Coverage"",""vi"":""Truyền thông sự kiện""}",#0092b8,1,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000006,submit_type,always_on,"{""en"":""Always-On Content"",""vi"":""Nội dung định kỳ""}",#00a63e,2,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000007,submit_type,ad_hoc_request,"{""en"":""Ad-Hoc Request"",""vi"":""Yêu cầu phát sinh""}",#d08700,3,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000008,member_role,copywriter,"{""en"":""Copywriter"",""vi"":""Nội dung (Copywriter)""}",#2563eb,0,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000009,member_role,designer,"{""en"":""Graphic Designer"",""vi"":""Thiết kế đồ họa""}",#7c3aed,1,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000010,member_role,video_editor,"{""en"":""Video Producer / Editor"",""vi"":""Sản xuất & Dựng video""}",#db2777,2,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000011,member_role,account_planner,"{""en"":""Account / Planner"",""vi"":""Điều phối & Kế hoạch""}",#059669,3,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000012,content_format,short_video,"{""en"":""Short Video (Reels / TikTok)"",""vi"":""Video ngắn (Reels / TikTok)""}",#e11d48,0,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000013,content_format,carousel_post,"{""en"":""Social Carousel"",""vi"":""Bài đăng nhiều ảnh (Carousel)""}",#2563eb,1,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000014,content_format,single_kv,"{""en"":""Key Visual / Single Banner"",""vi"":""Key Visual / Ảnh đơn""}",#7c3aed,2,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000015,content_format,pr_article,"{""en"":""Article / Blog / PR"",""vi"":""Bài viết PR / Blog""}",#0d9488,3,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000016,submission_status,new,"{""en"":""New Submission"",""vi"":""Mới gửi""}",#2563eb,0,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000017,submission_status,in_brainstorm,"{""en"":""In Brainstorm"",""vi"":""Đang lên ý tưởng""}",#d97706,1,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000018,submission_status,planned,"{""en"":""Planned into Tasks"",""vi"":""Đã phân rã công việc""}",#16a34a,2,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000019,submission_status,archived,"{""en"":""Archived"",""vi"":""Đã lưu trữ""}",#64748b,3,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000020,sticky_note_status,ideation,"{""en"":""Ideation"",""vi"":""Đang phác thảo""}",#64748b,0,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000021,sticky_note_status,approved,"{""en"":""Approved for Production"",""vi"":""Đã duyệt sản xuất""}",#2563eb,1,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000022,sticky_note_status,in_production,"{""en"":""In Production"",""vi"":""Đang sản xuất""}",#d97706,2,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+30000000-0000-4000-8000-000000000023,sticky_note_status,published,"{""en"":""Published / Aired"",""vi"":""Đã đăng / Phát sóng""}",#16a34a,3,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z

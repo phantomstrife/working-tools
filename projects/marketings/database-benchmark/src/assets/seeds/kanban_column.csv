@@ -1,0 +1,6 @@
+id,slug,label_i18n,color,default_order_index,is_submit_column,is_terminal,is_active,created_at,updated_at
+10000000-0000-4000-8000-000000000001,todo,"{""en"":""To Do"",""vi"":""Cần làm""}",#64748b,0,false,false,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+10000000-0000-4000-8000-000000000002,in_progress,"{""en"":""In Progress"",""vi"":""Đang thực hiện""}",#2563eb,1,false,false,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+10000000-0000-4000-8000-000000000003,submitted,"{""en"":""Submitted"",""vi"":""Đã nộp""}",#7c3aed,2,true,false,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+10000000-0000-4000-8000-000000000004,revision,"{""en"":""Revision Needed"",""vi"":""Cần chỉnh sửa""}",#d97706,3,false,false,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+10000000-0000-4000-8000-000000000005,done,"{""en"":""Done"",""vi"":""Hoàn thành""}",#16a34a,4,false,true,true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z

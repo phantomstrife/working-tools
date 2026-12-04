@@ -1,0 +1,29 @@
+{
+   "name": "database-benchmark",
+   "private": true,
+   "scripts": {
+      "seed-defaults": "tsx src/scripts/seeds/seed-defaults.ts",
+      "seed-account": "tsx src/scripts/seeds/account.ts",
+      "seed-team": "tsx src/scripts/seeds/team.ts",
+      "seed-team-account": "tsx src/scripts/seeds/team-account.ts",
+      "seed-master-option": "tsx src/scripts/seeds/master-option.ts",
+      "seed-kanban-column": "tsx src/scripts/seeds/kanban-column.ts",
+      "seed-team-kanban-column": "tsx src/scripts/seeds/team-kanban-column.ts",
+      "seed-kanban-transition": "tsx src/scripts/seeds/kanban-transition.ts",
+      "seed-submission": "tsx src/scripts/seeds/submission.ts",
+      "seed-sticky-note": "tsx src/scripts/seeds/sticky-note.ts",
+      "seed-task": "tsx src/scripts/seeds/task.ts",
+      "seed-task-attachment": "tsx src/scripts/seeds/task-attachment.ts",
+      "test-db": "tsx src/scripts/benchmark-db.ts"
+   },
+   "devDependencies": {
+      "@types/node": "^20",
+      "dotenv": "^16.4.7",
+      "tsx": "^4.19.2",
+      "typescript": "^5"
+   },
+   "dependencies": {
+      "@faker-js/faker": "^9.4.0",
+      "@supabase/supabase-js": "^2.117.3"
+   }
+}

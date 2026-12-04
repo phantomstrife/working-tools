@@ -1,0 +1,21 @@
+id,name,slug,description,is_active,created_at,updated_at
+c5168ed2-9ce1-4ad4-a8a3-bb643ae130a9,Marketing Squad 1,marketing-squad-1,"Performance, social, and brand campaign squad #1",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+adeb1fed-fcd8-4afc-a4b6-5adc7f383925,Marketing Squad 2,marketing-squad-2,"Performance, social, and brand campaign squad #2",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+111bc9cc-5141-4d28-ba4e-5666302d45e2,Marketing Squad 3,marketing-squad-3,"Performance, social, and brand campaign squad #3",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+f7512bff-1b2d-4101-9fb2-4561c8dbf2f8,Marketing Squad 4,marketing-squad-4,"Performance, social, and brand campaign squad #4",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+5db2fab3-be22-402a-94fd-692ccdb958a4,Marketing Squad 5,marketing-squad-5,"Performance, social, and brand campaign squad #5",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+de2ea942-a0e1-41b6-89cf-72f4a6e7bb85,Marketing Squad 6,marketing-squad-6,"Performance, social, and brand campaign squad #6",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+18efc073-98fe-4f75-84d4-e5311484aa55,Marketing Squad 7,marketing-squad-7,"Performance, social, and brand campaign squad #7",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+ead2472b-bb50-4656-a7e7-efceecf84377,Marketing Squad 8,marketing-squad-8,"Performance, social, and brand campaign squad #8",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+131ad8cf-5c82-472c-b544-d2ad4595e5ed,Marketing Squad 9,marketing-squad-9,"Performance, social, and brand campaign squad #9",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+67ce4dcf-bbbb-4ec8-99fa-96120707b3d6,Marketing Squad 10,marketing-squad-10,"Performance, social, and brand campaign squad #10",false,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+eb5edb3c-aeab-4336-908b-5859fa8231b8,Marketing Squad 11,marketing-squad-11,"Performance, social, and brand campaign squad #11",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+41c42097-af36-49af-9f69-a7a3167c2fd1,Marketing Squad 12,marketing-squad-12,"Performance, social, and brand campaign squad #12",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+f5bf3d88-9a20-41f3-9fc4-4988f006d44b,Marketing Squad 13,marketing-squad-13,"Performance, social, and brand campaign squad #13",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+75e821f0-d47c-4352-98c4-dceb17e4df1a,Marketing Squad 14,marketing-squad-14,"Performance, social, and brand campaign squad #14",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+7da9f5d6-a464-4e52-a5c9-afe6b2b8bd3c,Marketing Squad 15,marketing-squad-15,"Performance, social, and brand campaign squad #15",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+a4677e9b-214c-4d01-b714-536475fbdd58,Marketing Squad 16,marketing-squad-16,"Performance, social, and brand campaign squad #16",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+ca90fd9f-4ff7-4868-bd48-91a8dc9f73ca,Marketing Squad 17,marketing-squad-17,"Performance, social, and brand campaign squad #17",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+84e71e84-5a98-4e70-9c01-f697abe93a12,Marketing Squad 18,marketing-squad-18,"Performance, social, and brand campaign squad #18",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+8db6ad89-b520-4d8a-88c2-677b90ec1ae3,Marketing Squad 19,marketing-squad-19,"Performance, social, and brand campaign squad #19",true,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
+4d3efaee-10ee-4fb9-88b2-9df8c53b880c,Marketing Squad 20,marketing-squad-20,"Performance, social, and brand campaign squad #20",false,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z
