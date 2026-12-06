@@ -14,7 +14,7 @@ export const useServicesKanbanGlobalRead: Types.Service = async () => {
 
       const supabase = await getServerClient();
 
-      const [columnsQuery, transitionsQuery] = await Promise.all([
+      const [columnsQuery, transitionsQuery, rolesQuery] = await Promise.all([
          supabase
             .from('kanban_column')
             .select('*')
@@ -24,6 +24,12 @@ export const useServicesKanbanGlobalRead: Types.Service = async () => {
             .from('kanban_transition')
             .select('*')
             .is('team_id', null)
+            .order('created_at', { ascending: true }),
+         supabase
+            .from('workspace_role')
+            .select('*')
+            .eq('is_active', true)
+            .order('order_index', { ascending: true })
             .order('created_at', { ascending: true }),
       ]);
 
@@ -38,6 +44,7 @@ export const useServicesKanbanGlobalRead: Types.Service = async () => {
       return {
          columns: columnsQuery.data ?? [],
          transitions: transitionsQuery.data ?? [],
+         roles: rolesQuery.error ? [] : (rolesQuery.data ?? []),
       };
    });
 

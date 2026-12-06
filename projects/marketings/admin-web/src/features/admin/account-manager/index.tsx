@@ -56,8 +56,8 @@ export const AdminAccountManager: AdminWeb.Component<Types.Properties> = (proper
                      {
                         label: func.translate('filters.role_group'),
                         options: param.roles.map((role) => ({
-                           value: role,
-                           label: func.translateRoot(`common.roles.${role}`),
+                           value: role.code,
+                           label: func.getRoleLabel(role.code, role),
                         })),
                      },
                   ],
@@ -108,11 +108,18 @@ export const AdminAccountManager: AdminWeb.Component<Types.Properties> = (proper
                {
                   key: 'role',
                   header: func.translate('columns.role'),
-                  render: (row) => (
-                     <span className={cell.role_badge({ role: row.role })}>
-                        {func.translateRoot(`common.roles.${row.role}`)}
-                     </span>
-                  ),
+                  render: (row) => {
+                     const code = row.role_code || row.role;
+                     return (
+                        <span className={cell.role_badge}>
+                           <span
+                              className={cell.role_dot}
+                              style={{ backgroundColor: func.getRoleColor(code, row.roleProfile) }}
+                           />
+                           <span>{func.getRoleLabel(code, row.roleProfile)}</span>
+                        </span>
+                     );
+                  },
                },
                {
                   key: 'teams',
@@ -147,7 +154,9 @@ export const AdminAccountManager: AdminWeb.Component<Types.Properties> = (proper
                   header: func.translate('columns.created_at'),
                   render: (row) => (
                      <span className={cell.date}>
-                        {new Date(row.created_at).toLocaleDateString('vi-VN')}
+                        {new Date(row.created_at).toLocaleDateString('vi-VN', {
+                           timeZone: 'Asia/Ho_Chi_Minh',
+                        })}
                      </span>
                   ),
                },
@@ -230,18 +239,18 @@ export const AdminAccountManager: AdminWeb.Component<Types.Properties> = (proper
                      Icon={Shield}
                      label={func.translate('fields.role_label')}
                      required
-                     error={func.resolveFieldError(param.createErrors.role?.message)}
+                     error={func.resolveFieldError(param.createErrors.roleCode?.message)}
                   >
                      <select
                         id="create-account-role"
-                        {...func.createRegister('role')}
+                        {...func.createRegister('roleCode')}
                      >
-                        {param.roles.map((role) => (
+                        {param.activeRoles.map((role) => (
                            <option
-                              key={role}
-                              value={role}
+                              key={role.code}
+                              value={role.code}
                            >
-                              {func.translateRoot(`common.roles.${role}`)}
+                              {func.getRoleLabel(role.code, role)}
                            </option>
                         ))}
                      </select>
@@ -344,19 +353,19 @@ export const AdminAccountManager: AdminWeb.Component<Types.Properties> = (proper
                      Icon={Shield}
                      label={func.translate('fields.role_label')}
                      required
-                     error={func.resolveFieldError(param.editErrors.role?.message)}
+                     error={func.resolveFieldError(param.editErrors.roleCode?.message)}
                   >
                      <select
                         id="edit-account-role"
                         disabled={param.isEditingSelf}
-                        {...func.editRegister('role')}
+                        {...func.editRegister('roleCode')}
                      >
-                        {param.roles.map((role) => (
+                        {param.editRoleChoices.map((role) => (
                            <option
-                              key={role}
-                              value={role}
+                              key={role.code}
+                              value={role.code}
                            >
-                              {func.translateRoot(`common.roles.${role}`)}
+                              {func.getRoleLabel(role.code, role)}
                            </option>
                         ))}
                      </select>

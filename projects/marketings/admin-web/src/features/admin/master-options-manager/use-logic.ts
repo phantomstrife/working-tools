@@ -6,9 +6,9 @@ import { toast } from 'sonner';
 
 import { useStoreModal } from '@admin-web/components/modal';
 import {
+   ACTIVE_MASTER_OPTION_CATEGORIES,
    COLOR_SWATCHES,
    getLocalizedLabel,
-   MASTER_OPTION_CATEGORIES,
    toSnakeCase,
 } from '@admin-web/constants/marketing-workflow';
 import { useDeepState } from '@admin-web/hooks/deep-state';
@@ -36,7 +36,7 @@ export function useLogic(properties: Types.Properties) {
    });
 
    const [state, setState] = useDeepState<Types.State>({
-      selectedCategory: 'brand',
+      selectedCategory: 'content_format',
       editingOption: null,
       deletingOption: null,
    });
@@ -60,11 +60,13 @@ export function useLogic(properties: Types.Properties) {
 
    const countByCategory = useMemo(() => {
       const map: Record<string, number> = {};
-      for (const cat of MASTER_OPTION_CATEGORIES) {
+      for (const cat of ACTIVE_MASTER_OPTION_CATEGORIES) {
          map[cat] = 0;
       }
       for (const opt of options) {
-         map[opt.category] = (map[opt.category] ?? 0) + 1;
+         if (opt.category in map) {
+            map[opt.category] = (map[opt.category] ?? 0) + 1;
+         }
       }
       return map;
    }, [options]);
@@ -222,7 +224,7 @@ export function useLogic(properties: Types.Properties) {
       param: {
          isPending,
          locale,
-         categories: MASTER_OPTION_CATEGORIES,
+         categories: ACTIVE_MASTER_OPTION_CATEGORIES,
          swatches: COLOR_SWATCHES,
          countByCategory,
          categoryOptions,

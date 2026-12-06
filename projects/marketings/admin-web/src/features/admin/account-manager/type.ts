@@ -2,7 +2,7 @@ import type { z } from 'zod';
 
 import type { createAccountSchema, editAccountSchema } from './constants';
 
-export type AccountRole = AdminWeb.Database.Account_Role;
+export type WorkspaceRole = AdminWeb.Database.WorkspaceRole;
 export type AccountWithTeams = AdminWeb.Features.Admin.AccountWithTeams;
 export type TeamLite = AdminWeb.Features.Admin.TeamLite;
 
@@ -12,6 +12,7 @@ export type EditFormValues = z.infer<typeof editAccountSchema>;
 export interface Properties {
    accounts: AccountWithTeams[];
    teams: TeamLite[];
+   roles: WorkspaceRole[];
    currentAdminId: string;
 }
 

@@ -30,10 +30,17 @@ declare global {
       type SupportedLocale = Supabase.SupportedLocale;
       type I18nLabel = Supabase.I18nLabel;
       type TransitionRequiredField = Supabase.TransitionRequiredField;
+      type TaskChecklistItem = Supabase.TaskChecklistItem;
 
       type Account_Role = Instance['public']['Enums']['account_role'];
       type Master_Option_Category = Instance['public']['Enums']['master_option_category'];
       type Storage_Provider_Type = Instance['public']['Enums']['storage_provider_type'];
+      type Task_Priority = Instance['public']['Enums']['task_priority'];
+      type Task_Type = Instance['public']['Enums']['task_type'];
+
+      type WorkspaceRole = Instance['public']['Tables']['workspace_role']['Row'];
+      type WorkspaceRoleInsert = Instance['public']['Tables']['workspace_role']['Insert'];
+      type WorkspaceRoleUpdate = Instance['public']['Tables']['workspace_role']['Update'];
 
       type Account = Instance['public']['Tables']['account']['Row'];
       type AccountInsert = Instance['public']['Tables']['account']['Insert'];
@@ -78,13 +85,27 @@ declare global {
       type TaskAttachment = Instance['public']['Tables']['task_attachment']['Row'];
       type TaskAttachmentInsert = Instance['public']['Tables']['task_attachment']['Insert'];
       type TaskAttachmentUpdate = Instance['public']['Tables']['task_attachment']['Update'];
+
+      type TaskComment = Instance['public']['Tables']['task_comment']['Row'];
+      type TaskCommentInsert = Instance['public']['Tables']['task_comment']['Insert'];
+      type TaskCommentUpdate = Instance['public']['Tables']['task_comment']['Update'];
    }
 
    declare namespace AdminWeb.Auth {
+      interface RolePermissions {
+         canViewTeamTasks: boolean;
+         canManageTeamTasks: boolean;
+         canAccessStickyNotes: boolean;
+         canManageWorkflow: boolean;
+      }
+
       interface CurrentAccount {
          account: Database.Account;
          teamIds: string[];
          role: Database.Account_Role;
+         roleCode: string;
+         roleProfile: Database.WorkspaceRole | null;
+         permissions: RolePermissions;
          isSuperAdmin: boolean;
          isLeader: boolean;
          isMember: boolean;
@@ -101,6 +122,7 @@ declare global {
 
       interface AccountWithTeams extends Database.Account {
          teams: TeamLite[];
+         roleProfile?: Database.WorkspaceRole | null;
       }
 
       interface RosterMember {
@@ -108,6 +130,7 @@ declare global {
          email: string;
          full_name: string;
          role: Database.Account_Role;
+         role_code?: string;
          is_active: boolean;
       }
 
@@ -119,11 +142,211 @@ declare global {
       interface OverviewStats {
          totalAccounts: number;
          activeAccounts: number;
+         totalRoles: number;
          totalTeams: number;
          activeTeams: number;
          totalMasterOptions: number;
          totalKanbanColumns: number;
          totalGlobalTransitions: number;
+      }
+   }
+
+   declare namespace AdminWeb.Storage {
+      interface ConfigSummary {
+         provider: Database.Storage_Provider_Type;
+         bucket: string;
+         region?: string;
+         configured: boolean;
+         missingEnv: string[];
+         maxFileSizeBytes: number;
+      }
+
+      interface HealthStatus {
+         provider: Database.Storage_Provider_Type;
+         bucket: string;
+         region?: string;
+         configured: boolean;
+         ok: boolean;
+         bucketMissing?: boolean;
+         missingEnv: string[];
+         message?: string;
+      }
+
+      interface SignedUploadPayload {
+         provider: Database.Storage_Provider_Type;
+         bucket: string;
+         storageKey: string;
+         uploadUrl: string;
+         method: 'PUT';
+         headers: Record<string, string>;
+         token?: string;
+         expiresInSeconds: number;
+      }
+   }
+
+   declare namespace AdminWeb.Features.TaskAttachment {
+      interface UploaderLite {
+         id: string;
+         full_name: string;
+         email: string;
+      }
+
+      interface AttachmentItem extends Database.TaskAttachment {
+         uploader: UploaderLite | null;
+         isExternalLink: boolean;
+         downloadUrl?: string;
+      }
+   }
+
+   declare namespace AdminWeb.Features.Submission {
+      interface MemberLite {
+         id: string;
+         full_name: string;
+         email: string;
+         role: Database.Account_Role;
+         role_code?: string;
+      }
+
+      interface OptionLite {
+         id: string;
+         category: Database.Master_Option_Category;
+         code: string;
+         label_i18n: Database.I18nLabel;
+         color: string | null;
+         order_index: number;
+         is_active: boolean;
+      }
+
+      interface SubmissionItem extends Database.Submission {
+         team: Features.Admin.TeamLite | null;
+         member: MemberLite | null;
+         status: OptionLite | null;
+         stickyNoteCount: number;
+      }
+
+      interface MasterOptionsBundle {
+         submissionStatuses: OptionLite[];
+      }
+   }
+
+   declare namespace AdminWeb.Features.StickyNote {
+      interface SubmissionLite {
+         id: string;
+         team_id: string;
+         event_name: string;
+         event_date: string;
+         iso_year: number;
+         week_number: number;
+      }
+
+      interface ColumnLite {
+         id: string;
+         slug: string;
+         label_i18n: Database.I18nLabel;
+         color: string;
+      }
+
+      interface TaskSummary {
+         id: string;
+         sticky_note_id: string | null;
+         team_id: string;
+         title: string;
+         start_date: string;
+         deadline: string;
+         air_date: string | null;
+         assignee: Features.Submission.MemberLite | null;
+         column: ColumnLite | null;
+      }
+
+      interface StickyNoteItem extends Database.StickyNote {
+         team: Features.Admin.TeamLite | null;
+         submission: SubmissionLite | null;
+         creator: Features.Submission.MemberLite | null;
+         contentFormat: Features.Submission.OptionLite | null;
+         status: Features.Submission.OptionLite | null;
+         tasks: TaskSummary[];
+      }
+
+      interface MasterOptionsBundle {
+         contentFormats: Features.Submission.OptionLite[];
+         stickyNoteStatuses: Features.Submission.OptionLite[];
+      }
+
+      interface TeamRosterMember {
+         teamId: string;
+         account: Features.Submission.MemberLite;
+      }
+
+      interface TeamInitialColumn {
+         teamId: string;
+         column: ColumnLite;
+      }
+   }
+
+   declare namespace AdminWeb.Features.Kanban {
+      interface BoardColumn {
+         teamColumnId: string;
+         columnId: string;
+         slug: string;
+         label_i18n: Database.I18nLabel;
+         color: string;
+         order_index: number;
+         is_initial: boolean;
+         is_submit_column: boolean;
+         is_terminal: boolean;
+      }
+
+      interface EffectiveTransition {
+         id: string;
+         from_column_id: string;
+         to_column_id: string;
+         allowed_roles: string[];
+         required_fields: Database.TransitionRequiredField[];
+         popup_prompt_i18n: Database.I18nLabel | null;
+         is_active: boolean;
+         isTeamOverride: boolean;
+      }
+
+      interface StickyNoteLite {
+         id: string;
+         team_id: string;
+         title: string;
+         deadline: string | null;
+         air_date: string | null;
+      }
+
+      interface TaskCommentItem extends Database.TaskComment {
+         author: Features.Submission.MemberLite | null;
+      }
+
+      interface TaskCardItem extends Database.Task {
+         assignee: Features.Submission.MemberLite | null;
+         reviewer: Features.Submission.MemberLite | null;
+         creator: Features.Submission.MemberLite | null;
+         stickyNote: StickyNoteLite | null;
+         attachmentCount: number;
+         commentCount: number;
+      }
+   }
+
+   declare namespace AdminWeb.Features.Calendar {
+      interface ColumnBadge {
+         id: string;
+         slug: string;
+         label_i18n: Database.I18nLabel;
+         color: string;
+         is_terminal: boolean;
+         is_submit_column: boolean;
+      }
+
+      interface CalendarTaskItem extends Database.Task {
+         assignee: Features.Submission.MemberLite | null;
+         reviewer: Features.Submission.MemberLite | null;
+         column: ColumnBadge | null;
+         brandName: string | null;
+         stickyNoteTitle: string | null;
+         submissionEventName: string | null;
+         attachmentCount: number;
       }
    }
 

@@ -1,19 +1,6 @@
 import { tv } from 'tailwind-variants';
 
 const themes = {
-   role_badge: tv({
-      base: 'inline-flex items-center px-2.5 py-0.5 text-11 font-semibold rounded-full border',
-      variants: {
-         role: {
-            super_admin: 'bg-question-50 text-question-700 border-question-200',
-            leader: 'bg-primary-100 text-primary-700 border-primary-200',
-            member: 'bg-neutral-100 text-neutral-700 border-utility-300',
-         },
-      },
-      defaultVariants: {
-         role: 'member',
-      },
-   }),
    mode_tab: tv({
       base: 'flex-1 py-2 px-3 text-12 font-semibold rounded-primary border transition-colors cursor-pointer text-center',
       variants: {
@@ -44,7 +31,9 @@ export const useStyle = {
       you_badge:
          'inline-flex items-center px-1.5 py-0.5 text-10 font-bold uppercase text-info-700 bg-info-100 rounded-primary',
       email: 'text-12 text-neutral-500',
-      role_badge: themes.role_badge,
+      role_badge:
+         'inline-flex items-center gap-1.5 px-2.5 py-0.5 text-11 font-semibold text-neutral-800 bg-neutral-100 border border-utility-300 rounded-full whitespace-nowrap',
+      role_dot: 'size-2 rounded-full shrink-0',
       teams_wrap: 'flex flex-wrap gap-1 max-w-80',
       team_pill:
          'inline-flex items-center px-2 py-0.5 text-11 font-medium text-neutral-800 bg-neutral-100 border border-utility-300 rounded-primary',

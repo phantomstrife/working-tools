@@ -98,9 +98,7 @@ export const LayoutWorkspace: AdminWeb.Component<Types.Properties> = (properties
                >
                   <Menu size={20} />
                </button>
-               <span className={fixed_header.role_pill}>
-                  {func.translateRoot(`common.roles.${currentAccount.role}`)}
-               </span>
+               <span className={fixed_header.role_pill}>{param.roleLabel}</span>
             </div>
 
             <div className={fixed_header.tool.wrapper}>
@@ -155,9 +153,7 @@ export const LayoutWorkspace: AdminWeb.Component<Types.Properties> = (properties
                               {currentAccount.account.full_name}
                            </span>
                            <span className={fixed_header.user.dropdown_email}>{currentAccount.account.email}</span>
-                           <span className={fixed_header.user.dropdown_role}>
-                              {func.translateRoot(`common.roles.${currentAccount.role}`)}
-                           </span>
+                           <span className={fixed_header.user.dropdown_role}>{param.roleLabel}</span>
                         </div>
                         <div className={fixed_header.user.dropdown_body}>
                            <button

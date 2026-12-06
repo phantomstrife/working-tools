@@ -1,9 +1,18 @@
 import type { LucideIcon } from 'lucide-react';
 
 export type OverviewStats = AdminWeb.Features.Admin.OverviewStats;
+export type StorageConfigSummary = AdminWeb.Storage.ConfigSummary;
+export type StorageHealthStatus = AdminWeb.Storage.HealthStatus;
 
 export interface Properties {
    stats: OverviewStats;
+   storageSummary: StorageConfigSummary;
+}
+
+export interface State {
+   health: StorageHealthStatus | null;
+   isCheckingHealth: boolean;
+   isEnsuringBucket: boolean;
 }
 
 export interface StatCard {

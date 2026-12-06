@@ -11,12 +11,36 @@ export const MASTER_OPTION_CATEGORIES: readonly Types.MasterOptionCategory[] = [
    'submission_status',
 ] as const;
 
+export const ACTIVE_MASTER_OPTION_CATEGORIES: readonly Types.MasterOptionCategory[] = [
+   'content_format',
+   'sticky_note_status',
+   'submission_status',
+] as const;
+
 export const STORAGE_PROVIDERS: readonly Types.StorageProviderType[] = ['supabase', 's3'] as const;
+
+export const TASK_PRIORITIES: readonly AdminWeb.Database.Task_Priority[] = [
+   'low',
+   'medium',
+   'high',
+   'urgent',
+] as const;
+
+export const TASK_TYPES: readonly AdminWeb.Database.Task_Type[] = [
+   'task',
+   'content',
+   'design',
+   'video',
+   'review',
+   'bug',
+] as const;
 
 export const TRANSITION_REQUIRED_FIELDS: readonly Types.TransitionRequiredField[] = [
    'attachment',
    'notes',
    'air_date',
+   'checklist_complete',
+   'reviewer',
 ] as const;
 
 export const DEFAULT_KANBAN_COLUMN_SLUGS: readonly Types.DefaultKanbanColumnSlug[] = [

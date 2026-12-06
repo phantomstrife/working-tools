@@ -8,7 +8,18 @@ export interface I18nLabel {
    [key: string]: string;
 }
 
-export type TransitionRequiredField = 'attachment' | 'notes' | 'air_date';
+export type TransitionRequiredField =
+   | 'attachment'
+   | 'notes'
+   | 'air_date'
+   | 'checklist_complete'
+   | 'reviewer';
+
+export interface TaskChecklistItem {
+   id: string;
+   text: string;
+   done: boolean;
+}
 
 export type Database = {
    __InternalSupabase: {
@@ -16,6 +27,60 @@ export type Database = {
    };
    public: {
       Tables: {
+         workspace_role: {
+            Row: {
+               base_role: Database['public']['Enums']['account_role'];
+               can_access_sticky_notes: boolean;
+               can_manage_team_tasks: boolean;
+               can_manage_workflow: boolean;
+               can_view_team_tasks: boolean;
+               code: string;
+               color: string;
+               created_at: string;
+               description: string | null;
+               id: string;
+               is_active: boolean;
+               is_system: boolean;
+               label_i18n: I18nLabel;
+               order_index: number;
+               updated_at: string;
+            };
+            Insert: {
+               base_role?: Database['public']['Enums']['account_role'];
+               can_access_sticky_notes?: boolean;
+               can_manage_team_tasks?: boolean;
+               can_manage_workflow?: boolean;
+               can_view_team_tasks?: boolean;
+               code: string;
+               color?: string;
+               created_at?: string;
+               description?: string | null;
+               id?: string;
+               is_active?: boolean;
+               is_system?: boolean;
+               label_i18n: I18nLabel;
+               order_index?: number;
+               updated_at?: string;
+            };
+            Update: {
+               base_role?: Database['public']['Enums']['account_role'];
+               can_access_sticky_notes?: boolean;
+               can_manage_team_tasks?: boolean;
+               can_manage_workflow?: boolean;
+               can_view_team_tasks?: boolean;
+               code?: string;
+               color?: string;
+               created_at?: string;
+               description?: string | null;
+               id?: string;
+               is_active?: boolean;
+               is_system?: boolean;
+               label_i18n?: I18nLabel;
+               order_index?: number;
+               updated_at?: string;
+            };
+            Relationships: [];
+         };
          account: {
             Row: {
                avatar_url: string | null;
@@ -25,6 +90,7 @@ export type Database = {
                id: string;
                is_active: boolean;
                role: Database['public']['Enums']['account_role'];
+               role_code: string;
                search_text: string | null;
                updated_at: string;
             };
@@ -36,6 +102,7 @@ export type Database = {
                id: string;
                is_active?: boolean;
                role?: Database['public']['Enums']['account_role'];
+               role_code?: string;
                updated_at?: string;
             };
             Update: {
@@ -46,6 +113,7 @@ export type Database = {
                id?: string;
                is_active?: boolean;
                role?: Database['public']['Enums']['account_role'];
+               role_code?: string;
                updated_at?: string;
             };
             Relationships: [];
@@ -241,7 +309,7 @@ export type Database = {
          };
          kanban_transition: {
             Row: {
-               allowed_roles: Database['public']['Enums']['account_role'][];
+               allowed_roles: string[];
                created_at: string;
                from_column_id: string;
                id: string;
@@ -252,7 +320,7 @@ export type Database = {
                to_column_id: string;
             };
             Insert: {
-               allowed_roles?: Database['public']['Enums']['account_role'][];
+               allowed_roles?: string[];
                created_at?: string;
                from_column_id: string;
                id?: string;
@@ -263,7 +331,7 @@ export type Database = {
                to_column_id: string;
             };
             Update: {
-               allowed_roles?: Database['public']['Enums']['account_role'][];
+               allowed_roles?: string[];
                created_at?: string;
                from_column_id?: string;
                id?: string;
@@ -299,7 +367,8 @@ export type Database = {
          };
          submission: {
             Row: {
-               brand_id: string;
+               brand_id: string | null;
+               brand_name: string;
                created_at: string;
                event_brief: string;
                event_date: string;
@@ -307,39 +376,47 @@ export type Database = {
                id: string;
                iso_year: number;
                member_id: string;
-               member_role_id: string;
+               member_role_id: string | null;
+               member_role_name: string;
                search_text: string | null;
                status_id: string | null;
-               submit_type_id: string;
+               submit_type_id: string | null;
+               submit_type_name: string;
                team_id: string;
                updated_at: string;
                week_number: number;
             };
             Insert: {
-               brand_id: string;
+               brand_id?: string | null;
+               brand_name: string;
                created_at?: string;
                event_brief: string;
                event_date: string;
                event_name: string;
                id?: string;
                member_id: string;
-               member_role_id: string;
+               member_role_id?: string | null;
+               member_role_name: string;
                status_id?: string | null;
-               submit_type_id: string;
+               submit_type_id?: string | null;
+               submit_type_name: string;
                team_id: string;
                updated_at?: string;
             };
             Update: {
-               brand_id?: string;
+               brand_id?: string | null;
+               brand_name?: string;
                created_at?: string;
                event_brief?: string;
                event_date?: string;
                event_name?: string;
                id?: string;
                member_id?: string;
-               member_role_id?: string;
+               member_role_id?: string | null;
+               member_role_name?: string;
                status_id?: string | null;
-               submit_type_id?: string;
+               submit_type_id?: string | null;
+               submit_type_name?: string;
                team_id?: string;
                updated_at?: string;
             };
@@ -489,18 +566,26 @@ export type Database = {
             Row: {
                air_date: string | null;
                assignee_id: string;
+               checklist: TaskChecklistItem[];
                column_id: string;
                created_at: string;
                created_by: string;
                deadline: string;
                description: string | null;
+               estimated_hours: number | null;
                id: string;
+               labels: string[];
                notes: string | null;
                position: number;
+               priority: Database['public']['Enums']['task_priority'];
+               reviewer_id: string | null;
                search_text: string | null;
                start_date: string;
                sticky_note_id: string | null;
                submitted_at: string | null;
+               task_key: string;
+               task_number: number;
+               task_type: Database['public']['Enums']['task_type'];
                team_id: string;
                title: string;
                updated_at: string;
@@ -508,17 +593,25 @@ export type Database = {
             Insert: {
                air_date?: string | null;
                assignee_id: string;
+               checklist?: TaskChecklistItem[];
                column_id: string;
                created_at?: string;
                created_by: string;
                deadline: string;
                description?: string | null;
+               estimated_hours?: number | null;
                id?: string;
+               labels?: string[];
                notes?: string | null;
                position?: number;
+               priority?: Database['public']['Enums']['task_priority'];
+               reviewer_id?: string | null;
                start_date: string;
                sticky_note_id?: string | null;
                submitted_at?: string | null;
+               task_key?: string;
+               task_number?: number;
+               task_type?: Database['public']['Enums']['task_type'];
                team_id: string;
                title: string;
                updated_at?: string;
@@ -526,17 +619,25 @@ export type Database = {
             Update: {
                air_date?: string | null;
                assignee_id?: string;
+               checklist?: TaskChecklistItem[];
                column_id?: string;
                created_at?: string;
                created_by?: string;
                deadline?: string;
                description?: string | null;
+               estimated_hours?: number | null;
                id?: string;
+               labels?: string[];
                notes?: string | null;
                position?: number;
+               priority?: Database['public']['Enums']['task_priority'];
+               reviewer_id?: string | null;
                start_date?: string;
                sticky_note_id?: string | null;
                submitted_at?: string | null;
+               task_key?: string;
+               task_number?: number;
+               task_type?: Database['public']['Enums']['task_type'];
                team_id?: string;
                title?: string;
                updated_at?: string;
@@ -633,23 +734,88 @@ export type Database = {
                },
             ];
          };
+         task_comment: {
+            Row: {
+               author_id: string;
+               body: string;
+               created_at: string;
+               id: string;
+               is_transition_note: boolean;
+               task_id: string;
+               updated_at: string;
+            };
+            Insert: {
+               author_id: string;
+               body: string;
+               created_at?: string;
+               id?: string;
+               is_transition_note?: boolean;
+               task_id: string;
+               updated_at?: string;
+            };
+            Update: {
+               author_id?: string;
+               body?: string;
+               created_at?: string;
+               id?: string;
+               is_transition_note?: boolean;
+               task_id?: string;
+               updated_at?: string;
+            };
+            Relationships: [
+               {
+                  foreignKeyName: 'task_comment_author_id_fkey';
+                  columns: ['author_id'];
+                  isOneToOne: false;
+                  referencedRelation: 'account';
+                  referencedColumns: ['id'];
+               },
+               {
+                  foreignKeyName: 'task_comment_task_id_fkey';
+                  columns: ['task_id'];
+                  isOneToOne: false;
+                  referencedRelation: 'task';
+                  referencedColumns: ['id'];
+               },
+            ];
+         };
       };
       Views: {
          [_ in never]: never;
       };
       Functions: {
+         can_access_sticky_notes: {
+            Args: Record<PropertyKey, never>;
+            Returns: boolean;
+         };
+         can_manage_team_tasks: {
+            Args: Record<PropertyKey, never>;
+            Returns: boolean;
+         };
+         can_manage_workflow: {
+            Args: Record<PropertyKey, never>;
+            Returns: boolean;
+         };
          can_transition_task: {
             Args: {
                p_from_col: string;
-               p_role: Database['public']['Enums']['account_role'];
+               p_role_code: string;
                p_team_id: string;
                p_to_col: string;
             };
             Returns: boolean;
          };
+         can_view_team_tasks: {
+            Args: Record<PropertyKey, never>;
+            Returns: boolean;
+         };
          get_my_role: {
             Args: Record<PropertyKey, never>;
             Returns: Database['public']['Enums']['account_role'] | null;
+         };
+         get_my_role_code: {
+            Args: Record<PropertyKey, never>;
+            Returns: string | null;
          };
          is_assigned_to_team: {
             Args: {
@@ -690,6 +856,8 @@ export type Database = {
             | 'sticky_note_status'
             | 'submission_status';
          storage_provider_type: 'supabase' | 's3';
+         task_priority: 'low' | 'medium' | 'high' | 'urgent';
+         task_type: 'task' | 'content' | 'design' | 'video' | 'review' | 'bug';
       };
       CompositeTypes: {
          [_ in never]: never;
@@ -801,6 +969,8 @@ export const Constants = {
             'submission_status',
          ],
          storage_provider_type: ['supabase', 's3'],
+         task_priority: ['low', 'medium', 'high', 'urgent'],
+         task_type: ['task', 'content', 'design', 'video', 'review', 'bug'],
       },
    },
 } as const;

@@ -10,7 +10,7 @@ export const useServicesTeamWorkflowRead: Types.Service = async (request = {}) =
    const result = await trycatchAsync(async () => {
       const caller = await getCurrentAccount();
 
-      if (caller.error || (!caller.data.isSuperAdmin && !caller.data.isLeader)) {
+      if (caller.error || (!caller.data.isSuperAdmin && !caller.data.permissions.canManageWorkflow)) {
          throw new Error('services.account.access_denied');
       }
 
@@ -42,14 +42,15 @@ export const useServicesTeamWorkflowRead: Types.Service = async (request = {}) =
          throw new Error('services.account.access_denied');
       }
 
-      const selectedTeam =
-         (teamId ? teams.find((item) => item.id === teamId) ?? null : teams[0] ?? null);
+      const selectedTeam = teamId
+         ? (teams.find((item) => item.id === teamId) ?? null)
+         : (teams[0] ?? null);
 
       if (teamId && !selectedTeam) {
          throw new Error('services.team.not_found');
       }
 
-      const [globalColsQuery, globalTransQuery] = await Promise.all([
+      const [globalColsQuery, globalTransQuery, rolesQuery] = await Promise.all([
          supabase
             .from('kanban_column')
             .select('*')
@@ -61,6 +62,12 @@ export const useServicesTeamWorkflowRead: Types.Service = async (request = {}) =
             .select('*')
             .is('team_id', null)
             .order('created_at', { ascending: true }),
+         supabase
+            .from('workspace_role')
+            .select('*')
+            .eq('is_active', true)
+            .order('order_index', { ascending: true })
+            .order('created_at', { ascending: true }),
       ]);
 
       if (globalColsQuery.error) {
@@ -71,6 +78,8 @@ export const useServicesTeamWorkflowRead: Types.Service = async (request = {}) =
          throw new Error(globalTransQuery.error.message);
       }
 
+      const roles: Types.WorkspaceRole[] = rolesQuery.error ? [] : (rolesQuery.data ?? []);
+
       if (!selectedTeam) {
          return {
             teams,
@@ -79,6 +88,7 @@ export const useServicesTeamWorkflowRead: Types.Service = async (request = {}) =
             teamColumns: [],
             globalTransitions: globalTransQuery.data ?? [],
             teamTransitions: [],
+            roles,
          };
       }
 
@@ -110,6 +120,7 @@ export const useServicesTeamWorkflowRead: Types.Service = async (request = {}) =
          teamColumns: teamColsQuery.data ?? [],
          globalTransitions: globalTransQuery.data ?? [],
          teamTransitions: teamTransQuery.data ?? [],
+         roles,
       };
    });
 

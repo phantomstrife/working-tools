@@ -9,7 +9,7 @@ import { trycatchAsync } from '@admin-web/utilities/trycatch';
 import type * as Types from './type';
 
 export const useServicesAccountUpdate: Types.Service = async (request) => {
-   const { id, fullName, role, isActive, teamIds } = request;
+   const { id, fullName, roleCode, isActive, teamIds } = request;
 
    const result = await trycatchAsync(async () => {
       const caller = await getCurrentAccount();
@@ -18,18 +18,31 @@ export const useServicesAccountUpdate: Types.Service = async (request) => {
          throw new Error('services.account.access_denied');
       }
 
+      const normalizedRoleCode = roleCode.trim().toLowerCase();
+
       // Self-Lockout Guard: prevent demoting or deactivating own super_admin account
-      if (id === caller.data.account.id && (role !== 'super_admin' || !isActive)) {
+      if (id === caller.data.account.id && (normalizedRoleCode !== 'super_admin' || !isActive)) {
          throw new Error('services.account.self_lockout_forbidden');
       }
 
       const supabase = await getServerClient();
 
+      const roleLookup = await supabase
+         .from('workspace_role')
+         .select('code, base_role, is_active')
+         .eq('code', normalizedRoleCode)
+         .maybeSingle();
+
+      if (roleLookup.error || !roleLookup.data || !roleLookup.data.is_active) {
+         throw new Error('services.role.not_found');
+      }
+
       const updated = await supabase
          .from('account')
          .update({
             full_name: fullName.trim(),
-            role,
+            role: roleLookup.data.base_role,
+            role_code: normalizedRoleCode,
             is_active: isActive,
          })
          .eq('id', id)
@@ -79,6 +92,7 @@ export const useServicesAccountUpdate: Types.Service = async (request) => {
 
       revalidatePath('/admin');
       revalidatePath('/admin/accounts');
+      revalidatePath('/admin/roles');
       revalidatePath('/admin/teams');
       revalidatePath('/leader/workflow');
 

@@ -38,16 +38,55 @@ export const useServicesAccountCurrent: Types.Service = async (request = {}) => 
          throw new Error(assignmentsQuery.error.message);
       }
 
+      const account = accountQuery.data;
+      const role = account.role;
+      const roleCode = account.role_code || role;
+
+      const roleQuery = await supabase
+         .from('workspace_role')
+         .select('*')
+         .eq('code', roleCode)
+         .maybeSingle();
+
+      const roleProfile = !roleQuery.error && roleQuery.data ? roleQuery.data : null;
+
+      const isSuperAdmin = role === 'super_admin' || roleCode === 'super_admin';
+      const isLeader = !isSuperAdmin && role === 'leader';
+      const isMember = !isSuperAdmin && role === 'member';
+
+      const permissions: AdminWeb.Auth.RolePermissions = isSuperAdmin
+         ? {
+              canViewTeamTasks: true,
+              canManageTeamTasks: true,
+              canAccessStickyNotes: true,
+              canManageWorkflow: true,
+           }
+         : roleProfile
+           ? {
+                canViewTeamTasks: roleProfile.can_view_team_tasks || roleProfile.can_manage_team_tasks,
+                canManageTeamTasks: roleProfile.can_manage_team_tasks,
+                canAccessStickyNotes: roleProfile.can_access_sticky_notes,
+                canManageWorkflow: roleProfile.can_manage_workflow,
+             }
+           : {
+                canViewTeamTasks: isLeader,
+                canManageTeamTasks: isLeader,
+                canAccessStickyNotes: isLeader,
+                canManageWorkflow: isLeader,
+             };
+
       const teamIds = Array.from(new Set((assignmentsQuery.data ?? []).map((row) => row.team_id)));
-      const role = accountQuery.data.role;
 
       return {
-         account: accountQuery.data,
+         account,
          teamIds,
          role,
-         isSuperAdmin: role === 'super_admin',
-         isLeader: role === 'leader',
-         isMember: role === 'member',
+         roleCode,
+         roleProfile,
+         permissions,
+         isSuperAdmin,
+         isLeader,
+         isMember,
       };
    });
 

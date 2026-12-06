@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 
+import { broadcastWorkflowEvent } from '@admin-web/adapters/realtime';
 import { getServerClient } from '@admin-web/adapters/supabase/server';
 import { getCurrentAccount } from '@admin-web/services/account/current';
 import { trycatchAsync } from '@admin-web/utilities/trycatch';
@@ -19,7 +20,8 @@ export const useServicesTeamWorkflowApplyDefaults: Types.Service = async (reques
       }
 
       const canManageTeam =
-         caller.data.isSuperAdmin || (caller.data.isLeader && caller.data.teamIds.includes(teamId));
+         caller.data.isSuperAdmin ||
+         (caller.data.permissions.canManageWorkflow && caller.data.teamIds.includes(teamId));
 
       if (!canManageTeam) {
          throw new Error('services.account.access_denied');
@@ -59,6 +61,17 @@ export const useServicesTeamWorkflowApplyDefaults: Types.Service = async (reques
       revalidatePath('/admin/teams');
       revalidatePath(`/admin/teams/${teamId}/workflow`);
       revalidatePath('/leader/workflow');
+      revalidatePath('/leader/kanban');
+      revalidatePath('/member/kanban');
+
+      await broadcastWorkflowEvent({
+         teamId,
+         event: 'workflow_sync',
+         payload: {
+            teamId,
+            actorId: caller.data.account.id,
+         },
+      });
 
       return {
          count: rows.length,

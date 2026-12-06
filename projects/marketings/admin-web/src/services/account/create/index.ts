@@ -9,7 +9,7 @@ import { trycatchAsync } from '@admin-web/utilities/trycatch';
 import type * as Types from './type';
 
 export const useServicesAccountCreate: Types.Service = async (request) => {
-   const { mode, email, password = '', fullName, role, teamIds } = request;
+   const { mode, email, password = '', fullName, roleCode, teamIds } = request;
 
    const result = await trycatchAsync(async () => {
       const caller = await getCurrentAccount();
@@ -20,6 +20,7 @@ export const useServicesAccountCreate: Types.Service = async (request) => {
 
       const normalizedEmail = email.trim().toLowerCase();
       const normalizedName = fullName.trim();
+      const normalizedRoleCode = roleCode.trim().toLowerCase();
 
       if (!normalizedEmail || normalizedName.length < 2) {
          throw new Error('services.account.invalid_credentials');
@@ -31,6 +32,18 @@ export const useServicesAccountCreate: Types.Service = async (request) => {
 
       const adminSupabase = getAdminClient();
 
+      const roleLookup = await adminSupabase
+         .from('workspace_role')
+         .select('code, base_role, is_active')
+         .eq('code', normalizedRoleCode)
+         .maybeSingle();
+
+      if (roleLookup.error || !roleLookup.data || !roleLookup.data.is_active) {
+         throw new Error('services.role.not_found');
+      }
+
+      const baseRole = roleLookup.data.base_role;
+
       let userId: string | undefined;
 
       if (mode === 'create_password') {
@@ -40,7 +53,8 @@ export const useServicesAccountCreate: Types.Service = async (request) => {
             email_confirm: true,
             user_metadata: {
                full_name: normalizedName,
-               role,
+               role: baseRole,
+               role_code: normalizedRoleCode,
             },
          });
 
@@ -56,7 +70,8 @@ export const useServicesAccountCreate: Types.Service = async (request) => {
          const invited = await adminSupabase.auth.admin.inviteUserByEmail(normalizedEmail, {
             data: {
                full_name: normalizedName,
-               role,
+               role: baseRole,
+               role_code: normalizedRoleCode,
             },
          });
 
@@ -77,7 +92,8 @@ export const useServicesAccountCreate: Types.Service = async (request) => {
                id: userId,
                email: normalizedEmail,
                full_name: normalizedName,
-               role,
+               role: baseRole,
+               role_code: normalizedRoleCode,
                is_active: true,
             },
             { onConflict: 'id' },
@@ -106,6 +122,7 @@ export const useServicesAccountCreate: Types.Service = async (request) => {
 
       revalidatePath('/admin');
       revalidatePath('/admin/accounts');
+      revalidatePath('/admin/roles');
       revalidatePath('/admin/teams');
 
       return {

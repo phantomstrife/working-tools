@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 
 import { useStoreModal } from '@admin-web/components/modal';
-import { ACCOUNT_ROLES } from '@admin-web/constants/marketing-workflow';
+import { getLocalizedLabel } from '@admin-web/constants/marketing-workflow';
 import { useDeepState } from '@admin-web/hooks/deep-state';
 import { useTranslate } from '@admin-web/locale';
 import { useServicesAccountCreate } from '@admin-web/services/account/create';
@@ -21,12 +21,12 @@ import {
 import type * as Types from './type';
 
 export function useLogic(properties: Types.Properties) {
-   const { accounts, teams, currentAdminId } = properties;
+   const { accounts, teams, roles, currentAdminId } = properties;
    const router = useRouter();
    const modalActions = useStoreModal((store) => store.actions);
    const [isPending, startTransition] = useTransition();
 
-   const { translate } = useTranslate({
+   const { translate, locale } = useTranslate({
       prefix: 'features.admin.accounts',
    });
 
@@ -44,6 +44,20 @@ export function useLogic(properties: Types.Properties) {
       editTeamIds: [],
    });
 
+   const activeRoles = useMemo(() => roles.filter((item) => item.is_active), [roles]);
+
+   const roleByCode = useMemo(() => {
+      const map: Record<string, Types.WorkspaceRole> = {};
+      for (const role of roles) {
+         map[role.code] = role;
+      }
+      return map;
+   }, [roles]);
+
+   const defaultRoleCode = useMemo(() => {
+      return activeRoles.find((item) => item.code === 'member')?.code ?? activeRoles[0]?.code ?? 'member';
+   }, [activeRoles]);
+
    const createForm = useForm<Types.CreateFormValues>({
       resolver: zodResolver(createAccountSchema),
       defaultValues: {
@@ -51,7 +65,7 @@ export function useLogic(properties: Types.Properties) {
          email: '',
          password: '',
          fullName: '',
-         role: 'member',
+         roleCode: defaultRoleCode,
       },
       mode: 'onChange',
    });
@@ -60,7 +74,7 @@ export function useLogic(properties: Types.Properties) {
       resolver: zodResolver(editAccountSchema),
       defaultValues: {
          fullName: '',
-         role: 'member',
+         roleCode: defaultRoleCode,
          isActive: true,
       },
       mode: 'onChange',
@@ -72,6 +86,15 @@ export function useLogic(properties: Types.Properties) {
    });
 
    const activeTeams = useMemo(() => teams.filter((team) => team.is_active), [teams]);
+
+   const editRoleChoices = useMemo(() => {
+      const editingCode = state.editingAccount?.role_code || state.editingAccount?.role;
+      if (!editingCode || activeRoles.some((item) => item.code === editingCode)) {
+         return activeRoles;
+      }
+      const existing = roleByCode[editingCode];
+      return existing ? [...activeRoles, existing] : activeRoles;
+   }, [activeRoles, roleByCode, state.editingAccount]);
 
    const filteredAccounts = useMemo(() => {
       const term = state.search.trim().toLowerCase();
@@ -85,7 +108,8 @@ export function useLogic(properties: Types.Properties) {
             }
          }
 
-         if (state.roleFilter && acc.role !== state.roleFilter) {
+         const accountRoleCode = acc.role_code || acc.role;
+         if (state.roleFilter && accountRoleCode !== state.roleFilter) {
             return false;
          }
 
@@ -105,13 +129,28 @@ export function useLogic(properties: Types.Properties) {
       });
    }, [accounts, state.roleFilter, state.search, state.statusFilter, state.teamFilter]);
 
+   const getRoleLabel = (code: string, profile?: Types.WorkspaceRole | null) => {
+      const resolved = profile ?? roleByCode[code];
+      if (resolved) {
+         return getLocalizedLabel(resolved.label_i18n, locale, code);
+      }
+      if (code === 'super_admin' || code === 'leader' || code === 'member') {
+         return translateRoot(`common.roles.${code}`);
+      }
+      return code;
+   };
+
+   const getRoleColor = (code: string, profile?: Types.WorkspaceRole | null) => {
+      return (profile ?? roleByCode[code])?.color ?? '#64748b';
+   };
+
    const openCreateModal = () => {
       createForm.reset({
          mode: 'create_password',
          email: '',
          password: '',
          fullName: '',
-         role: 'member',
+         roleCode: defaultRoleCode,
       });
       setState({ createTeamIds: [] });
       modalActions.openModal(CREATE_ACCOUNT_MODAL_ID);
@@ -120,7 +159,7 @@ export function useLogic(properties: Types.Properties) {
    const openEditModal = (account: Types.AccountWithTeams) => {
       editForm.reset({
          fullName: account.full_name,
-         role: account.role,
+         roleCode: account.role_code || account.role,
          isActive: account.is_active,
       });
       setState({
@@ -155,7 +194,7 @@ export function useLogic(properties: Types.Properties) {
             email: values.email,
             password: values.password,
             fullName: values.fullName,
-            role: values.role,
+            roleCode: values.roleCode,
             teamIds: state.createTeamIds,
          });
 
@@ -186,7 +225,7 @@ export function useLogic(properties: Types.Properties) {
          const response = await useServicesAccountUpdate({
             id: target.id,
             fullName: values.fullName,
-            role: values.role,
+            roleCode: values.roleCode,
             isActive: values.isActive,
             teamIds: state.editTeamIds,
          });
@@ -219,7 +258,9 @@ export function useLogic(properties: Types.Properties) {
       param: {
          isPending,
          selectedMode,
-         roles: ACCOUNT_ROLES,
+         roles,
+         activeRoles,
+         editRoleChoices,
          teams,
          activeTeams,
          filteredAccounts,
@@ -231,6 +272,8 @@ export function useLogic(properties: Types.Properties) {
       func: {
          translate,
          translateRoot,
+         getRoleLabel,
+         getRoleColor,
          setState,
          createRegister: createForm.register,
          setCreateMode: (mode: 'create_password' | 'invite_email') =>

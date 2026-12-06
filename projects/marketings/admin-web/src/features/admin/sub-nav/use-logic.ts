@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { usePathname } from 'next/navigation';
-import { Columns3, LayoutDashboard, SlidersHorizontal, Users, UsersRound } from 'lucide-react';
+import { Columns3, LayoutDashboard, Shield, SlidersHorizontal, Users, UsersRound } from 'lucide-react';
 
 import { useTranslate } from '@admin-web/locale';
 import { ROUTE } from '@admin-web/routes/constants';
@@ -27,6 +27,12 @@ export function useLogic() {
             href: ROUTE.ADMIN.ACCOUNTS,
             Icon: Users,
             active: pathname.startsWith(ROUTE.ADMIN.ACCOUNTS),
+         },
+         {
+            key: 'roles',
+            href: ROUTE.ADMIN.ROLES,
+            Icon: Shield,
+            active: pathname.startsWith(ROUTE.ADMIN.ROLES),
          },
          {
             key: 'teams',
