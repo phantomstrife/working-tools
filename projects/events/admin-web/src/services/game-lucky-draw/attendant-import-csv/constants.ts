@@ -3,6 +3,9 @@ export const SALUTATION_OPTIONS: readonly AdminWeb.Features.GameLuckyDraw.Attend
    'Chị',
    'Ông',
    'Bà',
+   'Cô',
+   'Chú',
+   'Ngài',
 ] as const;
 
 export const SALUTATION_ALIAS_KEYS = new Set(['salutation', 'danh_xung', 'danh_xưng', 'xưng_hô', 'xung_ho']);
@@ -13,6 +16,15 @@ export const REPRESENTATIVE_SALUTATION_ALIAS_KEYS = new Set([
    'danh_xưng_đại_diện',
    'danh_xung_nguoi_dai_dien',
    'danh_xưng_người_đại_diện',
+]);
+
+export const DRAW_ELIGIBLE_ALIAS_KEYS = new Set([
+   'is_draw_eligible',
+   'draw_eligible',
+   'quyen_quay_thuong',
+   'quyền_quay_thưởng',
+   'duoc_quay_thuong',
+   'được_quay_thưởng',
 ]);
 
 export const normalizeSalutation = (
@@ -48,6 +60,7 @@ export const STANDARD_CSV_COLUMNS = [
    'representative_phone',
    'sale_in_charge',
    'accommodation',
+   'is_draw_eligible',
 ] as const;
 
 export const BATCH_CHUNK_SIZE = 200;

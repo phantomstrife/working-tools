@@ -13,7 +13,7 @@ import type * as Types from './type';
 const resolveGameTheme = (config: Types.Game['config'] | undefined): Types.ThemeName => {
    if (typeof config === 'object' && config !== null && !Array.isArray(config)) {
       const theme = (config as Record<string, unknown>).theme;
-      if (theme === 'theme-02' || theme === 'theme-03') {
+      if (theme === 'theme-02' || theme === 'theme-03' || theme === 'theme-04') {
          return theme;
       }
    }

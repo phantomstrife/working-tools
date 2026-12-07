@@ -225,6 +225,7 @@ export const vi = {
             themes: {
                'theme-02': 'Giao diện 02 — Mặc định cũ',
                'theme-03': 'Giao diện 03 — Màn hình LED 7.2m × 2.6m',
+               'theme-04': 'Giao diện 04 — Màn hình 16:9',
             },
             statuses: {
                PENDING: 'Chờ cấu hình (PENDING)',
@@ -494,11 +495,12 @@ export const vi = {
                row_prefix: 'Dòng {{row}}',
                reasons: {
                   missing_required_fields: 'Thiếu họ tên (full_name) hoặc mã vé (ticket_code)',
-                  invalid_salutation: 'Giá trị danh xưng không hợp lệ (chỉ nhận Anh, Chị, Ông, Bà)',
+                  invalid_salutation: 'Giá trị danh xưng không hợp lệ (chỉ nhận Anh, Chị, Ông, Bà, Cô, Chú, Ngài)',
                   invalid_representative_salutation:
-                     'Giá trị danh xưng đại diện không hợp lệ (chỉ nhận Anh, Chị, Ông, Bà)',
+                     'Giá trị danh xưng đại diện không hợp lệ (chỉ nhận Anh, Chị, Ông, Bà, Cô, Chú, Ngài)',
                   invalid_email: 'Định dạng email không hợp lệ',
                   invalid_accommodation: 'Giá trị accommodation không hợp lệ (chỉ nhận true hoặc false)',
+                  invalid_is_draw_eligible: 'Giá trị is_draw_eligible không hợp lệ (chỉ nhận true hoặc false)',
                   duplicate_in_file: 'Trùng mã vé trong cùng tệp CSV',
                },
             },
@@ -978,6 +980,14 @@ export const vi = {
                prize_exhausted_status: 'GIẢI THƯỞNG ĐÃ ĐƯỢC TRAO HẾT',
                close_winner_overlay: 'Đóng thông báo trúng thưởng',
             },
+            theme_04: {
+               standby_status: 'VÒNG QUAY ĐÃ SẴN SÀNG',
+               drawing_status: 'ĐANG TÌM CHỦ NHÂN GIẢI THƯỞNG',
+               winner_status: 'CHÚC MỪNG KHÁCH MỜI MAY MẮN',
+               select_prize_status: 'VUI LÒNG CHỌN GIẢI THƯỞNG',
+               prize_exhausted_status: 'GIẢI THƯỞNG ĐÃ ĐƯỢC TRAO HẾT',
+               close_winner_overlay: 'Đóng thông báo trúng thưởng',
+            },
          },
          controls: {
             title: 'Bảng Điều Khiển Quay Số',
@@ -1138,8 +1148,9 @@ export const vi = {
          attendant: {
             not_found: 'Không tìm thấy người tham dự.',
             missing_required_fields: 'Vui lòng nhập đầy đủ Họ tên và Mã vé.',
-            invalid_salutation: 'Danh xưng không hợp lệ (chỉ chấp nhận Anh, Chị, Ông hoặc Bà).',
-            invalid_representative_salutation: 'Danh xưng đại diện không hợp lệ (chỉ chấp nhận Anh, Chị, Ông hoặc Bà).',
+            invalid_salutation: 'Danh xưng không hợp lệ (chỉ chấp nhận Anh, Chị, Ông, Bà, Cô, Chú hoặc Ngài).',
+            invalid_representative_salutation:
+               'Danh xưng đại diện không hợp lệ (chỉ chấp nhận Anh, Chị, Ông, Bà, Cô, Chú hoặc Ngài).',
             duplicate_ticket_code: 'Mã vé này đã tồn tại trong trò chơi. Vui lòng sử dụng mã vé khác.',
             save_failed: 'Không thể lưu thông tin người tham dự.',
             csv_empty: 'Tệp CSV trống hoặc không có dòng dữ liệu nào.',

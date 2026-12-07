@@ -70,7 +70,7 @@ declare global {
 
    declare namespace AdminWeb.Features.GameLuckyDraw {
       type DrawMode = 'auto' | 'manual' | 'instant';
-      type ThemeName = 'theme-02' | 'theme-03';
+      type ThemeName = 'theme-02' | 'theme-03' | 'theme-04';
 
       interface Prize {
          id: string;
@@ -149,7 +149,7 @@ declare global {
    }
 
    declare namespace AdminWeb.Features.GameLuckyDraw.Attendant {
-      type Salutation = 'Anh' | 'Chị' | 'Ông' | 'Bà';
+      type Salutation = 'Anh' | 'Chị' | 'Ông' | 'Bà' | 'Cô' | 'Chú' | 'Ngài';
 
       type Filter =
          | ''

@@ -11,6 +11,7 @@ export const SAMPLE_CSV_ROWS = [
       representative_salutation: '',
       sale_in_charge: 'Le Van C',
       accommodation: 'true',
+      is_draw_eligible: 'true',
    },
    {
       citizen_id: '079092005678',
@@ -24,6 +25,7 @@ export const SAMPLE_CSV_ROWS = [
       representative_salutation: 'Ông',
       sale_in_charge: 'Pham Thi D',
       accommodation: 'false',
+      is_draw_eligible: 'false',
    },
 ];
 

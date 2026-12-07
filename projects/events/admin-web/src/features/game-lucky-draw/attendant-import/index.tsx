@@ -20,7 +20,7 @@ export const AttendantImport: AdminWeb.Component<Types.Properties> = (properties
                   <span className={guide.code}>ticket_code</span> ({func.translate('guide_optional')}:{' '}
                   <span className={guide.code}>
                      salutation, citizen_id, email, phone, company_name, department, representative_salutation,
-                     sale_in_charge, accommodation
+                     sale_in_charge, accommodation, is_draw_eligible
                   </span>
                   )
                </p>

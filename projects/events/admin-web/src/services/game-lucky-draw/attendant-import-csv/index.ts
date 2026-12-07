@@ -7,6 +7,7 @@ import { trycatchAsync } from '@admin-web/utilities/trycatch';
 
 import {
    BATCH_CHUNK_SIZE,
+   DRAW_ELIGIBLE_ALIAS_KEYS,
    EMAIL_REGEX,
    FETCH_PAGE_SIZE,
    REPRESENTATIVE_SALUTATION_ALIAS_KEYS,
@@ -31,21 +32,39 @@ const normalizeHeaderKey = (header: string): string => {
       return 'representative_salutation';
    }
 
+   if (DRAW_ELIGIBLE_ALIAS_KEYS.has(normalized)) {
+      return 'is_draw_eligible';
+   }
+
    return normalized;
 };
 
-const parseAccommodationCell = (rawValue: string): boolean | null | 'invalid' => {
+const parseBooleanCell = (rawValue: string): boolean | null | 'invalid' => {
    const normalized = rawValue.trim().toLowerCase();
 
    if (!normalized) {
       return null;
    }
 
-   if (normalized === 'true' || normalized === '1' || normalized === 'yes' || normalized === 'y' || normalized === 'có') {
+   if (
+      normalized === 'true' ||
+      normalized === '1' ||
+      normalized === 'yes' ||
+      normalized === 'y' ||
+      normalized === 'có' ||
+      normalized === 'co'
+   ) {
       return true;
    }
 
-   if (normalized === 'false' || normalized === '0' || normalized === 'no' || normalized === 'n' || normalized === 'không') {
+   if (
+      normalized === 'false' ||
+      normalized === '0' ||
+      normalized === 'no' ||
+      normalized === 'n' ||
+      normalized === 'không' ||
+      normalized === 'khong'
+   ) {
       return false;
    }
 
@@ -86,6 +105,7 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
             ticket_code: string;
             email: string | null;
             qr_code_payload: string;
+            is_draw_eligible: boolean;
          }
       >();
 
@@ -93,7 +113,7 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
       while (true) {
          const batch = await supabase
             .from('lucky_draw_attendants')
-            .select('id, ticket_code, email, qr_code_payload')
+            .select('id, ticket_code, email, qr_code_payload, is_draw_eligible')
             .eq('game_id', request.gameId)
             .range(offset, offset + FETCH_PAGE_SIZE - 1);
 
@@ -146,7 +166,8 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
          const representative = normalizedRow.representative ?? '';
          const representativePhone = normalizedRow.representative_phone ?? '';
          const saleInCharge = normalizedRow.sale_in_charge ?? '';
-         const parsedAccommodation = parseAccommodationCell(normalizedRow.accommodation ?? '');
+         const parsedAccommodation = parseBooleanCell(normalizedRow.accommodation ?? '');
+         const parsedIsDrawEligible = parseBooleanCell(normalizedRow.is_draw_eligible ?? '');
 
          if (!fullName || !ticketCode) {
             errors.push({
@@ -193,6 +214,15 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
             return;
          }
 
+         if (parsedIsDrawEligible === 'invalid') {
+            errors.push({
+               row: rowNumber,
+               ticket_code: ticketCode,
+               reason: 'invalid_is_draw_eligible',
+            });
+            return;
+         }
+
          const ticketLookupKey = ticketCode.toLowerCase();
 
          if (seenInFile.has(ticketLookupKey)) {
@@ -234,6 +264,7 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
                   : {}),
                sale_in_charge: saleInCharge || null,
                ...(parsedAccommodation !== null ? { accommodation: parsedAccommodation } : {}),
+               is_draw_eligible: parsedIsDrawEligible ?? existing.is_draw_eligible,
                ...(hasCustomMetadata ? { custom_metadata: customMetadata } : {}),
                ...(emailChanged ? { email_status: 'NOT_SENT', email_sent_at: null } : {}),
                updated_at: new Date().toISOString(),
@@ -257,6 +288,7 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
             representative_phone: representativePhone || null,
             sale_in_charge: saleInCharge || null,
             accommodation: parsedAccommodation ?? false,
+            is_draw_eligible: parsedIsDrawEligible ?? true,
             custom_metadata: hasCustomMetadata ? customMetadata : null,
             email_status: 'NOT_SENT',
             is_checked_in: false,

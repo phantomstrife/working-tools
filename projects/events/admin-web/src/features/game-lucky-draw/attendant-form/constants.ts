@@ -6,8 +6,8 @@ export { SALUTATION_OPTIONS };
 
 export const schema = z.object({
    salutation: z
-      .enum(['Anh', 'Chị', 'Ông', 'Bà'], {
-         error: 'Danh xưng chỉ chấp nhận Anh, Chị, Ông hoặc Bà.',
+      .enum(['Anh', 'Chị', 'Ông', 'Bà', 'Cô', 'Chú', 'Ngài'], {
+         error: 'Danh xưng chỉ chấp nhận Anh, Chị, Ông, Bà, Cô, Chú hoặc Ngài.',
       })
       .optional()
       .or(z.literal(''))
@@ -20,8 +20,8 @@ export const schema = z.object({
    company_name: z.string().trim().optional().or(z.literal('')).nullable(),
    department: z.string().trim().optional().or(z.literal('')).nullable(),
    representative_salutation: z
-      .enum(['Anh', 'Chị', 'Ông', 'Bà'], {
-         error: 'Danh xưng đại diện chỉ chấp nhận Anh, Chị, Ông hoặc Bà.',
+      .enum(['Anh', 'Chị', 'Ông', 'Bà', 'Cô', 'Chú', 'Ngài'], {
+         error: 'Danh xưng đại diện chỉ chấp nhận Anh, Chị, Ông, Bà, Cô, Chú hoặc Ngài.',
       })
       .optional()
       .or(z.literal(''))

@@ -6,8 +6,8 @@ export { SALUTATION_OPTIONS };
 
 export const schema = z.object({
    salutation: z
-      .enum(['Anh', 'Chị', 'Ông', 'Bà'], {
-         error: 'Danh xưng chỉ chấp nhận Anh, Chị, Ông hoặc Bà.',
+      .enum(['Anh', 'Chị', 'Ông', 'Bà', 'Cô', 'Chú', 'Ngài'], {
+         error: 'Danh xưng chỉ chấp nhận Anh, Chị, Ông, Bà, Cô, Chú hoặc Ngài.',
       })
       .optional()
       .or(z.literal(''))

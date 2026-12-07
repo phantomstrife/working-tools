@@ -101,6 +101,7 @@ export function useLogic(properties: Types.Properties) {
          { header: 'representative_salutation', getValue: (row) => row.representative_salutation },
          { header: 'sale_in_charge', getValue: (row) => row.sale_in_charge },
          { header: 'accommodation', getValue: (row) => row.accommodation },
+         { header: 'is_draw_eligible', getValue: (row) => row.is_draw_eligible },
       ]);
 
       downloadCsvFile(sampleCsv, 'lucky-draw-attendants-template.csv');
