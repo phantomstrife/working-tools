@@ -12,7 +12,14 @@ export const LayoutLeaderShell: AdminWeb.Router.Layout = async (properties) => {
       redirect(ROUTE.AUTHORIZE.LOGIN);
    }
 
-   if (current.data.role !== 'leader' && current.data.role !== 'super_admin') {
+   const canEnterLeaderArea =
+      current.data.isSuperAdmin ||
+      current.data.isLeader ||
+      current.data.permissions.canViewTeamTasks ||
+      current.data.permissions.canAccessStickyNotes ||
+      current.data.permissions.canManageWorkflow;
+
+   if (!canEnterLeaderArea) {
       redirect(getDefaultRouteForRole(current.data.role));
    }
 

@@ -9,7 +9,7 @@ export const createAccountSchema = z
       email: z.email('features.admin.accounts.validation.email_invalid').trim(),
       password: z.string().optional(),
       fullName: z.string().trim().min(2, 'features.admin.accounts.validation.full_name_min'),
-      role: z.enum(['super_admin', 'leader', 'member']),
+      roleCode: z.string().trim().min(1, 'features.admin.accounts.validation.role_required'),
    })
    .superRefine((values, ctx) => {
       if (values.mode === 'create_password' && (!values.password || values.password.length < 6)) {
@@ -23,6 +23,6 @@ export const createAccountSchema = z
 
 export const editAccountSchema = z.object({
    fullName: z.string().trim().min(2, 'features.admin.accounts.validation.full_name_min'),
-   role: z.enum(['super_admin', 'leader', 'member']),
+   roleCode: z.string().trim().min(1, 'features.admin.accounts.validation.role_required'),
    isActive: z.boolean(),
 });

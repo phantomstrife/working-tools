@@ -14,10 +14,15 @@ export const useServicesAccountList: Types.Service = async () => {
 
       const supabase = await getServerClient();
 
-      const [accountsQuery, teamsQuery, assignmentsQuery] = await Promise.all([
+      const [accountsQuery, teamsQuery, assignmentsQuery, rolesQuery] = await Promise.all([
          supabase.from('account').select('*').order('created_at', { ascending: false }),
          supabase.from('team').select('id, name, slug, is_active').order('name', { ascending: true }),
          supabase.from('team_account').select('account_id, team_id'),
+         supabase
+            .from('workspace_role')
+            .select('*')
+            .order('order_index', { ascending: true })
+            .order('created_at', { ascending: true }),
       ]);
 
       if (accountsQuery.error) {
@@ -31,6 +36,9 @@ export const useServicesAccountList: Types.Service = async () => {
       if (assignmentsQuery.error) {
          throw new Error(assignmentsQuery.error.message);
       }
+
+      const roles: Types.WorkspaceRole[] = rolesQuery.error ? [] : (rolesQuery.data ?? []);
+      const roleMap = new Map(roles.map((role) => [role.code, role]));
 
       const teamMap = new Map<string, Types.TeamLite>(
          (teamsQuery.data ?? []).map((team) => [team.id, team]),
@@ -47,14 +55,20 @@ export const useServicesAccountList: Types.Service = async () => {
          teamsByAccount.set(row.account_id, list);
       }
 
-      const accounts: Types.AccountWithTeams[] = (accountsQuery.data ?? []).map((acc) => ({
-         ...acc,
-         teams: teamsByAccount.get(acc.id) ?? [],
-      }));
+      const accounts: Types.AccountWithTeams[] = (accountsQuery.data ?? []).map((acc) => {
+         const code = acc.role_code || acc.role;
+         return {
+            ...acc,
+            role_code: code,
+            roleProfile: roleMap.get(code) ?? null,
+            teams: teamsByAccount.get(acc.id) ?? [],
+         };
+      });
 
       return {
          accounts,
          teams: teamsQuery.data ?? [],
+         roles,
          currentAdminId: caller.data.account.id,
       };
    });

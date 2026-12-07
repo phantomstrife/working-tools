@@ -30,14 +30,25 @@ export async function proxy(request: AdminWeb.Router.Proxy_Request) {
          redirectUrl = ROUTE.AUTHORIZE.LOGIN;
       }
    } else {
-      const { role } = serviceAccountCurrent.data;
-      const defaultRoute = getDefaultRouteForRole(role);
+      const { role, permissions } = serviceAccountCurrent.data;
+      const canEnterLeaderArea =
+         role === 'super_admin' ||
+         role === 'leader' ||
+         permissions.canViewTeamTasks ||
+         permissions.canAccessStickyNotes ||
+         permissions.canManageWorkflow;
+      const defaultRoute =
+         role === 'super_admin'
+            ? ROUTE.ADMIN.HOME
+            : canEnterLeaderArea
+              ? ROUTE.LEADER.KANBAN
+              : getDefaultRouteForRole(role);
 
       if (currentPath === ROUTE.HOME || IS_ROUTE.AUTHORIZE(currentPath)) {
          redirectUrl = defaultRoute;
       } else if (IS_ROUTE.ADMIN(currentPath) && role !== 'super_admin') {
          redirectUrl = defaultRoute;
-      } else if (IS_ROUTE.LEADER(currentPath) && role !== 'leader' && role !== 'super_admin') {
+      } else if (IS_ROUTE.LEADER(currentPath) && !canEnterLeaderArea) {
          redirectUrl = defaultRoute;
       } else if (
          !IS_ROUTE.ADMIN(currentPath) &&

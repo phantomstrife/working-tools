@@ -1,6 +1,6 @@
 'use client';
 
-import { supabase } from '@admin-web/adapters/supabase/browser';
+import { getBrowserClient } from '@admin-web/adapters/supabase/browser';
 import { trycatchAsync } from '@admin-web/utilities/trycatch';
 
 import type * as Types from './type';
@@ -9,6 +9,7 @@ export const useServicesAccountLogin: Types.Service = async (request) => {
    const { email, password } = request;
 
    const result = await trycatchAsync(async () => {
+      const supabase = getBrowserClient();
       const signIn = await supabase.auth.signInWithPassword({
          email: email.trim(),
          password,

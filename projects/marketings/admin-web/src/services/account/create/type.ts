@@ -1,4 +1,3 @@
-export type AccountRole = AdminWeb.Database.Account_Role;
 export type ProvisionMode = 'create_password' | 'invite_email';
 
 export interface Request {
@@ -6,7 +5,7 @@ export interface Request {
    email: string;
    password?: string;
    fullName: string;
-   role: AccountRole;
+   roleCode: string;
    teamIds: string[];
 }
 

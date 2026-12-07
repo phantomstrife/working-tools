@@ -16,6 +16,7 @@ export const ROUTE = {
    ADMIN: {
       HOME: `${BASE.ADMIN}`,
       ACCOUNTS: `${BASE.ADMIN}/accounts`,
+      ROLES: `${BASE.ADMIN}/roles`,
       TEAMS: `${BASE.ADMIN}/teams`,
       TEAM_WORKFLOW: (teamId: string) => `${BASE.ADMIN}/teams/${teamId}/workflow`,
       MASTER_OPTIONS: `${BASE.ADMIN}/master-options`,
@@ -23,10 +24,17 @@ export const ROUTE = {
    },
    LEADER: {
       HOME: `${BASE.LEADER}`,
+      SUBMISSIONS: `${BASE.LEADER}/submissions`,
+      STICKY_NOTES: `${BASE.LEADER}/sticky-notes`,
+      KANBAN: `${BASE.LEADER}/kanban`,
+      CALENDAR: `${BASE.LEADER}/calendar`,
       WORKFLOW: `${BASE.LEADER}/workflow`,
    },
    MEMBER: {
       HOME: `${BASE.MEMBER}`,
+      SUBMISSIONS: `${BASE.MEMBER}/submissions`,
+      KANBAN: `${BASE.MEMBER}/kanban`,
+      CALENDAR: `${BASE.MEMBER}/calendar`,
    },
    PUBLIC: {
       //

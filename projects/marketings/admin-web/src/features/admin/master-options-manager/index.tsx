@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDown, ArrowUp, Code2, Globe, Hash, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Code2, Globe, Hash, Info, Plus } from 'lucide-react';
 
 import { ConfirmModal } from '@admin-web/components/confirm-modal';
 import { FormField } from '@admin-web/components/form-field';
@@ -18,7 +18,7 @@ import type * as Types from './type';
 
 export const AdminMasterOptionsManager: AdminWeb.Component<Types.Properties> = (properties) => {
    const { state, param, func } = useLogic(properties);
-   const { root, header, tabs, table, modal } = useStyle;
+   const { root, header, tabs, info_banner, table, modal } = useStyle;
    const { form, grid, footer } = modalFormStyle;
 
    const labelEnField = func.register('labelEn');
@@ -41,6 +41,14 @@ export const AdminMasterOptionsManager: AdminWeb.Component<Types.Properties> = (
                <Plus size={16} />
                <span>{func.translate('create_button')}</span>
             </button>
+         </div>
+
+         <div className={info_banner.box}>
+            <Info
+               size={16}
+               className={info_banner.icon}
+            />
+            <span>{func.translate('freetext_notice')}</span>
          </div>
 
          <div className={tabs.wrapper}>

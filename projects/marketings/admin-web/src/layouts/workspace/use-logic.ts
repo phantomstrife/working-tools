@@ -1,15 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+   CalendarDays,
+   ClipboardList,
    Columns3,
    GitBranch,
+   Kanban,
    LayoutDashboard,
+   Shield,
    SlidersHorizontal,
+   StickyNote,
    Users,
    UsersRound,
    Workflow,
 } from 'lucide-react';
 
+import { getLocalizedLabel } from '@admin-web/constants/marketing-workflow';
 import { useTranslate } from '@admin-web/locale';
 import { ROUTE } from '@admin-web/routes/constants';
 import { useServicesAccountLogout } from '@admin-web/services/account/logout';
@@ -67,27 +73,98 @@ export function useLogic(
 
    const workspaceItems = useMemo<Types.NavItem[]>(() => {
       const items: Types.NavItem[] = [];
+      const { permissions } = currentAccount;
 
-      if (currentAccount.isMember) {
-         items.push({
-            key: 'member_home',
-            href: ROUTE.MEMBER.HOME,
-            Icon: LayoutDashboard,
-            active: pathname === ROUTE.MEMBER.HOME || pathname.startsWith(`${ROUTE.MEMBER.HOME}/`),
-         });
+      if (currentAccount.isMember && !permissions.canViewTeamTasks) {
+         items.push(
+            {
+               key: 'member_home',
+               href: ROUTE.MEMBER.HOME,
+               Icon: LayoutDashboard,
+               active: pathname === ROUTE.MEMBER.HOME,
+            },
+            {
+               key: 'member_submissions',
+               href: ROUTE.MEMBER.SUBMISSIONS,
+               Icon: ClipboardList,
+               active: pathname.startsWith(ROUTE.MEMBER.SUBMISSIONS),
+            },
+            {
+               key: 'member_kanban',
+               href: ROUTE.MEMBER.KANBAN,
+               Icon: Kanban,
+               active: pathname.startsWith(ROUTE.MEMBER.KANBAN),
+            },
+            {
+               key: 'member_calendar',
+               href: ROUTE.MEMBER.CALENDAR,
+               Icon: CalendarDays,
+               active: pathname.startsWith(ROUTE.MEMBER.CALENDAR),
+            },
+         );
       }
 
-      if (currentAccount.isLeader || currentAccount.isSuperAdmin) {
-         items.push({
-            key: 'team_workflow',
-            href: ROUTE.LEADER.WORKFLOW,
-            Icon: Workflow,
-            active: pathname === ROUTE.LEADER.WORKFLOW,
-         });
+      if (
+         currentAccount.isSuperAdmin ||
+         currentAccount.isLeader ||
+         permissions.canViewTeamTasks ||
+         permissions.canAccessStickyNotes ||
+         permissions.canManageWorkflow
+      ) {
+         if (currentAccount.isSuperAdmin || currentAccount.isLeader || permissions.canManageTeamTasks) {
+            items.push({
+               key: 'leader_submissions',
+               href: ROUTE.LEADER.SUBMISSIONS,
+               Icon: ClipboardList,
+               active: pathname.startsWith(ROUTE.LEADER.SUBMISSIONS),
+            });
+         } else if (currentAccount.isMember) {
+            items.push({
+               key: 'member_submissions',
+               href: ROUTE.MEMBER.SUBMISSIONS,
+               Icon: ClipboardList,
+               active: pathname.startsWith(ROUTE.MEMBER.SUBMISSIONS),
+            });
+         }
+
+         if (permissions.canAccessStickyNotes) {
+            items.push({
+               key: 'leader_sticky_notes',
+               href: ROUTE.LEADER.STICKY_NOTES,
+               Icon: StickyNote,
+               active: pathname.startsWith(ROUTE.LEADER.STICKY_NOTES),
+            });
+         }
+
+         if (permissions.canViewTeamTasks || currentAccount.isSuperAdmin) {
+            items.push(
+               {
+                  key: 'leader_kanban',
+                  href: ROUTE.LEADER.KANBAN,
+                  Icon: Kanban,
+                  active: pathname.startsWith(ROUTE.LEADER.KANBAN),
+               },
+               {
+                  key: 'leader_calendar',
+                  href: ROUTE.LEADER.CALENDAR,
+                  Icon: CalendarDays,
+                  active: pathname.startsWith(ROUTE.LEADER.CALENDAR),
+               },
+            );
+         }
+
+         if (permissions.canManageWorkflow) {
+            items.push({
+               key: 'team_workflow',
+               href: ROUTE.LEADER.WORKFLOW,
+               Icon: Workflow,
+               active: pathname === ROUTE.LEADER.WORKFLOW,
+            });
+         }
       }
 
       return items;
-   }, [currentAccount.isLeader, currentAccount.isMember, currentAccount.isSuperAdmin, pathname]);
+   }, [currentAccount, pathname]);
 
    const adminItems = useMemo<Types.NavItem[]>(() => {
       if (!currentAccount.isSuperAdmin) {
@@ -106,6 +183,12 @@ export function useLogic(
             href: ROUTE.ADMIN.ACCOUNTS,
             Icon: Users,
             active: pathname.startsWith(ROUTE.ADMIN.ACCOUNTS),
+         },
+         {
+            key: 'admin_roles',
+            href: ROUTE.ADMIN.ROLES,
+            Icon: Shield,
+            active: pathname.startsWith(ROUTE.ADMIN.ROLES),
          },
          {
             key: 'admin_teams',
@@ -127,6 +210,13 @@ export function useLogic(
          },
       ];
    }, [currentAccount.isSuperAdmin, pathname]);
+
+   const roleLabel = useMemo(() => {
+      if (currentAccount.roleProfile) {
+         return getLocalizedLabel(currentAccount.roleProfile.label_i18n, locale);
+      }
+      return translateRoot(`common.roles.${currentAccount.role}`);
+   }, [currentAccount.role, currentAccount.roleProfile, locale, translateRoot]);
 
    const initials = useMemo(() => {
       const parts = currentAccount.account.full_name.trim().split(/\s+/).filter(Boolean);
@@ -161,6 +251,7 @@ export function useLogic(
          isLoggingOut,
          locale,
          initials,
+         roleLabel,
          workspaceItems,
          adminItems,
          HeaderIcon: GitBranch,

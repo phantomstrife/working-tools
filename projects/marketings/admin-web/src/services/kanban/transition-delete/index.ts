@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 
+import { broadcastWorkflowEvent } from '@admin-web/adapters/realtime';
 import { getServerClient } from '@admin-web/adapters/supabase/server';
 import { getCurrentAccount } from '@admin-web/services/account/current';
 import { trycatchAsync } from '@admin-web/utilities/trycatch';
@@ -32,7 +33,8 @@ export const useServicesKanbanTransitionDelete: Types.Service = async (request) 
          }
       } else {
          const canManageTeam =
-            caller.data.isSuperAdmin || (caller.data.isLeader && caller.data.teamIds.includes(teamId));
+            caller.data.isSuperAdmin ||
+            (caller.data.permissions.canManageWorkflow && caller.data.teamIds.includes(teamId));
          if (!canManageTeam) {
             throw new Error('services.account.access_denied');
          }
@@ -46,8 +48,18 @@ export const useServicesKanbanTransitionDelete: Types.Service = async (request) 
       revalidatePath('/admin');
       revalidatePath('/admin/kanban');
       revalidatePath('/leader/workflow');
+      revalidatePath('/leader/kanban');
+      revalidatePath('/member/kanban');
       if (teamId) {
          revalidatePath(`/admin/teams/${teamId}/workflow`);
+         await broadcastWorkflowEvent({
+            teamId,
+            event: 'workflow_sync',
+            payload: {
+               teamId,
+               actorId: caller.data.account.id,
+            },
+         });
       }
 
       return {

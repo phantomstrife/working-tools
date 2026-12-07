@@ -59,6 +59,10 @@ export const useStyle = {
       tab: themes.category_tab,
       count: themes.category_count,
    },
+   info_banner: {
+      box: 'flex items-start gap-2.5 px-primary py-3 text-13 text-info-800 bg-info-50 border border-info-200 rounded-primary',
+      icon: 'shrink-0 mt-0.5 text-info-600',
+   },
    table: {
       card: 'bg-neutral-50 border border-utility-300 rounded-secondary shadow-xs overflow-hidden',
       scroll: 'overflow-x-auto',

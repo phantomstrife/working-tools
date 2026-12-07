@@ -1,9 +1,7 @@
-export type AccountRole = AdminWeb.Database.Account_Role;
-
 export interface Request {
    id: string;
    fullName: string;
-   role: AccountRole;
+   roleCode: string;
    isActive: boolean;
    teamIds: string[];
 }
