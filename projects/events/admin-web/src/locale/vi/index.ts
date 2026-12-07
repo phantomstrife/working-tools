@@ -225,7 +225,7 @@ export const vi = {
             themes: {
                'theme-02': 'Giao diện 02 — Mặc định cũ',
                'theme-03': 'Giao diện 03 — Màn hình LED 7.2m × 2.6m',
-               'theme-04': 'Giao diện 04 — Màn hình 16:9',
+               'theme-04': 'Giao diện 04 — Màn hình 1280 × 768',
             },
             statuses: {
                PENDING: 'Chờ cấu hình (PENDING)',
