@@ -1035,7 +1035,7 @@ export const vi = {
             drag_hint: 'Kéo để di chuyển bảng điều khiển (nhấp đúp để đặt lại)',
             reset_box_tooltip: 'Đặt lại vị trí & kích thước mặc định',
             shortcuts_hint:
-               'Phím tắt: [Shift + Space] Quay số / Dừng · [Shift + W] Ẩn/hiện DS trúng giải · [Shift + H] Ẩn/hiện bảng điều khiển · [Shift + F] Toàn màn hình',
+               'Phím tắt: [←/→/↑/↓] Đổi giải thưởng · [Shift + Space] Quay số / Dừng · [Shift + W] Ẩn/hiện DS trúng giải · [Shift + H] Ẩn/hiện bảng điều khiển · [Shift + F] Toàn màn hình',
          },
          placeholder: {
             badge: 'FIELD STAFF • EVENT GAME',

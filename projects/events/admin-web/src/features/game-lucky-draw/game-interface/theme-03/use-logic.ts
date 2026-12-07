@@ -200,6 +200,18 @@ export function useLogic() {
          } else if (hasModifier && e.code === 'KeyF') {
             e.preventDefault();
             void handleToggleFullscreen();
+         } else if (!hasModifier && !e.altKey && (e.code === 'ArrowRight' || e.code === 'ArrowDown')) {
+            if (e.repeat) {
+               return;
+            }
+            e.preventDefault();
+            useStoreLuckyDraw.getState().cyclePrize('next');
+         } else if (!hasModifier && !e.altKey && (e.code === 'ArrowLeft' || e.code === 'ArrowUp')) {
+            if (e.repeat) {
+               return;
+            }
+            e.preventDefault();
+            useStoreLuckyDraw.getState().cyclePrize('prev');
          }
       };
 

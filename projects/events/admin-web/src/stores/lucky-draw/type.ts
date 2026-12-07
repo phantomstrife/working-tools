@@ -29,6 +29,7 @@ export interface Store {
    loadGameData: (gameId: string) => Promise<void>;
    cleanupRealtime: () => void;
    setCurrentPrize: (index: number) => void;
+   cyclePrize: (direction: 'next' | 'prev') => void;
    setDrawMode: (mode: Draw_Mode) => void;
    setShowWinners: (value: Set_Boolean_Or_Updater) => void;
    setHideHud: (value: Set_Boolean_Or_Updater) => void;

@@ -528,6 +528,19 @@ export const useStoreLuckyDraw = create<Types.Store>((set, get) => {
          });
       },
 
+      cyclePrize: (direction) => {
+         const state = get();
+
+         if (state.prizes.length <= 1 || state.isSpinning || state.isDrawingRequest || state.isLoadingGame) {
+            return;
+         }
+
+         const delta = direction === 'next' ? 1 : -1;
+         const nextIndex = (state.currentPrizeIndex + delta + state.prizes.length) % state.prizes.length;
+
+         get().setCurrentPrize(nextIndex);
+      },
+
       setDrawMode: (drawMode) => {
          set({ drawMode });
       },
