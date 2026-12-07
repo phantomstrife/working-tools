@@ -300,6 +300,7 @@ export const vi = {
                headers: {
                   citizen_id: 'CCCD / CMND',
                   full_name: 'Họ và tên',
+                  company_name: 'Công ty',
                   salutation: 'Danh xưng',
                   representative: 'Người đại diện',
                   representative_phone: 'SĐT đại diện',

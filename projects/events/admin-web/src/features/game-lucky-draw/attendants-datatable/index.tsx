@@ -161,6 +161,10 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
                   header: func.translate('table.headers.full_name'),
                },
                {
+                  key: 'company_name',
+                  header: func.translate('table.headers.company_name'),
+               },
+               {
                   key: 'phone',
                   header: func.translate('table.headers.phone'),
                },
