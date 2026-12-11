@@ -1,0 +1,40 @@
+.workspace_grid {
+   grid-template-areas: 'sidebar stage inspector';
+   grid-template-columns: 16.5rem minmax(0, 1fr) 19rem;
+   grid-template-rows: minmax(0, 1fr);
+}
+
+.sidebar_area {
+   grid-area: sidebar;
+}
+
+.stage_area {
+   grid-area: stage;
+   background-image: radial-gradient(rgba(115, 115, 115, 0.22) 1px, transparent 1px);
+   background-size: 18px 18px;
+}
+
+.inspector_area {
+   grid-area: inspector;
+}
+
+@media (max-width: 1180px) {
+   .workspace_grid {
+      grid-template-areas:
+         'stage stage'
+         'sidebar inspector';
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: minmax(22rem, 1fr) 18rem;
+   }
+}
+
+@media (max-width: 768px) {
+   .workspace_grid {
+      grid-template-areas:
+         'stage'
+         'inspector'
+         'sidebar';
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(18rem, 24rem) auto auto;
+   }
+}
