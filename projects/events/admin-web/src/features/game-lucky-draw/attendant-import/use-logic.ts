@@ -102,6 +102,9 @@ export function useLogic(properties: Types.Properties) {
          { header: 'sale_in_charge', getValue: (row) => row.sale_in_charge },
          { header: 'accommodation', getValue: (row) => row.accommodation },
          { header: 'is_draw_eligible', getValue: (row) => row.is_draw_eligible },
+         { header: 'is_checked_in', getValue: (row) => row.is_checked_in },
+         { header: 'check_in_method', getValue: (row) => row.check_in_method },
+         { header: 'checked_in_at', getValue: (row) => row.checked_in_at },
       ]);
 
       downloadCsvFile(sampleCsv, 'lucky-draw-attendants-template.csv');

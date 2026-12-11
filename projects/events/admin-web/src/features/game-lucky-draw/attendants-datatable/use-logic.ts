@@ -23,6 +23,7 @@ export function useLogic(properties: Types.Properties) {
       gameId,
       isLoading: externalLoading = false,
       onImportCsv,
+      onUpdateCsv,
       onSendEmails,
       onExportAttendants,
       onExportWinners,
@@ -174,6 +175,11 @@ export function useLogic(properties: Types.Properties) {
    const handleImportCsv = () => {
       onImportCsv?.();
       modalActions.openModal(MODAL_ID.IMPORT_CSV);
+   };
+
+   const handleUpdateCsv = () => {
+      onUpdateCsv?.();
+      modalActions.openModal(MODAL_ID.UPDATE_CSV);
    };
 
    const handleDelete = (attendant: Types.Attendant) => {
@@ -530,6 +536,7 @@ export function useLogic(properties: Types.Properties) {
          handleCreate,
          handleEdit,
          handleImportCsv,
+         handleUpdateCsv,
          handleDelete,
          handleConfirmDelete,
          handleExportAttendants,

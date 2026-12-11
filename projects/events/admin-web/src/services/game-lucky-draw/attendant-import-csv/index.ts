@@ -7,69 +7,19 @@ import { trycatchAsync } from '@admin-web/utilities/trycatch';
 
 import {
    BATCH_CHUNK_SIZE,
-   DRAW_ELIGIBLE_ALIAS_KEYS,
    EMAIL_REGEX,
    FETCH_PAGE_SIZE,
-   REPRESENTATIVE_SALUTATION_ALIAS_KEYS,
-   SALUTATION_ALIAS_KEYS,
+   IGNORED_EXPORT_READONLY_KEYS,
    STANDARD_CSV_COLUMNS,
+   normalizeCsvHeaderKey,
    normalizeSalutation,
+   parseBooleanCell,
+   parseCheckInMethodCell,
+   parseCheckInStatusCell,
+   parseCheckedInAtCell,
 } from './constants';
 
 import type * as Types from './type';
-
-const normalizeHeaderKey = (header: string): string => {
-   const normalized = header
-      .trim()
-      .toLowerCase()
-      .replace(/[\s-]+/g, '_');
-
-   if (SALUTATION_ALIAS_KEYS.has(normalized)) {
-      return 'salutation';
-   }
-
-   if (REPRESENTATIVE_SALUTATION_ALIAS_KEYS.has(normalized)) {
-      return 'representative_salutation';
-   }
-
-   if (DRAW_ELIGIBLE_ALIAS_KEYS.has(normalized)) {
-      return 'is_draw_eligible';
-   }
-
-   return normalized;
-};
-
-const parseBooleanCell = (rawValue: string): boolean | null | 'invalid' => {
-   const normalized = rawValue.trim().toLowerCase();
-
-   if (!normalized) {
-      return null;
-   }
-
-   if (
-      normalized === 'true' ||
-      normalized === '1' ||
-      normalized === 'yes' ||
-      normalized === 'y' ||
-      normalized === 'có' ||
-      normalized === 'co'
-   ) {
-      return true;
-   }
-
-   if (
-      normalized === 'false' ||
-      normalized === '0' ||
-      normalized === 'no' ||
-      normalized === 'n' ||
-      normalized === 'không' ||
-      normalized === 'khong'
-   ) {
-      return false;
-   }
-
-   return 'invalid';
-};
 
 export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (request) => {
    return trycatchAsync(async () => {
@@ -79,7 +29,7 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
          throw new Error(access.message);
       }
 
-      const { supabase } = access.data;
+      const { supabase, userId } = access.data;
       const parsed = parseCsv(request.csvContent);
 
       if (parsed.headers.length === 0 || parsed.rows.length === 0) {
@@ -88,7 +38,7 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
 
       const headerMap = new Map<string, string>();
       parsed.headers.forEach((rawHeader) => {
-         headerMap.set(rawHeader, normalizeHeaderKey(rawHeader));
+         headerMap.set(rawHeader, normalizeCsvHeaderKey(rawHeader));
       });
 
       const normalizedHeaders = new Set(headerMap.values());
@@ -106,6 +56,10 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
             email: string | null;
             qr_code_payload: string;
             is_draw_eligible: boolean;
+            is_checked_in: boolean | null;
+            check_in_method: AdminWeb.Database.Check_In_Method | null;
+            checked_in_at: string | null;
+            checked_in_by: string | null;
          }
       >();
 
@@ -113,7 +67,9 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
       while (true) {
          const batch = await supabase
             .from('lucky_draw_attendants')
-            .select('id, ticket_code, email, qr_code_payload, is_draw_eligible')
+            .select(
+               'id, ticket_code, email, qr_code_payload, is_draw_eligible, is_checked_in, check_in_method, checked_in_at, checked_in_by',
+            )
             .eq('game_id', request.gameId)
             .range(offset, offset + FETCH_PAGE_SIZE - 1);
 
@@ -137,6 +93,7 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
       const toInsert: AdminWeb.Database.GameLuckyDrawAttendantInsert[] = [];
       const toUpdate: AdminWeb.Database.GameLuckyDrawAttendantInsert[] = [];
       const errors: Types.RowError[] = [];
+      const importNowIso = new Date().toISOString();
 
       parsed.rows.forEach((rawRow, index) => {
          const rowNumber = index + 2;
@@ -144,8 +101,12 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
          const customMetadata: Record<string, string> = {};
 
          Object.entries(rawRow).forEach(([rawHeader, cellValue]) => {
-            const normalizedKey = headerMap.get(rawHeader) ?? normalizeHeaderKey(rawHeader);
+            const normalizedKey = headerMap.get(rawHeader) ?? normalizeCsvHeaderKey(rawHeader);
             const trimmedValue = cellValue.trim();
+
+            if (IGNORED_EXPORT_READONLY_KEYS.has(normalizedKey)) {
+               return;
+            }
 
             if (standardKeysSet.has(normalizedKey)) {
                normalizedRow[normalizedKey] = trimmedValue;
@@ -168,6 +129,9 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
          const saleInCharge = normalizedRow.sale_in_charge ?? '';
          const parsedAccommodation = parseBooleanCell(normalizedRow.accommodation ?? '');
          const parsedIsDrawEligible = parseBooleanCell(normalizedRow.is_draw_eligible ?? '');
+         const parsedIsCheckedIn = parseCheckInStatusCell(normalizedRow.is_checked_in ?? '');
+         const parsedCheckInMethod = parseCheckInMethodCell(normalizedRow.check_in_method ?? '');
+         const parsedCheckedInAt = parseCheckedInAtCell(normalizedRow.checked_in_at ?? '');
 
          if (!fullName || !ticketCode) {
             errors.push({
@@ -223,6 +187,33 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
             return;
          }
 
+         if (parsedIsCheckedIn === 'invalid') {
+            errors.push({
+               row: rowNumber,
+               ticket_code: ticketCode,
+               reason: 'invalid_is_checked_in',
+            });
+            return;
+         }
+
+         if (parsedCheckInMethod === 'invalid') {
+            errors.push({
+               row: rowNumber,
+               ticket_code: ticketCode,
+               reason: 'invalid_check_in_method',
+            });
+            return;
+         }
+
+         if (parsedCheckedInAt === 'invalid') {
+            errors.push({
+               row: rowNumber,
+               ticket_code: ticketCode,
+               reason: 'invalid_checked_in_at',
+            });
+            return;
+         }
+
          const ticketLookupKey = ticketCode.toLowerCase();
 
          if (seenInFile.has(ticketLookupKey)) {
@@ -238,6 +229,39 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
 
          const hasCustomMetadata = Object.keys(customMetadata).length > 0;
          const existing = existingMap.get(ticketLookupKey);
+         const hasCheckInDetails = parsedCheckInMethod !== null || parsedCheckedInAt !== null;
+         const existingWasCheckedIn = Boolean(existing?.is_checked_in);
+
+         let nextIsCheckedIn: boolean;
+         let nextCheckInMethod: AdminWeb.Database.Check_In_Method | null;
+         let nextCheckedInAt: string | null;
+         let nextCheckedInBy: string | null;
+
+         if (parsedIsCheckedIn === false) {
+            nextIsCheckedIn = false;
+            nextCheckInMethod = null;
+            nextCheckedInAt = null;
+            nextCheckedInBy = null;
+         } else if (parsedIsCheckedIn === true || hasCheckInDetails) {
+            nextIsCheckedIn = true;
+            nextCheckInMethod =
+               parsedCheckInMethod ??
+               (existingWasCheckedIn ? (existing?.check_in_method ?? null) : null) ??
+               'MANUAL_SEARCH';
+            nextCheckedInAt =
+               parsedCheckedInAt ?? (existingWasCheckedIn ? (existing?.checked_in_at ?? null) : null) ?? importNowIso;
+            nextCheckedInBy = (existingWasCheckedIn ? (existing?.checked_in_by ?? null) : null) ?? userId;
+         } else if (existing) {
+            nextIsCheckedIn = existingWasCheckedIn;
+            nextCheckInMethod = existing.check_in_method;
+            nextCheckedInAt = existing.checked_in_at;
+            nextCheckedInBy = existing.checked_in_by;
+         } else {
+            nextIsCheckedIn = false;
+            nextCheckInMethod = null;
+            nextCheckedInAt = null;
+            nextCheckedInBy = null;
+         }
 
          if (existing) {
             const nextEmail = email || null;
@@ -265,9 +289,13 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
                sale_in_charge: saleInCharge || null,
                ...(parsedAccommodation !== null ? { accommodation: parsedAccommodation } : {}),
                is_draw_eligible: parsedIsDrawEligible ?? existing.is_draw_eligible,
+               is_checked_in: nextIsCheckedIn,
+               check_in_method: nextCheckInMethod,
+               checked_in_at: nextCheckedInAt,
+               checked_in_by: nextCheckedInBy,
                ...(hasCustomMetadata ? { custom_metadata: customMetadata } : {}),
                ...(emailChanged ? { email_status: 'NOT_SENT', email_sent_at: null } : {}),
-               updated_at: new Date().toISOString(),
+               updated_at: importNowIso,
             });
             return;
          }
@@ -291,7 +319,10 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
             is_draw_eligible: parsedIsDrawEligible ?? true,
             custom_metadata: hasCustomMetadata ? customMetadata : null,
             email_status: 'NOT_SENT',
-            is_checked_in: false,
+            is_checked_in: nextIsCheckedIn,
+            check_in_method: nextCheckInMethod,
+            checked_in_at: nextCheckedInAt,
+            checked_in_by: nextCheckedInBy,
             has_won: false,
          });
       });

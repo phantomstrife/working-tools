@@ -9,6 +9,7 @@ export interface Properties {
    gameId: string;
    isLoading?: boolean;
    onImportCsv?: () => void;
+   onUpdateCsv?: () => void;
    onSendEmails?: (selectedAttendants: Attendant[]) => void;
    onExportAttendants?: () => void;
    onExportWinners?: () => void;

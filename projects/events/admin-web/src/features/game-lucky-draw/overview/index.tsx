@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { Gift, RefreshCw, RotateCcw, User2Icon } from 'lucide-react';
+import { Gift, ImagePlus, RefreshCw, RotateCcw, User2Icon } from 'lucide-react';
 
 import { StatusBadge } from '@admin-web/components/status-badge';
 import { AttendantsDatatable } from '@admin-web/features/game-lucky-draw/attendants-datatable';
@@ -53,6 +53,14 @@ export const GameLuckyDrawOverview: AdminWeb.Component<Types.Properties> = (prop
                {func.translate('staff')}: <strong>{state.staffCount}</strong>
             </div>
             <div className={statistic.tools_group}>
+               <button
+                  type="button"
+                  className={statistic.invitation_btn}
+                  onClick={func.handleOpenInvitationEditor}
+               >
+                  <ImagePlus size={14} />
+                  <span>{func.translate('invitation_template')}</span>
+               </button>
                {param.canResetGame && (
                   <button
                      type="button"

@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 
 import { useStoreModal } from '@admin-web/components/modal';
+import { MODAL_ID as EVENT_SELECTOR_MODAL_ID } from '@admin-web/features/event/game-selector/constants';
 import { GAME_RESET_MODAL_ID } from '@admin-web/features/game-lucky-draw/game-reset-modal/constants';
 import { useDeepState } from '@admin-web/hooks/deep-state';
 import { useTranslate } from '@admin-web/locale';
@@ -94,6 +95,10 @@ export function useLogic(properties: Types.Properties, refs: Types.PanelRefs) {
       modalActions.openModal(GAME_RESET_MODAL_ID);
    }, [canResetGame, modalActions]);
 
+   const handleOpenInvitationEditor = useCallback(() => {
+      modalActions.openModal(EVENT_SELECTOR_MODAL_ID.INVITATION_TEMPLATE_EDITOR);
+   }, [modalActions]);
+
    useEffect(() => void synchronizeStats(), [synchronizeStats]);
 
    return {
@@ -109,6 +114,7 @@ export function useLogic(properties: Types.Properties, refs: Types.PanelRefs) {
          fetchStaffs: () => void fetchStaffs(),
          synchronizeData,
          handleOpenResetModal,
+         handleOpenInvitationEditor,
       },
    };
 }

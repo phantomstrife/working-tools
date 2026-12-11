@@ -30,6 +30,7 @@ declare global {
       type Event_Status = Instance['public']['Enums']['event_status'];
       type Game_Status = Instance['public']['Enums']['game_status'];
       type Game_Type = Instance['public']['Enums']['game_type'];
+      type Storage_Provider_Type = 'supabase' | 's3';
 
       type Company = Instance['public']['Tables']['companies']['Row'];
       type Account = Instance['public']['Tables']['accounts']['Row'];
@@ -167,6 +168,84 @@ declare global {
    declare namespace AdminWeb.Features.GameLuckyDraw.Prize {
       type Filter = '' | 'IN_STOCK' | 'DEPLETED';
       type StockStatus = 'IN_STOCK' | 'LOW_STOCK' | 'DEPLETED';
+   }
+
+   declare namespace AdminWeb.Features.InvitationTemplate {
+      type TextAlign = 'left' | 'center' | 'right';
+      type ImageFit = 'contain' | 'cover';
+
+      interface TextLayer {
+         id: string;
+         kind: 'text';
+         name: string;
+         text: string;
+         x: number;
+         y: number;
+         width: number;
+         fontFamily: string;
+         fontSize: number;
+         fontWeight: number;
+         italic: boolean;
+         uppercase: boolean;
+         textAlign: TextAlign;
+         color: string;
+         lineHeight: number;
+         letterSpacing: number;
+         backgroundColor: string;
+         backgroundOpacity: number;
+         padding: number;
+         borderRadius: number;
+         shadow: boolean;
+         opacity: number;
+         visible: boolean;
+         locked: boolean;
+      }
+
+      interface ImageLayer {
+         id: string;
+         kind: 'image';
+         name: string;
+         storageKey: string;
+         naturalWidth: number;
+         naturalHeight: number;
+         x: number;
+         y: number;
+         width: number;
+         height: number;
+         objectFit: ImageFit;
+         borderRadius: number;
+         opacity: number;
+         visible: boolean;
+         locked: boolean;
+      }
+
+      type Layer = TextLayer | ImageLayer;
+
+      interface TemplateDocument {
+         id: string;
+         companyId: string;
+         name: string;
+         width: number;
+         height: number;
+         backgroundColor: string;
+         backgroundImageKey: string | null;
+         backgroundFit: ImageFit;
+         layers: Layer[];
+         thumbnailKey: string | null;
+         createdAt: string;
+         updatedAt: string;
+      }
+
+      interface TemplateSummary {
+         id: string;
+         name: string;
+         width: number;
+         height: number;
+         thumbnailKey: string | null;
+         layerCount: number;
+         createdAt: string;
+         updatedAt: string;
+      }
    }
 
    declare namespace AdminWeb.Features.GameLuckyDraw.Staff {

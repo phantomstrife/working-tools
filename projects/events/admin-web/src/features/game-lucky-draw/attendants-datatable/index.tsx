@@ -1,6 +1,6 @@
 'use client';
 
-import { Download, FileSpreadsheet, Mail, Plus, Send, Upload } from 'lucide-react';
+import { Download, FileSpreadsheet, Mail, Plus, RefreshCw, Send, Upload } from 'lucide-react';
 
 import { ConfirmModal } from '@admin-web/components/confirm-modal';
 import { DataTable } from '@admin-web/components/datatable';
@@ -8,6 +8,7 @@ import { Modal } from '@admin-web/components/modal';
 import { RowActions } from '@admin-web/components/row-actions';
 import { AttendantForm } from '@admin-web/features/game-lucky-draw/attendant-form';
 import { AttendantImport } from '@admin-web/features/game-lucky-draw/attendant-import';
+import { AttendantUpdateCsv } from '@admin-web/features/game-lucky-draw/attendant-update-csv';
 
 import { MODAL_ID, isAbsentForfeited } from './constants';
 import { useLogic } from './use-logic';
@@ -32,6 +33,13 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
                   icon: Upload,
                   disabled: param.isLoading,
                   onClick: func.handleImportCsv,
+               },
+               {
+                  key: 'update-csv',
+                  label: func.translate('actions.update_csv'),
+                  icon: RefreshCw,
+                  disabled: param.isLoading,
+                  onClick: func.handleUpdateCsv,
                },
                {
                   key: 'send-emails',
@@ -339,6 +347,21 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
          >
             {(close) => (
                <AttendantImport
+                  gameId={param.gameId}
+                  onCancel={close}
+                  onSuccess={func.refreshAttendants}
+               />
+            )}
+         </Modal>
+
+         <Modal
+            id={MODAL_ID.UPDATE_CSV}
+            title={func.translate('modals.update_csv_title')}
+            description={func.translate('modals.update_csv_description')}
+            style={{ width: '52rem', bodyClass: 'p-0' }}
+         >
+            {(close) => (
+               <AttendantUpdateCsv
                   gameId={param.gameId}
                   onCancel={close}
                   onSuccess={func.refreshAttendants}

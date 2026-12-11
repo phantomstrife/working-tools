@@ -1,12 +1,13 @@
 'use client';
 
-import { Calendar, ChevronsRight, Gamepad2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Calendar, ChevronsRight, Gamepad2, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react';
 
 import { ConfirmModal } from '@admin-web/components/confirm-modal';
 import { FormField } from '@admin-web/components/form-field';
 import { Modal } from '@admin-web/components/modal';
 import { EventForm } from '@admin-web/features/event/event-form';
 import { GameForm } from '@admin-web/features/event/game-form';
+import { InvitationTemplateEditor } from '@admin-web/features/invitation/template-editor';
 
 import { MODAL_ID } from './constants';
 import { useLogic } from './use-logic';
@@ -75,6 +76,16 @@ export const EventGameSelector: AdminWeb.Component<Types.Properties> = (properti
                      <Trash2 size={13} />
                      <span>{func.translate('actions.delete')}</span>
                   </button>
+                  {param.companyId && (
+                     <button
+                        type="button"
+                        onClick={func.handleOpenInvitationEditor}
+                        className={field.action_button({ variant: 'secondary' })}
+                     >
+                        <ImagePlus size={13} />
+                        <span>{func.translate('actions.invitation_template')}</span>
+                     </button>
+                  )}
                </div>
             </div>
 
@@ -216,6 +227,23 @@ export const EventGameSelector: AdminWeb.Component<Types.Properties> = (properti
             loadingLabel={func.translate('actions.deleting')}
             onConfirm={func.handleConfirmDeleteGame}
          />
+
+         {param.companyId && (
+            <Modal
+               id={MODAL_ID.INVITATION_TEMPLATE_EDITOR}
+               title={func.translate('modals.invitation_editor_title')}
+               description={func.translate('modals.invitation_editor_description')}
+               style={{ width: '90rem', bodyClass: 'p-0' }}
+            >
+               {(close) => (
+                  <InvitationTemplateEditor
+                     companyId={param.companyId!}
+                     event={param.selectedEvent}
+                     onClose={close}
+                  />
+               )}
+            </Modal>
+         )}
       </>
    );
 };

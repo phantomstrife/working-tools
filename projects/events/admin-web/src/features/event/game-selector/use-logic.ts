@@ -119,6 +119,10 @@ export function useLogic(properties: Types.Properties) {
       modalActions.openModal(MODAL_ID.DELETE_GAME);
    };
 
+   const handleOpenInvitationEditor = () => {
+      modalActions.openModal(MODAL_ID.INVITATION_TEMPLATE_EDITOR);
+   };
+
    const handleEventSaved = (savedEvent: Types.Event) => {
       const exists = state.events.some((item) => item.id === savedEvent.id);
 
@@ -251,10 +255,15 @@ export function useLogic(properties: Types.Properties) {
       }
    };
 
+   const resolvedCompanyId =
+      (typeof params?.companyId === 'string' && params.companyId) ||
+      selectedEvent?.company_id ||
+      state.events[0]?.company_id;
+
    return {
       state,
       param: {
-         companyId: typeof params?.companyId === 'string' ? params.companyId : undefined,
+         companyId: resolvedCompanyId,
          events: state.events,
          games,
          selectedEvent,
@@ -275,6 +284,7 @@ export function useLogic(properties: Types.Properties) {
          handleOpenCreateGame,
          handleOpenEditGame,
          handleOpenDeleteGame,
+         handleOpenInvitationEditor,
          handleEventSaved,
          handleConfirmDeleteEvent,
          handleGameSaved,

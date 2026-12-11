@@ -12,6 +12,9 @@ export const SAMPLE_CSV_ROWS = [
       sale_in_charge: 'Le Van C',
       accommodation: 'true',
       is_draw_eligible: 'true',
+      is_checked_in: 'true',
+      check_in_method: 'QR_SCAN',
+      checked_in_at: '2026-12-07 08:30:00',
    },
    {
       citizen_id: '079092005678',
@@ -26,6 +29,9 @@ export const SAMPLE_CSV_ROWS = [
       sale_in_charge: 'Pham Thi D',
       accommodation: 'false',
       is_draw_eligible: 'false',
+      is_checked_in: 'false',
+      check_in_method: '',
+      checked_in_at: '',
    },
 ];
 
