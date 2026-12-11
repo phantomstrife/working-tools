@@ -7,8 +7,10 @@ import { SlotReel01 } from '@admin-web/features/game-lucky-draw/game-interface/s
 import { useLogic } from './use-logic';
 import { useStyle } from './use-style';
 
-export const LuckyDrawBoardTheme03: AdminWeb.Component<object> = () => {
-   const { stageRef, param, func } = useLogic();
+import type * as Types from './type';
+
+export const LuckyDrawBoardTheme03: AdminWeb.Component<Types.Properties> = (properties) => {
+   const { stageRef, param, func } = useLogic(properties);
    const {
       stageWrapper,
       stageCanvas,
@@ -123,23 +125,28 @@ export const LuckyDrawBoardTheme03: AdminWeb.Component<object> = () => {
             </div>
          )}
 
-         <div className={stageCanvas()}>
+         <div
+            className={stageCanvas({ stretch: param.isStretch })}
+            style={param.stageCanvasStyle}
+         >
             <img
                src={param.backgroundImage}
                alt=""
                aria-hidden="true"
-               className={stageBg()}
+               className={stageBg({ stretch: param.isStretch })}
             />
 
-            <div className={leftZone()}>
-               {param.currentPrize && <h1 className={prizeTitle()}>{param.currentPrize.name}</h1>}
-               <p className={statusText()}>{param.statusText}</p>
+            <div className={leftZone({ aspectLayout: param.aspectLayout })}>
+               {param.currentPrize && (
+                  <h1 className={prizeTitle({ aspectLayout: param.aspectLayout })}>{param.currentPrize.name}</h1>
+               )}
+               <p className={statusText({ aspectLayout: param.aspectLayout })}>{param.statusText}</p>
             </div>
 
-            <div className={rightBox()}>
+            <div className={rightBox({ aspectLayout: param.aspectLayout })}>
                <div className={reelLayer()}>
                   <div
-                     className={reelRow()}
+                     className={reelRow({ aspectLayout: param.aspectLayout })}
                      style={param.reelRowStyle}
                   >
                      {param.winnerChars.map((char, index) => (

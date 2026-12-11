@@ -1,0 +1,20 @@
+.board_canvas {
+   --stage-w: 1080;
+   --stage-h: 2160;
+
+   position: relative;
+   overflow: hidden;
+   width: min(100vw, calc(100vh * var(--stage-w) / var(--stage-h)));
+   height: min(100vh, calc(100vw * var(--stage-h) / var(--stage-w)));
+   aspect-ratio: var(--stage-w) / var(--stage-h);
+   background-size: cover;
+   background-position: center;
+   background-repeat: no-repeat;
+}
+
+.board_canvas_stretch {
+   width: 100vw;
+   height: 100vh;
+   aspect-ratio: auto;
+   background-size: 100% 100%;
+}

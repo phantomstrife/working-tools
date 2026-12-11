@@ -1,44 +1,48 @@
 'use client';
 
+import { useStoreLuckyDraw } from '@admin-web/stores/lucky-draw';
+
+import { applyLuckyDrawDisplayOverride, resolveLuckyDrawDisplayConfig } from './constants';
 import { LuckyDrawBoard as LuckyDrawTheme02 } from './theme-02';
 import { LuckyDrawBoardTheme03 } from './theme-03';
-import { LuckyDrawBoardTheme04 } from './theme-04';
 
 import type * as Types from './type';
 
-const resolveTheme = (config: unknown): Types.Theme_Name => {
-   if (typeof config === 'object' && config !== null && !Array.isArray(config)) {
-      const theme = (config as Record<string, unknown>).theme;
-      if (theme === 'theme-02' || theme === 'theme-03' || theme === 'theme-04') {
-         return theme;
-      }
-   }
-
-   return 'theme-02';
-};
-
 export const GameLuckyDrawInterface: AdminWeb.Component<Types.Properties> = (properties) => {
    const { game } = properties;
+   const storeGameId = useStoreLuckyDraw((store) => store.gameId);
+   const storeDisplayOverride = useStoreLuckyDraw((store) => store.displayOverride);
 
    if (!game) {
       return null;
    }
 
-   const theme = resolveTheme(game.config);
+   const activeOverride = storeGameId === game.id ? storeDisplayOverride : null;
+   const baseDisplay = resolveLuckyDrawDisplayConfig(game.config);
+   const effectiveDisplay = applyLuckyDrawDisplayOverride(baseDisplay, activeOverride);
 
-   switch (theme) {
-      case 'theme-04': {
-         return <LuckyDrawBoardTheme04 />;
-      }
-
+   switch (effectiveDisplay.theme) {
       case 'theme-03': {
-         return <LuckyDrawBoardTheme03 />;
+         return (
+            <LuckyDrawBoardTheme03
+               width={effectiveDisplay.width}
+               height={effectiveDisplay.height}
+               fitMode={effectiveDisplay.fitMode}
+               backgroundImageUrl={effectiveDisplay.effectiveBackgroundImageUrl}
+            />
+         );
       }
 
       case 'theme-02':
       default: {
-         return <LuckyDrawTheme02 />;
+         return (
+            <LuckyDrawTheme02
+               width={effectiveDisplay.width}
+               height={effectiveDisplay.height}
+               fitMode={effectiveDisplay.fitMode}
+               backgroundImageUrl={effectiveDisplay.effectiveBackgroundImageUrl}
+            />
+         );
       }
    }
 };
-

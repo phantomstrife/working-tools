@@ -184,7 +184,7 @@ export const EventGameSelector: AdminWeb.Component<Types.Properties> = (properti
                   ? func.translate('modals.edit_game_description')
                   : func.translate('modals.create_game_description')
             }
-            style={{ width: '36rem', bodyClass: 'p-0' }}
+            style={{ width: '42rem', bodyClass: 'p-0' }}
          >
             {(close) => (
                <GameForm

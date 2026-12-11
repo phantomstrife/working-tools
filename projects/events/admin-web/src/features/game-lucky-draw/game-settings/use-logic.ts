@@ -2,6 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useRouter } from 'next/navigation';
 
+import {
+   applyLuckyDrawDisplayOverride,
+   clampStageDimension,
+   FIT_MODE_OPTIONS,
+   RESOLUTION_PRESET_IDS,
+   resolveLuckyDrawDisplayConfig,
+   resolvePresetDimensions,
+   THEME_DISPLAY_DEFAULTS,
+} from '@admin-web/features/game-lucky-draw/game-interface/constants';
 import { useTranslate } from '@admin-web/locale';
 import { ROUTE } from '@admin-web/routes/constants';
 import { useServicesAccountLogout } from '@admin-web/services/account/logout';
@@ -25,7 +34,7 @@ import {
 
 import type * as Types from './type';
 
-export { DRAW_MODES, RESIZE_DIRECTIONS };
+export { DRAW_MODES, FIT_MODE_OPTIONS, RESIZE_DIRECTIONS, RESOLUTION_PRESET_IDS };
 
 const clamp = (value: number, min: number, max: number): number => {
    return Math.min(Math.max(value, min), max);
@@ -138,6 +147,8 @@ export function useLogic() {
    const [boxRect, setBoxRect] = useState<Types.BoxRect | null>(null);
    const [isDragging, setIsDragging] = useState(false);
    const [isResizing, setIsResizing] = useState(false);
+   const [showDisplayPanel, setShowDisplayPanel] = useState(false);
+   const [draftDimensions, setDraftDimensions] = useState<Types.DraftDimensions | null>(null);
 
    const containerRef = useRef<HTMLDivElement | null>(null);
    const boxRectRef = useRef<Types.BoxRect | null>(null);
@@ -165,12 +176,15 @@ export function useLogic() {
    const drawMode = useStoreLuckyDraw((s) => s.drawMode);
    const hideHud = useStoreLuckyDraw((s) => s.hideHud);
    const notice = useStoreLuckyDraw((s) => s.notice);
+   const displayOverride = useStoreLuckyDraw((s) => s.displayOverride);
 
    const loadGameData = useStoreLuckyDraw((s) => s.loadGameData);
    const cleanupRealtime = useStoreLuckyDraw((s) => s.cleanupRealtime);
    const setCurrentPrize = useStoreLuckyDraw((s) => s.setCurrentPrize);
    const setDrawMode = useStoreLuckyDraw((s) => s.setDrawMode);
    const clearNotice = useStoreLuckyDraw((s) => s.clearNotice);
+   const setDisplayOverride = useStoreLuckyDraw((s) => s.setDisplayOverride);
+   const resetDisplayOverride = useStoreLuckyDraw((s) => s.resetDisplayOverride);
    const startDraw = useStoreLuckyDraw((s) => s.startDraw);
    const handleManualStop = useStoreLuckyDraw((s) => s.handleManualStop);
    const redrawAbsentWinner = useStoreLuckyDraw((s) => s.redrawAbsentWinner);
@@ -491,6 +505,110 @@ export function useLogic() {
    const selectedGame = selectedEvent?.games.find((item) => item.id === activeGameId) ?? null;
    const isLuckyDrawGame = !selectedGame || selectedGame.game_type === 'LUCKY_DRAW';
 
+   const baseDisplay = useMemo(() => resolveLuckyDrawDisplayConfig(selectedGame?.config), [selectedGame?.config]);
+   const activeDisplayOverride = storeGameId && storeGameId === activeGameId ? displayOverride : null;
+   const effectiveDisplay = useMemo(
+      () => applyLuckyDrawDisplayOverride(baseDisplay, activeDisplayOverride),
+      [baseDisplay, activeDisplayOverride],
+   );
+   const hasDisplayOverride = activeDisplayOverride !== null;
+   const themeDefaultDims = THEME_DISPLAY_DEFAULTS[baseDisplay.theme];
+   const themeDefaultDimensionsLabel = `${themeDefaultDims.width} × ${themeDefaultDims.height}`;
+
+   const dimensionSourceKey = `${activeGameId}:${effectiveDisplay.preset}:${effectiveDisplay.width}:${effectiveDisplay.height}`;
+   const widthInputValue =
+      draftDimensions?.sourceKey === dimensionSourceKey ? draftDimensions.width : String(effectiveDisplay.width);
+   const heightInputValue =
+      draftDimensions?.sourceKey === dimensionSourceKey ? draftDimensions.height : String(effectiveDisplay.height);
+
+   const handleToggleDisplayPanel = useCallback(() => {
+      setShowDisplayPanel((prev) => !prev);
+   }, []);
+
+   const handleDisplayPresetChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+      const nextPreset = event.target.value as Types.Resolution_Preset_Id;
+      const nextDims =
+         nextPreset === 'custom'
+            ? { width: effectiveDisplay.width, height: effectiveDisplay.height }
+            : resolvePresetDimensions({
+                 preset: nextPreset,
+                 theme: baseDisplay.theme,
+              });
+
+      setDraftDimensions(null);
+      setDisplayOverride({
+         preset: nextPreset,
+         width: nextDims.width,
+         height: nextDims.height,
+         fitMode: effectiveDisplay.fitMode,
+      });
+      event.currentTarget.blur();
+   };
+
+   const handleDisplayWidthChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+      const raw = event.target.value;
+      const parsed = Number(raw);
+
+      if (raw.trim() !== '' && Number.isFinite(parsed) && parsed >= 1) {
+         const clampedWidth = clampStageDimension(parsed, effectiveDisplay.width);
+         setDraftDimensions(null);
+         setDisplayOverride({
+            preset: 'custom',
+            width: clampedWidth,
+            height: effectiveDisplay.height,
+            fitMode: effectiveDisplay.fitMode,
+         });
+         return;
+      }
+
+      setDraftDimensions({
+         sourceKey: dimensionSourceKey,
+         width: raw,
+         height: heightInputValue,
+      });
+   };
+
+   const handleDisplayHeightChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+      const raw = event.target.value;
+      const parsed = Number(raw);
+
+      if (raw.trim() !== '' && Number.isFinite(parsed) && parsed >= 1) {
+         const clampedHeight = clampStageDimension(parsed, effectiveDisplay.height);
+         setDraftDimensions(null);
+         setDisplayOverride({
+            preset: 'custom',
+            width: effectiveDisplay.width,
+            height: clampedHeight,
+            fitMode: effectiveDisplay.fitMode,
+         });
+         return;
+      }
+
+      setDraftDimensions({
+         sourceKey: dimensionSourceKey,
+         width: widthInputValue,
+         height: raw,
+      });
+   };
+
+   const handleDimensionBlur = () => {
+      setDraftDimensions(null);
+   };
+
+   const handleFitModeChange = (nextFitMode: Types.Fit_Mode) => {
+      setDisplayOverride({
+         preset: effectiveDisplay.preset,
+         width: effectiveDisplay.width,
+         height: effectiveDisplay.height,
+         fitMode: nextFitMode,
+      });
+   };
+
+   const handleResetDisplayOverride = () => {
+      setDraftDimensions(null);
+      resetDisplayOverride();
+   };
+
    const hiddenTicketCode = isSpinning ? winnerId : null;
 
    const wonByPrize = useMemo(() => {
@@ -574,6 +692,12 @@ export function useLogic() {
          canRedrawAbsent,
          drawMode,
          notice: localizedNotice,
+         showDisplayPanel,
+         hasDisplayOverride,
+         effectiveDisplay,
+         themeDefaultDimensionsLabel,
+         widthInputValue,
+         heightInputValue,
       },
       func: {
          translate,
@@ -581,6 +705,13 @@ export function useLogic() {
          handleDragStart,
          handleResizeStart,
          handleResetBox,
+         handleToggleDisplayPanel,
+         handleDisplayPresetChange,
+         handleDisplayWidthChange,
+         handleDisplayHeightChange,
+         handleDimensionBlur,
+         handleFitModeChange,
+         handleResetDisplayOverride,
          handlePrizeChange,
          handleSyncGame,
          setDrawMode,

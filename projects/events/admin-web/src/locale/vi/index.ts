@@ -216,7 +216,24 @@ export const vi = {
                   label: 'Trạng thái trò chơi',
                },
                theme: {
-                  label: 'Giao diện trò chơi (Theme)',
+                  label: 'Giao diện bố cục (Theme)',
+               },
+               resolution_preset: {
+                  label: 'Độ phân giải màn hình',
+               },
+               fit_mode: {
+                  label: 'Chế độ co giãn khung hình',
+               },
+               resolution_width: {
+                  label: 'Chiều rộng (px / tỷ lệ)',
+               },
+               resolution_height: {
+                  label: 'Chiều cao (px / tỷ lệ)',
+               },
+               background_image_url: {
+                  label: 'Ảnh nền tùy chỉnh (Tùy chọn)',
+                  placeholder: 'https://... hoặc tải ảnh lên (để trống nếu dùng mặc định Theme)',
+                  hint: 'Hỗ trợ PNG, JPG, WEBP, SVG (tối đa 25MB) hoặc đường dẫn URL trực tiếp.',
                },
                description: {
                   label: 'Mô tả trò chơi',
@@ -227,9 +244,30 @@ export const vi = {
                LUCKY_DRAW: 'Quay số trúng thưởng (LUCKY DRAW)',
             },
             themes: {
-               'theme-02': 'Giao diện 02 — Mặc định cũ',
-               'theme-03': 'Giao diện 03 — Màn hình LED 7.2m × 2.6m',
-               'theme-04': 'Giao diện 04 — Màn hình 1280 × 768',
+               'theme-02': 'Giao diện 02 — Khung quay cổ điển (Slot Reel)',
+               'theme-03': 'Giao diện 03 — Sân khấu LED hiện đại (Split-Flap)',
+            },
+            resolution_presets: {
+               theme_default: 'Mặc định theo Theme ({{dimensions}})',
+               fhd_16_9: 'Full HD / 4K — 1920 × 1080 (16:9)',
+               wxga_1280_768: 'Màn hình chuẩn — 1280 × 768 (5:3)',
+               wuxga_16_10: 'WUXGA — 1920 × 1200 (16:10)',
+               led_72_26: 'Màn hình LED rộng — 7200 × 2600 (7.2m × 2.6m)',
+               ultrawide_21_9: 'UltraWide — 2560 × 1080 (21:9)',
+               superwide_32_9: 'SuperWide LED — 3840 × 1080 (32:9)',
+               standard_4_3: 'Máy chiếu chuẩn — 1600 × 1200 (4:3)',
+               portrait_9_16: 'Màn hình dọc Standee — 1080 × 1920 (9:16)',
+               portrait_1_2: 'Khung dọc cao — 1080 × 2160 (1:2)',
+               square_1_1: 'Màn hình vuông — 1080 × 1080 (1:1)',
+               custom: 'Tùy chỉnh kích thước (Nhập Rộng × Cao)',
+            },
+            fit_modes: {
+               contain: 'Giữ đúng tỷ lệ khung hình (Fit / Letterbox)',
+               stretch: 'Tràn kín toàn màn hình (Stretch / Fill 100%)',
+            },
+            background_preview: {
+               custom_active: 'Đang sử dụng ảnh nền riêng cho trò chơi này',
+               theme_default_active: 'Đang sử dụng ảnh nền mặc định của Theme',
             },
             statuses: {
                PENDING: 'Chờ cấu hình (PENDING)',
@@ -239,6 +277,9 @@ export const vi = {
             },
             actions: {
                cancel: 'Hủy',
+               upload_bg: 'Tải ảnh nền lên',
+               uploading_bg: 'Đang tải ảnh...',
+               reset_default_bg: 'Dùng ảnh mặc định Theme',
                create_saving_false: 'Tạo trò chơi',
                create_saving_true: 'Đang tạo...',
                edit_saving_false: 'Lưu thay đổi',
@@ -247,6 +288,8 @@ export const vi = {
             toast: {
                create_success: 'Tạo trò chơi mới thành công.',
                edit_success: 'Cập nhật trò chơi thành công.',
+               upload_bg_success: 'Tải ảnh nền trò chơi lên thành công.',
+               select_event_before_upload: 'Vui lòng chọn sự kiện trước khi tải ảnh nền lên.',
             },
          },
          overview: {
@@ -1151,14 +1194,6 @@ export const vi = {
                prize_exhausted_status: 'GIẢI THƯỞNG ĐÃ ĐƯỢC TRAO HẾT',
                close_winner_overlay: 'Đóng thông báo trúng thưởng',
             },
-            theme_04: {
-               standby_status: 'VÒNG QUAY ĐÃ SẴN SÀNG',
-               drawing_status: 'ĐANG TÌM CHỦ NHÂN GIẢI THƯỞNG',
-               winner_status: 'CHÚC MỪNG KHÁCH MỜI MAY MẮN',
-               select_prize_status: 'VUI LÒNG CHỌN GIẢI THƯỞNG',
-               prize_exhausted_status: 'GIẢI THƯỞNG ĐÃ ĐƯỢC TRAO HẾT',
-               close_winner_overlay: 'Đóng thông báo trúng thưởng',
-            },
          },
          controls: {
             title: 'Bảng Điều Khiển Quay Số',
@@ -1205,6 +1240,32 @@ export const vi = {
             stop_short: 'Dừng',
             drag_hint: 'Kéo để di chuyển bảng điều khiển (nhấp đúp để đặt lại)',
             reset_box_tooltip: 'Đặt lại vị trí & kích thước mặc định',
+            display: {
+               toggle_tooltip: 'Tùy chỉnh độ phân giải màn hình trình chiếu',
+               panel_title: 'Màn hình',
+               default_badge: 'Mặc định game',
+               reset_default: 'Đặt lại mặc định',
+               width_placeholder: 'Rộng',
+               height_placeholder: 'Cao',
+               fit_modes: {
+                  contain: 'Giữ tỷ lệ (Fit)',
+                  stretch: 'Tràn viền (Fill)',
+               },
+               presets: {
+                  theme_default: 'Mặc định Theme ({{dimensions}})',
+                  fhd_16_9: '16:9 — 1920 × 1080',
+                  wxga_1280_768: '5:3 — 1280 × 768',
+                  wuxga_16_10: '16:10 — 1920 × 1200',
+                  led_72_26: 'LED 7.2×2.6m — 7200 × 2600',
+                  ultrawide_21_9: '21:9 — 2560 × 1080',
+                  superwide_32_9: '32:9 — 3840 × 1080',
+                  standard_4_3: '4:3 — 1600 × 1200',
+                  portrait_9_16: 'Dọc 9:16 — 1080 × 1920',
+                  portrait_1_2: 'Dọc 1:2 — 1080 × 2160',
+                  square_1_1: 'Vuông 1:1 — 1080 × 1080',
+                  custom: 'Tùy chỉnh (Rộng × Cao)',
+               },
+            },
             shortcuts_hint:
                'Phím tắt: [←/→/↑/↓] Đổi giải thưởng · [Shift + Space] Quay số / Dừng · [Shift + W] Ẩn/hiện DS trúng giải · [Shift + H] Ẩn/hiện bảng điều khiển · [Shift + F] Toàn màn hình',
          },

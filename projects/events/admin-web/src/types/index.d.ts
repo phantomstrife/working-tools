@@ -71,7 +71,42 @@ declare global {
 
    declare namespace AdminWeb.Features.GameLuckyDraw {
       type DrawMode = 'auto' | 'manual' | 'instant';
-      type ThemeName = 'theme-02' | 'theme-03' | 'theme-04';
+      type ThemeName = 'theme-02' | 'theme-03';
+      type LegacyThemeName = ThemeName | 'theme-04';
+      type FitMode = 'contain' | 'stretch';
+      type ResolutionPresetId =
+         | 'theme_default'
+         | 'fhd_16_9'
+         | 'wxga_1280_768'
+         | 'wuxga_16_10'
+         | 'led_72_26'
+         | 'ultrawide_21_9'
+         | 'superwide_32_9'
+         | 'standard_4_3'
+         | 'portrait_9_16'
+         | 'portrait_1_2'
+         | 'square_1_1'
+         | 'custom';
+
+      interface ResolutionConfig {
+         preset: ResolutionPresetId;
+         width: number;
+         height: number;
+         fitMode: FitMode;
+      }
+
+      interface DisplayConfig {
+         theme: ThemeName;
+         resolution: ResolutionConfig;
+         backgroundImageUrl: string | null;
+      }
+
+      interface DisplayOverride {
+         preset: ResolutionPresetId;
+         width: number;
+         height: number;
+         fitMode: FitMode;
+      }
 
       interface Prize {
          id: string;

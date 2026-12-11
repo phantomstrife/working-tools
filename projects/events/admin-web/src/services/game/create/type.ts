@@ -6,6 +6,8 @@ export interface Request {
    status?: AdminWeb.Database.Game_Status | null;
    description?: string | null;
    theme?: AdminWeb.Features.GameLuckyDraw.ThemeName;
+   resolution?: AdminWeb.Features.GameLuckyDraw.ResolutionConfig;
+   backgroundImageUrl?: string | null;
 }
 
 export interface Response {

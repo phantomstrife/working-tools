@@ -13,5 +13,7 @@ export interface Properties {
 export type EventWithGames = AdminWeb.Database.EventWithGames;
 export type Game = AdminWeb.Database.Game;
 export type ThemeName = AdminWeb.Features.GameLuckyDraw.ThemeName;
+export type ResolutionPresetId = AdminWeb.Features.GameLuckyDraw.ResolutionPresetId;
+export type FitMode = AdminWeb.Features.GameLuckyDraw.FitMode;
 export type FormValues = z.infer<typeof schema>;
 export type Mode = 'create' | 'edit';

@@ -3,6 +3,11 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { create } from 'zustand';
 
 import { supabase } from '@admin-web/adapters/supabase/browser';
+import {
+   clampStageDimension,
+   isFitMode,
+   isResolutionPresetId,
+} from '@admin-web/features/game-lucky-draw/game-interface/constants';
 import { useServicesGameLuckyDrawStateRead } from '@admin-web/services/game-lucky-draw/state-read';
 import { useServicesGameLuckyDrawWinnerDrawBrowser } from '@admin-web/services/game-lucky-draw/winner-draw/browser';
 
@@ -41,6 +46,59 @@ const buildPlaceholderCode = (participants: Types.Participant[]): string => {
    }
 
    return sample.replace(/[a-zA-Z0-9]/g, '?');
+};
+
+const getDisplayOverrideStorageKey = (gameId: string): string => {
+   return `admin-web:lucky-draw-display-override:${gameId}`;
+};
+
+const readStoredDisplayOverride = (gameId: string): Types.Display_Override | null => {
+   if (!gameId || typeof window === 'undefined') {
+      return null;
+   }
+
+   try {
+      const raw = window.localStorage.getItem(getDisplayOverrideStorageKey(gameId));
+      if (!raw) {
+         return null;
+      }
+
+      const parsed: unknown = JSON.parse(raw);
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+         return null;
+      }
+
+      const candidate = parsed as Record<string, unknown>;
+      if (!isResolutionPresetId(candidate.preset) || !isFitMode(candidate.fitMode)) {
+         return null;
+      }
+
+      return {
+         preset: candidate.preset,
+         width: clampStageDimension(candidate.width, 1920),
+         height: clampStageDimension(candidate.height, 1080),
+         fitMode: candidate.fitMode,
+      };
+   } catch {
+      return null;
+   }
+};
+
+const persistDisplayOverride = (gameId: string, override: Types.Display_Override | null): void => {
+   if (!gameId || typeof window === 'undefined') {
+      return;
+   }
+
+   try {
+      const key = getDisplayOverrideStorageKey(gameId);
+      if (!override) {
+         window.localStorage.removeItem(key);
+      } else {
+         window.localStorage.setItem(key, JSON.stringify(override));
+      }
+   } catch {
+      // Ignore storage quota or restricted context errors
+   }
 };
 
 function triggerFireworks(): void {
@@ -375,6 +433,7 @@ export const useStoreLuckyDraw = create<Types.Store>((set, get) => {
       showWinners: false,
       hideHud: false,
       notice: null,
+      displayOverride: null,
 
       cleanupRealtime: () => {
          drawSequenceId += 1;
@@ -415,17 +474,20 @@ export const useStoreLuckyDraw = create<Types.Store>((set, get) => {
                stoppedReels: 0,
                queuedManualStops: 0,
                notice: null,
+               displayOverride: null,
             });
             return;
          }
 
          const isSameGame = get().gameId === gameId;
+         const hydratedOverride = isSameGame ? get().displayOverride : readStoredDisplayOverride(gameId);
 
          set({
             gameId,
             isLoadingGame: true,
             queuedManualStops: 0,
             notice: null,
+            displayOverride: hydratedOverride,
          });
 
          const serviceState = await useServicesGameLuckyDrawStateRead({ gameId });
@@ -561,6 +623,18 @@ export const useStoreLuckyDraw = create<Types.Store>((set, get) => {
 
       clearNotice: () => {
          set({ notice: null });
+      },
+
+      setDisplayOverride: (override) => {
+         const currentGameId = get().gameId;
+         persistDisplayOverride(currentGameId, override);
+         set({ displayOverride: override });
+      },
+
+      resetDisplayOverride: () => {
+         const currentGameId = get().gameId;
+         persistDisplayOverride(currentGameId, null);
+         set({ displayOverride: null });
       },
 
       startDraw: async () => {

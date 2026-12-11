@@ -6,7 +6,7 @@ import { useStoreLuckyDraw } from '@admin-web/stores/lucky-draw';
 
 import type * as Types from './type';
 
-const BACKGROUND_IMAGE = '/assets/images/lucky-draw-theme-03-background.jpeg';
+const DEFAULT_BACKGROUND_IMAGE = '/assets/images/lucky-draw-theme-03-background.jpeg';
 
 const resolveEffectiveAttendeeName = (person: {
    salutation?: string | null;
@@ -30,7 +30,23 @@ const resolveEffectiveAttendeePhone = (person: {
    return person.representativePhone?.trim() || person.phone?.trim() || '';
 };
 
-export function useLogic() {
+const resolveAspectLayout = (width: number, height: number): Types.Aspect_Layout => {
+   const ratio = height > 0 ? width / height : 2.77;
+
+   if (ratio >= 2.15) {
+      return 'ultrawide';
+   }
+
+   if (ratio <= 1.15) {
+      return 'portrait';
+   }
+
+   return 'standard';
+};
+
+export function useLogic(properties: Types.Properties) {
+   const { width, height, fitMode, backgroundImageUrl } = properties;
+
    const { translate } = useTranslate({
       prefix: 'features.operator.board',
    });
@@ -95,10 +111,10 @@ export function useLogic() {
 
    const isWinnerCardVisible = Boolean(
       !isSpinning &&
-      !isDrawingRequest &&
-      activeWinnerRecordId &&
-      dismissedWinnerRecordId !== activeWinnerRecordId &&
-      revealedWinnerCard,
+         !isDrawingRequest &&
+         activeWinnerRecordId &&
+         dismissedWinnerRecordId !== activeWinnerRecordId &&
+         revealedWinnerCard,
    );
 
    const statusKey: Types.Stage_Status_Key = !currentPrize
@@ -120,11 +136,22 @@ export function useLogic() {
       [winnerChars.length],
    );
 
+   const stageCanvasStyle = useMemo(
+      () =>
+         ({
+            '--stage-w': width,
+            '--stage-h': height,
+         }) as CSSProperties,
+      [width, height],
+   );
+
+   const aspectLayout = useMemo(() => resolveAspectLayout(width, height), [width, height]);
+
    const isAllReelsLocked = Boolean(
       !isDrawingRequest &&
-      activeWinnerRecordId &&
-      winnerChars.length > 0 &&
-      stoppedReels >= winnerChars.length,
+         activeWinnerRecordId &&
+         winnerChars.length > 0 &&
+         stoppedReels >= winnerChars.length,
    );
    const isVictoryRevealed = Boolean(isAllReelsLocked && dismissedWinnerRecordId === activeWinnerRecordId);
 
@@ -232,7 +259,10 @@ export function useLogic() {
    return {
       stageRef,
       param: {
-         backgroundImage: BACKGROUND_IMAGE,
+         backgroundImage: backgroundImageUrl || DEFAULT_BACKGROUND_IMAGE,
+         stageCanvasStyle,
+         isStretch: fitMode === 'stretch',
+         aspectLayout,
          currentPrize,
          prizeWinners,
          statusText: translate(`theme_03.${statusKey}`),

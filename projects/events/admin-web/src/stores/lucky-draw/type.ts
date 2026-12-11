@@ -3,6 +3,7 @@ export type Prize = AdminWeb.Features.GameLuckyDraw.Prize;
 export type Participant = AdminWeb.Features.GameLuckyDraw.Participant;
 export type Winner_Entry = AdminWeb.Features.GameLuckyDraw.WinnerEntry;
 export type Notice = AdminWeb.Features.GameLuckyDraw.Notice;
+export type Display_Override = AdminWeb.Features.GameLuckyDraw.DisplayOverride;
 
 export type Set_Boolean_Or_Updater = boolean | ((previous: boolean) => boolean);
 
@@ -26,6 +27,7 @@ export interface Store {
    showWinners: boolean;
    hideHud: boolean;
    notice: Notice | null;
+   displayOverride: Display_Override | null;
    loadGameData: (gameId: string) => Promise<void>;
    cleanupRealtime: () => void;
    setCurrentPrize: (index: number) => void;
@@ -35,6 +37,8 @@ export interface Store {
    setHideHud: (value: Set_Boolean_Or_Updater) => void;
    setNotice: (notice: Notice | null) => void;
    clearNotice: () => void;
+   setDisplayOverride: (override: Display_Override) => void;
+   resetDisplayOverride: () => void;
    startDraw: () => Promise<void>;
    handleManualStop: () => void;
    redrawAbsentWinner: () => Promise<void>;

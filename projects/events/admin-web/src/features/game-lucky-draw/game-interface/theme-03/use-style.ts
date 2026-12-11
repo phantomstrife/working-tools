@@ -8,9 +8,27 @@ export const useStyle = {
    }),
    stageCanvas: tv({
       base: css.stage_canvas,
+      variants: {
+         stretch: {
+            true: css.stage_canvas_stretch,
+            false: '',
+         },
+      },
+      defaultVariants: {
+         stretch: false,
+      },
    }),
    stageBg: tv({
       base: css.stage_bg,
+      variants: {
+         stretch: {
+            true: css.stage_bg_stretch,
+            false: '',
+         },
+      },
+      defaultVariants: {
+         stretch: false,
+      },
    }),
    fullscreenBtn: tv({
       base: [
@@ -21,21 +39,71 @@ export const useStyle = {
    }),
    leftZone: tv({
       base: css.left_zone,
+      variants: {
+         aspectLayout: {
+            ultrawide: '',
+            standard: css.left_zone_standard,
+            portrait: css.left_zone_portrait,
+         },
+      },
+      defaultVariants: {
+         aspectLayout: 'ultrawide',
+      },
    }),
    prizeTitle: tv({
       base: css.prize_title,
+      variants: {
+         aspectLayout: {
+            ultrawide: '',
+            standard: '',
+            portrait: css.prize_title_portrait,
+         },
+      },
+      defaultVariants: {
+         aspectLayout: 'ultrawide',
+      },
    }),
    statusText: tv({
       base: css.status_text,
+      variants: {
+         aspectLayout: {
+            ultrawide: '',
+            standard: '',
+            portrait: css.status_text_portrait,
+         },
+      },
+      defaultVariants: {
+         aspectLayout: 'ultrawide',
+      },
    }),
    rightBox: tv({
       base: css.right_box,
+      variants: {
+         aspectLayout: {
+            ultrawide: '',
+            standard: css.right_box_standard,
+            portrait: css.right_box_portrait,
+         },
+      },
+      defaultVariants: {
+         aspectLayout: 'ultrawide',
+      },
    }),
    reelLayer: tv({
       base: css.reel_layer,
    }),
    reelRow: tv({
       base: css.reel_row,
+      variants: {
+         aspectLayout: {
+            ultrawide: '',
+            standard: '',
+            portrait: css.reel_row_portrait,
+         },
+      },
+      defaultVariants: {
+         aspectLayout: 'ultrawide',
+      },
    }),
    winnerOverlay: tv({
       base: css.winner_overlay,

@@ -63,6 +63,24 @@ export const useStyle = {
    dragBarSpacer: tv({
       base: 'size-5 shrink-0',
    }),
+   displayToggleBtn: tv({
+      base: [
+         'relative size-5 shrink-0 flex items-center justify-center rounded-primary',
+         'transition-colors cursor-pointer',
+      ],
+      variants: {
+         active: {
+            true: 'text-warning-400 bg-warning-950/80 hover:bg-warning-900/80',
+            false: 'text-neutral-500 hover:text-neutral-100 hover:bg-neutral-800',
+         },
+      },
+      defaultVariants: {
+         active: false,
+      },
+   }),
+   overrideDot: tv({
+      base: 'absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-warning-400',
+   }),
    dragGripIcon: tv({
       base: 'text-neutral-500 shrink-0 pointer-events-none',
    }),
@@ -71,6 +89,65 @@ export const useStyle = {
          'size-5 shrink-0 flex items-center justify-center rounded-primary',
          'text-neutral-500 hover:text-neutral-100 hover:bg-neutral-800 transition-colors cursor-pointer',
       ],
+   }),
+   displayPanel: tv({
+      base: [
+         'shrink-0 flex flex-col gap-2 p-2.5 rounded-primary',
+         'bg-neutral-950/85 border border-neutral-800 min-w-0',
+      ],
+   }),
+   displayHeaderRow: tv({
+      base: 'flex items-center justify-between gap-2 min-w-0',
+   }),
+   displayTitleGroup: tv({
+      base: 'flex items-center gap-1.5 min-w-0',
+   }),
+   displayTitleText: tv({
+      base: 'text-10! font-bold uppercase tracking-wider text-neutral-300 truncate',
+   }),
+   displayDimBadge: tv({
+      base: [
+         'shrink-0 px-1.5 py-0.5 rounded-primary text-10! font-mono font-bold tabular-nums',
+         'bg-neutral-800/90 text-warning-300 border border-neutral-700/80',
+      ],
+   }),
+   displayResetBtn: tv({
+      base: [
+         'shrink-0 px-1.5 py-0.5 rounded-primary text-10! font-semibold',
+         'text-warning-300 bg-warning-950/70 hover:bg-warning-900/80 border border-warning-700/60',
+         'transition-colors cursor-pointer',
+      ],
+   }),
+   displayDefaultTag: tv({
+      base: 'shrink-0 text-10! font-medium text-neutral-500',
+   }),
+   dimensionRow: tv({
+      base: 'grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 min-w-0',
+   }),
+   dimensionInput: tv({
+      base: [
+         'w-full min-w-0 h-8 px-2 text-12 font-mono tabular-nums text-center text-neutral-50',
+         'bg-neutral-900 border border-neutral-700 rounded-primary',
+         'focus:outline-none focus:border-warning-500 transition-colors',
+      ],
+   }),
+   dimensionSeparator: tv({
+      base: 'text-12 font-bold text-neutral-500 select-none',
+   }),
+   fitModeTabGroup: tv({
+      base: 'grid grid-cols-2 gap-1 p-0.5 rounded-primary bg-neutral-900 border border-neutral-800 min-w-0',
+   }),
+   fitModeTabBtn: tv({
+      base: 'py-1 px-1.5 text-11! font-semibold rounded-primary transition-colors cursor-pointer truncate',
+      variants: {
+         active: {
+            true: 'bg-warning-500 text-neutral-950 shadow-xs',
+            false: 'text-neutral-400 hover:text-neutral-200',
+         },
+      },
+      defaultVariants: {
+         active: false,
+      },
    }),
    cardBody: tv({
       base: 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col',

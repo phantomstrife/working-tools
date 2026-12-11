@@ -22,13 +22,22 @@
 }
 
 .stage_canvas {
+   --stage-w: 7200;
+   --stage-h: 2600;
+
    position: relative;
    overflow: hidden;
-   width: min(100vw, calc(100vh * 72 / 26));
-   height: min(100vh, calc(100vw * 26 / 72));
-   aspect-ratio: 72 / 26;
+   width: min(100vw, calc(100vh * var(--stage-w) / var(--stage-h)));
+   height: min(100vh, calc(100vw * var(--stage-h) / var(--stage-w)));
+   aspect-ratio: var(--stage-w) / var(--stage-h);
    container-type: inline-size;
    background-color: var(--theme03-backdrop);
+}
+
+.stage_canvas_stretch {
+   width: 100vw;
+   height: 100vh;
+   aspect-ratio: auto;
 }
 
 .stage_bg {
@@ -39,6 +48,10 @@
    object-fit: cover;
    user-select: none;
    pointer-events: none;
+}
+
+.stage_bg_stretch {
+   object-fit: fill;
 }
 
 .left_zone {
@@ -57,6 +70,19 @@
    z-index: 10;
 }
 
+.left_zone_standard {
+   top: 43%;
+   height: 24%;
+}
+
+.left_zone_portrait {
+   left: 6%;
+   top: 22%;
+   width: 88%;
+   height: 22%;
+   gap: 1.8cqw;
+}
+
 .prize_title {
    margin: 0;
    color: var(--theme03-prize-gold);
@@ -68,6 +94,10 @@
    max-width: 100%;
    word-break: break-word;
    filter: drop-shadow(0 0.14cqw 0.3cqw rgba(6, 11, 61, 0.9)) drop-shadow(0 0 1.2cqw var(--theme03-prize-glow));
+}
+
+.prize_title_portrait {
+   font-size: 4.8cqw;
 }
 
 .status_text {
@@ -82,7 +112,13 @@
    max-width: 100%;
 }
 
+.status_text_portrait {
+   font-size: 2.5cqw;
+}
+
 .right_box {
+   --ui-scale: 1;
+
    position: absolute;
    left: 50%;
    top: 60%;
@@ -90,8 +126,8 @@
    transform: translateY(-50%);
    width: 33.52%;
    height: auto;
-   min-height: 11.5cqw;
-   border-radius: 1.05cqw;
+   min-height: calc(11.5cqw * var(--ui-scale));
+   border-radius: calc(1.05cqw * var(--ui-scale));
    background: #ffffff;
    box-shadow:
       0 0 1.4cqw rgba(110, 205, 255, 0.55),
@@ -100,13 +136,25 @@
    z-index: 10;
 }
 
+.right_box_standard {
+   top: 55%;
+}
+
+.right_box_portrait {
+   --ui-scale: 1.85;
+
+   left: 8%;
+   top: 62%;
+   width: 84%;
+}
+
 .reel_layer {
    position: relative;
    width: 100%;
    display: flex;
    align-items: center;
    justify-content: center;
-   padding: 3cqw 1.35cqw;
+   padding: calc(3cqw * var(--ui-scale, 1)) calc(1.35cqw * var(--ui-scale, 1));
 }
 
 .reel_row {
@@ -121,6 +169,13 @@
    align-items: center;
    justify-content: space-evenly;
    gap: var(--sf-gap);
+}
+
+.reel_row_portrait {
+   --sf-max-row-w: 76cqw;
+   --sf-gap: clamp(0.6cqw, calc(2.8cqw - var(--sf-cols) * 0.2cqw), 1.9cqw);
+   --sf-tile-w: min(12.2cqw, calc((var(--sf-max-row-w) - (var(--sf-cols) - 1) * var(--sf-gap)) / var(--sf-cols)));
+   --sf-tile-h: min(21.8cqw, calc(var(--sf-tile-w) / 0.55));
 }
 
 @keyframes winner-card-reveal {
@@ -143,14 +198,14 @@
    align-items: center;
    justify-content: center;
    text-align: center;
-   padding: 1.05cqw 2.1cqw 0.9cqw;
-   gap: 0.52cqw;
-   border-radius: 1.05cqw;
+   padding: calc(1.05cqw * var(--ui-scale, 1)) calc(2.1cqw * var(--ui-scale, 1)) calc(0.9cqw * var(--ui-scale, 1));
+   gap: calc(0.52cqw * var(--ui-scale, 1));
+   border-radius: calc(1.05cqw * var(--ui-scale, 1));
    background:
       radial-gradient(circle at 50% 0%, rgba(30, 162, 255, 0.13) 0%, rgba(255, 255, 255, 0) 58%),
       linear-gradient(180deg, var(--theme03-card-top) 0%, var(--theme03-card-bottom) 100%);
-   border: 0.12cqw solid rgba(0, 54, 229, 0.2);
-   box-shadow: inset 0 0.08cqw 0 rgba(255, 255, 255, 0.9);
+   border: calc(0.12cqw * var(--ui-scale, 1)) solid rgba(0, 54, 229, 0.2);
+   box-shadow: inset 0 calc(0.08cqw * var(--ui-scale, 1)) 0 rgba(255, 255, 255, 0.9);
    animation: winner-card-reveal 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -160,7 +215,7 @@
    top: 0;
    left: 0;
    right: 0;
-   height: 0.32cqw;
+   height: calc(0.32cqw * var(--ui-scale, 1));
    background: linear-gradient(
       90deg,
       var(--theme03-royal-deep) 0%,
@@ -171,17 +226,17 @@
 
 .winner_close_btn {
    position: absolute;
-   top: 0.72cqw;
-   right: 0.72cqw;
-   width: 1.75cqw;
-   height: 1.75cqw;
+   top: calc(0.72cqw * var(--ui-scale, 1));
+   right: calc(0.72cqw * var(--ui-scale, 1));
+   width: calc(1.75cqw * var(--ui-scale, 1));
+   height: calc(1.75cqw * var(--ui-scale, 1));
    display: inline-flex;
    align-items: center;
    justify-content: center;
    border-radius: 9999px;
    color: rgba(44, 67, 115, 0.65);
    background-color: rgba(0, 31, 132, 0.06);
-   border: 0.07cqw solid rgba(0, 31, 132, 0.12);
+   border: calc(0.07cqw * var(--ui-scale, 1)) solid rgba(0, 31, 132, 0.12);
    transition:
       background-color 150ms ease,
       color 150ms ease,
@@ -196,18 +251,18 @@
 }
 
 .winner_close_icon {
-   width: 0.95cqw;
-   height: 0.95cqw;
+   width: calc(0.95cqw * var(--ui-scale, 1));
+   height: calc(0.95cqw * var(--ui-scale, 1));
 }
 
 .winner_ticket_badge {
    display: inline-flex;
    align-items: center;
    justify-content: center;
-   padding: 0.25cqw 1.2cqw;
+   padding: calc(0.25cqw * var(--ui-scale, 1)) calc(1.2cqw * var(--ui-scale, 1));
    border-radius: 9999px;
    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-   font-size: 1.38cqw;
+   font-size: calc(1.38cqw * var(--ui-scale, 1));
    line-height: 1.15;
    font-weight: 800;
    letter-spacing: 0.14em;
@@ -218,7 +273,7 @@
       var(--theme03-royal-primary) 58%,
       var(--theme03-royal-bright) 100%
    );
-   box-shadow: 0 0.24cqw 0.72cqw rgba(0, 54, 229, 0.3);
+   box-shadow: 0 calc(0.24cqw * var(--ui-scale, 1)) calc(0.72cqw * var(--ui-scale, 1)) rgba(0, 54, 229, 0.3);
    max-width: 90%;
 }
 
@@ -226,7 +281,7 @@
    margin: 0;
    max-width: 96%;
    color: var(--theme03-company-ink);
-   font-size: 1cqw;
+   font-size: calc(1cqw * var(--ui-scale, 1));
    font-weight: 700;
    letter-spacing: 0.04em;
    text-transform: uppercase;
@@ -237,27 +292,27 @@
    margin: 0;
    max-width: 98%;
    color: var(--theme03-royal-deep);
-   font-size: 1.8cqw;
+   font-size: calc(1.8cqw * var(--ui-scale, 1));
    font-weight: 900;
    letter-spacing: 0.02em;
    text-transform: uppercase;
 }
 
 .winner_name_compact {
-   font-size: 1.85cqw;
+   font-size: calc(1.65cqw * var(--ui-scale, 1));
 }
 
 .winner_phone_pill {
    display: inline-flex;
    align-items: center;
    justify-content: center;
-   gap: 0.42cqw;
-   padding: 0.24cqw 0.95cqw;
+   gap: calc(0.42cqw * var(--ui-scale, 1));
+   padding: calc(0.24cqw * var(--ui-scale, 1)) calc(0.95cqw * var(--ui-scale, 1));
    border-radius: 9999px;
    background-color: rgba(0, 54, 229, 0.075);
-   border: 0.08cqw solid rgba(0, 54, 229, 0.18);
+   border: calc(0.08cqw * var(--ui-scale, 1)) solid rgba(0, 54, 229, 0.18);
    color: var(--theme03-royal-deep);
-   font-size: 1.18cqw;
+   font-size: calc(1.18cqw * var(--ui-scale, 1));
    line-height: 1.2;
    font-weight: 700;
    font-variant-numeric: tabular-nums;
@@ -266,8 +321,8 @@
 }
 
 .winner_phone_icon {
-   width: 0.98cqw;
-   height: 0.98cqw;
+   width: calc(0.98cqw * var(--ui-scale, 1));
+   height: calc(0.98cqw * var(--ui-scale, 1));
    color: var(--theme03-royal-primary);
    flex-shrink: 0;
 }

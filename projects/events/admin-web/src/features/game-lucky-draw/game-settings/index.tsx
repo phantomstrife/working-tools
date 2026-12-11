@@ -1,8 +1,8 @@
 'use client';
 
-import { GripHorizontal, Loader2, RefreshCw, RotateCcw } from 'lucide-react';
+import { GripHorizontal, Loader2, Monitor, RefreshCw, RotateCcw } from 'lucide-react';
 
-import { DRAW_MODES, RESIZE_DIRECTIONS, useLogic } from './use-logic';
+import { DRAW_MODES, FIT_MODE_OPTIONS, RESIZE_DIRECTIONS, RESOLUTION_PRESET_IDS, useLogic } from './use-logic';
 import { useStyle } from './use-style';
 
 export const GameSettings: AdminWeb.Component<object> = () => {
@@ -13,8 +13,22 @@ export const GameSettings: AdminWeb.Component<object> = () => {
       operatorCard,
       dragBar,
       dragBarSpacer,
+      displayToggleBtn,
+      overrideDot,
       dragGripIcon,
       resetBoxBtn,
+      displayPanel,
+      displayHeaderRow,
+      displayTitleGroup,
+      displayTitleText,
+      displayDimBadge,
+      displayResetBtn,
+      displayDefaultTag,
+      dimensionRow,
+      dimensionInput,
+      dimensionSeparator,
+      fitModeTabGroup,
+      fitModeTabBtn,
       cardBody,
       noticeBanner,
       noticeText,
@@ -35,8 +49,6 @@ export const GameSettings: AdminWeb.Component<object> = () => {
       spinnerIcon,
       manualStopBtn,
       redrawAbsentBtn,
-      footerRow,
-      shortcutHint,
       logoutWrapper,
       logoutBtn,
       cornerGrip,
@@ -89,10 +101,24 @@ export const GameSettings: AdminWeb.Component<object> = () => {
                title={func.translate('drag_hint')}
                className={dragBar({ dragging: param.isDragging })}
             >
-               <span
-                  aria-hidden="true"
-                  className={dragBarSpacer()}
-               />
+               {param.isLuckyDrawGame ? (
+                  <button
+                     type="button"
+                     onClick={func.handleToggleDisplayPanel}
+                     onPointerDown={(event) => event.stopPropagation()}
+                     title={func.translate('display.toggle_tooltip')}
+                     aria-label={func.translate('display.toggle_tooltip')}
+                     className={displayToggleBtn({ active: param.showDisplayPanel || param.hasDisplayOverride })}
+                  >
+                     <Monitor size={12} />
+                     {param.hasDisplayOverride && <span className={overrideDot()} />}
+                  </button>
+               ) : (
+                  <span
+                     aria-hidden="true"
+                     className={dragBarSpacer()}
+                  />
+               )}
                <GripHorizontal
                   size={14}
                   className={dragGripIcon()}
@@ -110,6 +136,93 @@ export const GameSettings: AdminWeb.Component<object> = () => {
             </div>
 
             <div className={cardBody({ layoutMode: param.layoutMode, heightMode: param.heightMode })}>
+               {param.isLuckyDrawGame && param.showDisplayPanel && (
+                  <div className={displayPanel()}>
+                     <div className={displayHeaderRow()}>
+                        <div className={displayTitleGroup()}>
+                           <span className={displayTitleText()}>{func.translate('display.panel_title')}</span>
+                           <span className={displayDimBadge()}>
+                              {param.effectiveDisplay.width}×{param.effectiveDisplay.height}
+                           </span>
+                        </div>
+                        {param.hasDisplayOverride ? (
+                           <button
+                              type="button"
+                              onClick={func.handleResetDisplayOverride}
+                              className={displayResetBtn()}
+                           >
+                              {func.translate('display.reset_default')}
+                           </button>
+                        ) : (
+                           <span className={displayDefaultTag()}>{func.translate('display.default_badge')}</span>
+                        )}
+                     </div>
+
+                     <select
+                        value={param.effectiveDisplay.preset}
+                        onChange={func.handleDisplayPresetChange}
+                        className={selectInput({
+                           layoutMode: 'compact',
+                           heightMode: 'short',
+                        })}
+                     >
+                        {RESOLUTION_PRESET_IDS.map((presetId) => (
+                           <option
+                              key={presetId}
+                              value={presetId}
+                           >
+                              {presetId === 'theme_default'
+                                 ? func.translate('display.presets.theme_default', {
+                                      dimensions: param.themeDefaultDimensionsLabel,
+                                   })
+                                 : func.translate(`display.presets.${presetId}`)}
+                           </option>
+                        ))}
+                     </select>
+
+                     <div className={dimensionRow()}>
+                        <input
+                           type="number"
+                           min={1}
+                           max={32768}
+                           step={1}
+                           value={param.widthInputValue}
+                           placeholder={func.translate('display.width_placeholder')}
+                           aria-label={func.translate('display.width_placeholder')}
+                           onChange={func.handleDisplayWidthChange}
+                           onBlur={func.handleDimensionBlur}
+                           className={dimensionInput()}
+                        />
+                        <span className={dimensionSeparator()}>×</span>
+                        <input
+                           type="number"
+                           min={1}
+                           max={32768}
+                           step={1}
+                           value={param.heightInputValue}
+                           placeholder={func.translate('display.height_placeholder')}
+                           aria-label={func.translate('display.height_placeholder')}
+                           onChange={func.handleDisplayHeightChange}
+                           onBlur={func.handleDimensionBlur}
+                           className={dimensionInput()}
+                        />
+                     </div>
+
+                     <div className={fitModeTabGroup()}>
+                        {FIT_MODE_OPTIONS.map((fitMode) => (
+                           <button
+                              key={fitMode}
+                              type="button"
+                              onClick={() => func.handleFitModeChange(fitMode)}
+                              className={fitModeTabBtn({ active: param.effectiveDisplay.fitMode === fitMode })}
+                           >
+                              {func.translate(`display.fit_modes.${fitMode}`)}
+                           </button>
+                        ))}
+                     </div>
+                  </div>
+               )}
+
                <div className={bodyGrid({ layoutMode: param.layoutMode, heightMode: param.heightMode })}>
                   {param.isLuckyDrawGame && (
                      <div className={fieldGroup({ layoutMode: param.layoutMode, heightMode: param.heightMode })}>
@@ -224,20 +337,20 @@ export const GameSettings: AdminWeb.Component<object> = () => {
                            {param.drawMode === 'manual' &&
                               param.isSpinning &&
                               param.stoppedReels < param.winnerLength && (
-                              <button
-                                 type="button"
-                                 onClick={func.handleManualStop}
-                                 className={manualStopBtn({
-                                    layoutMode: param.layoutMode,
-                                    heightMode: param.heightMode,
-                                 })}
-                              >
-                                 {func.translate('stop_next_reel', {
-                                    stopped: displayedStoppedReels,
-                                    total: param.winnerLength,
-                                 })}
-                              </button>
-                           )}
+                                 <button
+                                    type="button"
+                                    onClick={func.handleManualStop}
+                                    className={manualStopBtn({
+                                       layoutMode: param.layoutMode,
+                                       heightMode: param.heightMode,
+                                    })}
+                                 >
+                                    {func.translate('stop_next_reel', {
+                                       stopped: displayedStoppedReels,
+                                       total: param.winnerLength,
+                                    })}
+                                 </button>
+                              )}
 
                            {param.canRedrawAbsent && (
                               <button
@@ -266,25 +379,6 @@ export const GameSettings: AdminWeb.Component<object> = () => {
                      </>
                   )}
                </div>
-
-               {/* <div className={footerRow({ layoutMode: param.layoutMode, heightMode: param.heightMode })}>
-                  <div
-                     title={func.translate('shortcuts_hint')}
-                     className={shortcutHint({ layoutMode: param.layoutMode, heightMode: param.heightMode })}
-                  >
-                     {func.translate('shortcuts_hint')}
-                  </div>
-
-                  <div className={logoutWrapper({ layoutMode: param.layoutMode })}>
-                     <button
-                        type="button"
-                        onClick={func.handleLogout}
-                        className={logoutBtn()}
-                     >
-                        {func.translate('logout')}
-                     </button>
-                  </div>
-               </div> */}
             </div>
 
             <span

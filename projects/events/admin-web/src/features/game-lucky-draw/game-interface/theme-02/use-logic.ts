@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
+
 import { useTranslate } from '@admin-web/locale';
 import { useStoreLuckyDraw } from '@admin-web/stores/lucky-draw';
 
-const backgroundImage = '/assets/images/background.jpg';
-const resultBar = '/assets/images/result-bar.png';
+import type * as Types from './type';
+
+const DEFAULT_BACKGROUND_IMAGE = '/assets/images/background.jpg';
+const RESULT_BAR = '/assets/images/result-bar.png';
 
 const resolveEffectiveAttendeeName = (person: {
    salutation?: string | null;
@@ -20,7 +24,9 @@ const resolveEffectiveAttendeeName = (person: {
    return [person.salutation?.trim(), person.name?.trim()].filter(Boolean).join(' ');
 };
 
-export function useLogic() {
+export function useLogic(properties: Types.Properties) {
+   const { width, height, fitMode, backgroundImageUrl } = properties;
+
    const { translate } = useTranslate({
       prefix: 'features.operator.board',
    });
@@ -73,6 +79,18 @@ export function useLogic() {
              : prizeDone
                ? translate('prize_exhausted')
                : translate('ready');
+
+   const resolvedBackground = backgroundImageUrl || DEFAULT_BACKGROUND_IMAGE;
+
+   const boardCanvasStyle = useMemo(
+      () =>
+         ({
+            '--stage-w': width,
+            '--stage-h': height,
+            backgroundImage: `url("${resolvedBackground}")`,
+         }) as CSSProperties,
+      [width, height, resolvedBackground],
+   );
 
    const handleToggleFullscreen = useCallback(async () => {
       try {
@@ -157,8 +175,9 @@ export function useLogic() {
    return {
       stageRef,
       param: {
-         backgroundImage,
-         resultBar,
+         boardCanvasStyle,
+         isStretch: fitMode === 'stretch',
+         resultBar: RESULT_BAR,
          currentPrize,
          prizeWinners,
          remaining,

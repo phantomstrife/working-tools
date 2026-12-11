@@ -150,3 +150,15 @@ export function buildInvitationAssetStorageKey(params: { companyId: string; file
 
    return `${buildInvitationCompanyPrefix(params.companyId)}assets/${timestamp}-${uniqueId}-${safeName}`;
 }
+
+export function buildLuckyDrawBackgroundPrefix(companyId: string): string {
+   return `companies/${companyId}/lucky-draw-backgrounds/`;
+}
+
+export function buildLuckyDrawBackgroundStorageKey(params: { companyId: string; fileName: string }): string {
+   const safeName = sanitizeFileName(params.fileName);
+   const uniqueId = crypto.randomUUID().slice(0, 8);
+   const timestamp = Date.now();
+
+   return `${buildLuckyDrawBackgroundPrefix(params.companyId)}${timestamp}-${uniqueId}-${safeName}`;
+}

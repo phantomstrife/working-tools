@@ -8,8 +8,10 @@ import { SlotReel01 } from '@admin-web/features/game-lucky-draw/game-interface/s
 import { useLogic } from './use-logic';
 import { useStyle } from './use-style';
 
-export const LuckyDrawBoard: AdminWeb.Component<object> = () => {
-   const { stageRef, param, func } = useLogic();
+import type * as Types from './type';
+
+export const LuckyDrawBoard: AdminWeb.Component<Types.Properties> = (properties) => {
+   const { stageRef, param, func } = useLogic(properties);
    const {
       stageWrapper,
       fullscreenBtn,
@@ -120,8 +122,8 @@ export const LuckyDrawBoard: AdminWeb.Component<object> = () => {
          )}
 
          <div
-            className={boardCanvas()}
-            style={{ backgroundImage: `url(${param.backgroundImage})` }}
+            className={boardCanvas({ stretch: param.isStretch })}
+            style={param.boardCanvasStyle}
          >
             <div className={infoWrapper()}>
                <div className={winnerBanner()}>

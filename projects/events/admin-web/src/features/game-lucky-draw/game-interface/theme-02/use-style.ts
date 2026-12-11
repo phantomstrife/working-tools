@@ -1,8 +1,10 @@
-import { tv } from 'tailwind-variants';
+import { cx, tv } from 'tailwind-variants';
+
+import css from './style.module.css';
 
 export const useStyle = {
    stageWrapper: tv({
-      base: 'relative w-full min-h-screen bg-neutral-950 flex items-center justify-center overflow-hidden',
+      base: 'relative w-screen h-screen bg-neutral-950 flex items-center justify-center overflow-hidden',
    }),
    fullscreenBtn: tv({
       base: [
@@ -12,11 +14,20 @@ export const useStyle = {
       ],
    }),
    boardCanvas: tv({
-      base: 'relative flex flex-col items-center justify-center max-w-full min-h-screen aspect-1/2 bg-cover bg-center bg-no-repeat',
+      base: cx(css.board_canvas, 'flex flex-col items-center justify-center'),
+      variants: {
+         stretch: {
+            true: css.board_canvas_stretch,
+            false: '',
+         },
+      },
+      defaultVariants: {
+         stretch: false,
+      },
    }),
    winnersOverlay: tv({
       base: [
-         'fixed inset-4 right-auto  z-30 sm:w-80 flex flex-col rounded-secondary',
+         'fixed inset-4 right-auto z-30 sm:w-80 flex flex-col rounded-secondary',
          'bg-neutral-900/95 border border-neutral-700/80 text-neutral-100 shadow-2xl backdrop-blur-md overflow-hidden',
       ],
    }),
@@ -87,7 +98,7 @@ export const useStyle = {
       ],
    }),
    infoWrapper: tv({
-      base: 'flex flex-col absolute left-3 right-3 sm:left-4 sm:right-4 bottom-12 sm:bottom-20 gap-y-3 sm:gap-y-6 info_wrapper',
+      base: 'flex flex-col absolute inset-x-0 bottom-8 sm:bottom-16 mx-auto w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-xl gap-y-3 sm:gap-y-6 info_wrapper',
    }),
    winnerBanner: tv({
       base: 'flex flex-col items-center text-center gap-y-1 sm:gap-y-1.5 winner',

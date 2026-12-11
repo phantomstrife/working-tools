@@ -14,6 +14,35 @@ const getConfigObject = (config: AdminWeb.Database.Game['config']): Record<strin
    return {};
 };
 
+const buildGameConfig = (
+   existingConfig: AdminWeb.Database.Game['config'],
+   request: Types.Request,
+): AdminWeb.Database.Game['config'] => {
+   if (request.game_type !== 'LUCKY_DRAW') {
+      return existingConfig;
+   }
+
+   const nextConfig: Record<string, unknown> = {
+      ...getConfigObject(existingConfig),
+      theme: request.theme ?? 'theme-02',
+   };
+
+   if (request.resolution) {
+      nextConfig.resolution = {
+         preset: request.resolution.preset,
+         width: request.resolution.width,
+         height: request.resolution.height,
+         fitMode: request.resolution.fitMode,
+      };
+   }
+
+   if (request.backgroundImageUrl !== undefined) {
+      nextConfig.backgroundImageUrl = request.backgroundImageUrl?.trim() || null;
+   }
+
+   return nextConfig as AdminWeb.Database.Game['config'];
+};
+
 export const useServicesGameCreate: Types.Service = async (request) => {
    return trycatchAsync(async () => {
       const serviceUserRead = await useServicesUserRead();
@@ -65,12 +94,7 @@ export const useServicesGameCreate: Types.Service = async (request) => {
             throw new Error('services.game_lucky_draw.game_not_found');
          }
 
-         const nextConfig = request.theme
-            ? ({
-                 ...getConfigObject(existingGame.data.config),
-                 theme: request.theme,
-              } as AdminWeb.Database.Game['config'])
-            : existingGame.data.config;
+         const nextConfig = buildGameConfig(existingGame.data.config, request);
 
          const updatePayload: AdminWeb.Database.GameUpdate = {
             event_id: request.eventId,
@@ -98,9 +122,7 @@ export const useServicesGameCreate: Types.Service = async (request) => {
          };
       }
 
-      const initialConfig = (
-         request.game_type === 'LUCKY_DRAW' ? { theme: request.theme ?? 'theme-02' } : null
-      ) as AdminWeb.Database.Game['config'];
+      const initialConfig = request.game_type === 'LUCKY_DRAW' ? buildGameConfig(null, request) : null;
 
       const insertPayload: AdminWeb.Database.GameInsert = {
          event_id: request.eventId,
