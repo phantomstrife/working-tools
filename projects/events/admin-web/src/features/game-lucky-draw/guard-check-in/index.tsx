@@ -68,164 +68,6 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
 
    return (
       <div className={root.wrapper}>
-         {/* Section 1 (Top): Manual Search & Check-in */}
-         <div className={card.wrapper}>
-            <div className={card.header}>
-               <h3 className={card.title}>
-                  <Search size={18} />
-                  {func.translate('manual.title')}
-               </h3>
-               <p className={card.subtitle}>{func.translate('manual.subtitle')}</p>
-            </div>
-
-            <div className={manual.search_bar}>
-               <Search size={16} />
-               <input
-                  type="text"
-                  value={state.searchKeyword}
-                  placeholder={func.translate('manual.search_placeholder')}
-                  onChange={(event) => func.setState(event.target.value, 'searchKeyword')}
-                  className={manual.search_input}
-               />
-               {state.searchKeyword && (
-                  <button
-                     type="button"
-                     onClick={() => func.setState('', 'searchKeyword')}
-                     className={manual.clear_btn}
-                  >
-                     <X size={15} />
-                  </button>
-               )}
-            </div>
-
-            {!state.searchKeyword.trim() ? (
-               <div className={manual.empty_box}>{func.translate('manual.empty_prompt')}</div>
-            ) : state.isSearching ? (
-               <div className={manual.empty_box}>{func.translate('manual.searching')}</div>
-            ) : state.searchResults.length === 0 ? (
-               <div className={manual.empty_box}>{func.translate('manual.no_results')}</div>
-            ) : (
-               <div className={manual.results_scroll}>
-                  {state.searchResults.map((row) => {
-                     const isRowLoading = state.checkingInAttendantId === row.id;
-                     const isCheckInDisabled = Boolean(state.checkingInAttendantId) || Boolean(row.is_checked_in);
-                     const formattedRep = formatRepresentativeName(row);
-                     const hasRepresentative = Boolean(formattedRep || row.representative_phone);
-
-                     return (
-                        <div
-                           key={row.id}
-                           className={manual.card}
-                        >
-                           <div className={manual.card_header}>
-                              <div className={manual.card_title_group}>
-                                 <span className={manual.attendant_name}>{formatAttendantName(row)}</span>
-                                 <span className={manual.ticket_badge}>{row.ticket_code}</span>
-                              </div>
-                              <span className={manual.status_badge({ checkedIn: !!row.is_checked_in })}>
-                                 {row.is_checked_in
-                                    ? func.translate('manual.badges.checked_in')
-                                    : func.translate('manual.badges.pending')}
-                              </span>
-                           </div>
-
-                           <div className={manual.info_grid}>
-                              <div className={manual.info_item}>
-                                 <span className={manual.info_label}>
-                                    {func.translate('manual.fields.contact')}
-                                 </span>
-                                 <span className={manual.info_value}>{row.phone || '—'}</span>
-                                 {row.email && (
-                                    <span
-                                       title={row.email}
-                                       className={manual.info_email}
-                                    >
-                                       {row.email}
-                                    </span>
-                                 )}
-                              </div>
-
-                              <div className={manual.info_item}>
-                                 <span className={manual.info_label}>
-                                    {func.translate('manual.columns.company')}
-                                 </span>
-                                 <span className={manual.info_value}>{row.company_name || '—'}</span>
-                                 {row.department && <span className={manual.info_sub}>{row.department}</span>}
-                              </div>
-
-                              <div className={manual.rep_box({ hasValue: hasRepresentative })}>
-                                 <span className={hasRepresentative ? manual.rep_label : manual.rep_label_empty}>
-                                    {func.translate('manual.columns.representative')}
-                                 </span>
-                                 {hasRepresentative ? (
-                                    <div className={manual.rep_row}>
-                                       <span className={manual.representative_text}>{formattedRep || '—'}</span>
-                                       {row.representative_phone && (
-                                          <span className={manual.representative_phone}>
-                                             • {row.representative_phone}
-                                          </span>
-                                       )}
-                                    </div>
-                                 ) : (
-                                    <span className={manual.representative_empty}>—</span>
-                                 )}
-                              </div>
-
-                              {row.is_checked_in && row.checked_in_at && (
-                                 <div className={manual.checked_in_meta}>
-                                    <Clock size={13} />
-                                    <span>
-                                       {func.translate('manual.fields.checked_in_at', {
-                                          time: formatDateTime(row.checked_in_at),
-                                       })}
-                                       {row.check_in_method
-                                          ? ` (${func.translate(`feedback.method_${row.check_in_method}`)})`
-                                          : ''}
-                                    </span>
-                                 </div>
-                              )}
-                           </div>
-
-                           <div className={manual.card_footer}>
-                              <button
-                                 type="button"
-                                 title={func.translate('manual.edit_representative_title')}
-                                 onClick={() => func.handleOpenEditRepresentative(row)}
-                                 className={manual.edit_btn}
-                              >
-                                 <Pencil size={13} />
-                                 {func.translate('manual.edit_representative_btn')}
-                              </button>
-                              <button
-                                 type="button"
-                                 disabled={isCheckInDisabled}
-                                 onClick={() => func.handleManualCheckIn(row)}
-                                 className={manual.action_btn({
-                                    checkedIn: !!row.is_checked_in,
-                                    disabled: isCheckInDisabled,
-                                 })}
-                              >
-                                 {isRowLoading ? (
-                                    <RefreshCw className={stats.refresh_icon({ loading: true })} />
-                                 ) : row.is_checked_in ? (
-                                    <CheckCircle2 size={14} />
-                                 ) : (
-                                    <UserCheck size={14} />
-                                 )}
-                                 {isRowLoading
-                                    ? func.translate('manual.checking_in_btn')
-                                    : row.is_checked_in
-                                      ? func.translate('manual.badges.checked_in')
-                                      : func.translate('manual.check_in_btn')}
-                              </button>
-                           </div>
-                        </div>
-                     );
-                  })}
-               </div>
-            )}
-         </div>
-
          {/* Section 2 (Middle): Conditional QR/Camera Scanner & Feedback / Recent Check-in History */}
          <div className={root.grid({ singleColumn: isSingleColumn })}>
             {SHOW_QR_SCANNER_BLOCK && (
@@ -294,7 +136,9 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                                  disabled={param.isQrSubmitDisabled}
                                  className={qr.submit({ disabled: param.isQrSubmitDisabled })}
                               >
-                                 {state.isQrSubmitting && <RefreshCw className={stats.refresh_icon({ loading: true })} />}
+                                 {state.isQrSubmitting && (
+                                    <RefreshCw className={stats.refresh_icon({ loading: true })} />
+                                 )}
                                  {func.translate(`qr.submit_scanning_${state.isQrSubmitting}`)}
                               </button>
                            </div>
@@ -679,6 +523,160 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                   )}
                </div>
             </div>
+         </div>
+
+         {/* Section 1 (Top): Manual Search & Check-in */}
+         <div className={card.wrapper}>
+            <div className={card.header}>
+               <h3 className={card.title}>
+                  <Search size={18} />
+                  {func.translate('manual.title')}
+               </h3>
+               <p className={card.subtitle}>{func.translate('manual.subtitle')}</p>
+            </div>
+
+            <div className={manual.search_bar}>
+               <Search size={16} />
+               <input
+                  type="text"
+                  value={state.searchKeyword}
+                  placeholder={func.translate('manual.search_placeholder')}
+                  onChange={(event) => func.setState(event.target.value, 'searchKeyword')}
+                  className={manual.search_input}
+               />
+               {state.searchKeyword && (
+                  <button
+                     type="button"
+                     onClick={() => func.setState('', 'searchKeyword')}
+                     className={manual.clear_btn}
+                  >
+                     <X size={15} />
+                  </button>
+               )}
+            </div>
+
+            {!state.searchKeyword.trim() ? (
+               <div className={manual.empty_box}>{func.translate('manual.empty_prompt')}</div>
+            ) : state.isSearching ? (
+               <div className={manual.empty_box}>{func.translate('manual.searching')}</div>
+            ) : state.searchResults.length === 0 ? (
+               <div className={manual.empty_box}>{func.translate('manual.no_results')}</div>
+            ) : (
+               <div className={manual.results_scroll}>
+                  {state.searchResults.map((row) => {
+                     const isRowLoading = state.checkingInAttendantId === row.id;
+                     const isCheckInDisabled = Boolean(state.checkingInAttendantId) || Boolean(row.is_checked_in);
+                     const formattedRep = formatRepresentativeName(row);
+                     const hasRepresentative = Boolean(formattedRep || row.representative_phone);
+
+                     return (
+                        <div
+                           key={row.id}
+                           className={manual.card}
+                        >
+                           <div className={manual.card_header}>
+                              <div className={manual.card_title_group}>
+                                 <span className={manual.attendant_name}>{formatAttendantName(row)}</span>
+                                 <span className={manual.ticket_badge}>{row.ticket_code}</span>
+                              </div>
+                              <span className={manual.status_badge({ checkedIn: !!row.is_checked_in })}>
+                                 {row.is_checked_in
+                                    ? func.translate('manual.badges.checked_in')
+                                    : func.translate('manual.badges.pending')}
+                              </span>
+                           </div>
+
+                           <div className={manual.info_grid}>
+                              <div className={manual.info_item}>
+                                 <span className={manual.info_label}>{func.translate('manual.fields.contact')}</span>
+                                 <span className={manual.info_value}>{row.phone || '—'}</span>
+                                 {row.email && (
+                                    <span
+                                       title={row.email}
+                                       className={manual.info_email}
+                                    >
+                                       {row.email}
+                                    </span>
+                                 )}
+                              </div>
+
+                              <div className={manual.info_item}>
+                                 <span className={manual.info_label}>{func.translate('manual.columns.company')}</span>
+                                 <span className={manual.info_value}>{row.company_name || '—'}</span>
+                                 {row.department && <span className={manual.info_sub}>{row.department}</span>}
+                              </div>
+
+                              <div className={manual.rep_box({ hasValue: hasRepresentative })}>
+                                 <span className={hasRepresentative ? manual.rep_label : manual.rep_label_empty}>
+                                    {func.translate('manual.columns.representative')}
+                                 </span>
+                                 {hasRepresentative ? (
+                                    <div className={manual.rep_row}>
+                                       <span className={manual.representative_text}>{formattedRep || '—'}</span>
+                                       {row.representative_phone && (
+                                          <span className={manual.representative_phone}>
+                                             • {row.representative_phone}
+                                          </span>
+                                       )}
+                                    </div>
+                                 ) : (
+                                    <span className={manual.representative_empty}>—</span>
+                                 )}
+                              </div>
+
+                              {row.is_checked_in && row.checked_in_at && (
+                                 <div className={manual.checked_in_meta}>
+                                    <Clock size={13} />
+                                    <span>
+                                       {func.translate('manual.fields.checked_in_at', {
+                                          time: formatDateTime(row.checked_in_at),
+                                       })}
+                                       {row.check_in_method
+                                          ? ` (${func.translate(`feedback.method_${row.check_in_method}`)})`
+                                          : ''}
+                                    </span>
+                                 </div>
+                              )}
+                           </div>
+
+                           <div className={manual.card_footer}>
+                              <button
+                                 type="button"
+                                 title={func.translate('manual.edit_representative_title')}
+                                 onClick={() => func.handleOpenEditRepresentative(row)}
+                                 className={manual.edit_btn}
+                              >
+                                 <Pencil size={13} />
+                                 {func.translate('manual.edit_representative_btn')}
+                              </button>
+                              <button
+                                 type="button"
+                                 disabled={isCheckInDisabled}
+                                 onClick={() => func.handleManualCheckIn(row)}
+                                 className={manual.action_btn({
+                                    checkedIn: !!row.is_checked_in,
+                                    disabled: isCheckInDisabled,
+                                 })}
+                              >
+                                 {isRowLoading ? (
+                                    <RefreshCw className={stats.refresh_icon({ loading: true })} />
+                                 ) : row.is_checked_in ? (
+                                    <CheckCircle2 size={14} />
+                                 ) : (
+                                    <UserCheck size={14} />
+                                 )}
+                                 {isRowLoading
+                                    ? func.translate('manual.checking_in_btn')
+                                    : row.is_checked_in
+                                      ? func.translate('manual.badges.checked_in')
+                                      : func.translate('manual.check_in_btn')}
+                              </button>
+                           </div>
+                        </div>
+                     );
+                  })}
+               </div>
+            )}
          </div>
 
          {/* Section 3 (Bottom): Stats Overview (4 Blocks + Refresh Button) */}
