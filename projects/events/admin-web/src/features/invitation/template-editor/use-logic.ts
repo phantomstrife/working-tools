@@ -3,25 +3,70 @@ import { toast } from 'sonner';
 
 import { useDeepState } from '@admin-web/hooks/deep-state';
 import { useTranslate } from '@admin-web/locale';
+import { useServicesGameLuckyDrawAttendantInvitationList } from '@admin-web/services/game-lucky-draw/attendant-invitation-list';
 import { useServicesInvitationTemplateDelete } from '@admin-web/services/invitation-template/delete';
 import { useServicesInvitationTemplateList } from '@admin-web/services/invitation-template/list';
 import { useServicesInvitationTemplateRead } from '@admin-web/services/invitation-template/read';
 import { useServicesInvitationTemplateSave } from '@admin-web/services/invitation-template/save';
+import { createZipStreamWriter } from '@admin-web/utilities/zip-stream';
 
-import { exportDraftPngBlob, exportDraftThumbnailBlob } from './canvas-renderer';
+import {
+   buildQrSvgDataUrl,
+   createPreparedBatchRenderer,
+   exportDraftImageBlob,
+   exportDraftPngBlob,
+   exportDraftThumbnailBlob,
+   hasGuestVariables,
+   interpolateGuestText,
+} from './canvas-renderer';
 import {
    buildInvitationAssetUrl,
    CANVAS_PRESETS,
    createLayerId,
+   createQrLayer,
    createStarterDraft,
    createTextLayer,
    FONT_FAMILY_OPTIONS,
    FONT_WEIGHT_OPTIONS,
+   getQrLayerTotalHeight,
+   GUEST_VARIABLE_CHIPS,
+   MAX_BYTES_PER_ZIP_PART,
+   MAX_CARDS_PER_MEMORY_ZIP,
+   SAMPLE_QR_PAYLOAD,
+   SAMPLE_TICKET_CODE,
    SNAP_THRESHOLD_CANVAS_PX,
    ZOOM_OPTIONS,
 } from './constants';
 
 import type * as Types from './type';
+
+interface FileSystemWritableLike {
+   write: (data: Blob | Uint8Array) => Promise<void>;
+   close: () => Promise<void>;
+}
+
+interface FileSystemFileHandleLike {
+   createWritable: () => Promise<FileSystemWritableLike>;
+}
+
+interface FileSystemDirectoryHandleLike {
+   getFileHandle: (name: string, options?: { create?: boolean }) => Promise<FileSystemFileHandleLike>;
+}
+
+interface FilePickerWindow {
+   showDirectoryPicker?: (options?: { mode?: 'read' | 'readwrite' }) => Promise<FileSystemDirectoryHandleLike>;
+   showSaveFilePicker?: (options?: {
+      suggestedName?: string;
+      types?: Array<{
+         description?: string;
+         accept: Record<string, string[]>;
+      }>;
+   }) => Promise<FileSystemFileHandleLike>;
+}
+
+const isUserPickerAbort = (error: unknown): boolean => {
+   return error instanceof DOMException && error.name === 'AbortError';
+};
 
 const readNaturalImageSize = (src: string): Promise<{ width: number; height: number }> => {
    return new Promise((resolve, reject) => {
@@ -47,11 +92,49 @@ const slugifyFileName = (raw: string): string => {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '');
 
-   return clean || 'invitation-template';
+   return clean || 'invitation-card';
+};
+
+const sanitizeTicketPart = (ticketCode: string): string => {
+   const clean = ticketCode
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+   return clean || 'TICKET';
+};
+
+const buildUniqueCardFileName = (
+   attendant: Types.AttendantCard,
+   extension: 'jpg' | 'png',
+   usedNames: Set<string>,
+): string => {
+   const base = `${sanitizeTicketPart(attendant.ticket_code)}_${slugifyFileName(attendant.full_name)}`;
+   let candidate = `${base}.${extension}`;
+   let suffix = 2;
+
+   while (usedNames.has(candidate.toLowerCase())) {
+      candidate = `${base}-${suffix}.${extension}`;
+      suffix += 1;
+   }
+
+   usedNames.add(candidate.toLowerCase());
+   return candidate;
+};
+
+const triggerBrowserDownload = (blob: Blob, fileName: string) => {
+   const url = URL.createObjectURL(blob);
+   const link = document.createElement('a');
+   link.href = url;
+   link.download = fileName;
+   document.body.appendChild(link);
+   link.click();
+   document.body.removeChild(link);
+   window.setTimeout(() => URL.revokeObjectURL(url), 2000);
 };
 
 export function useLogic(properties: Types.Properties) {
-   const { companyId, event = null, onClose } = properties;
+   const { companyId, event = null, game = null, games = [], onClose } = properties;
 
    const { translate } = useTranslate({
       prefix: 'features.invitation.template_editor',
@@ -66,6 +149,12 @@ export function useLogic(properties: Types.Properties) {
    const bgImageInputRef = useRef<HTMLInputElement | null>(null);
    const replaceImageInputRef = useRef<HTMLInputElement | null>(null);
    const localBlobUrlsRef = useRef<Map<string, string>>(new Map());
+   const batchAbortRef = useRef<AbortController | null>(null);
+
+   const availableGames = useMemo(() => {
+      const source = games.length > 0 ? games : game ? [game] : [];
+      return source.filter((item) => item.game_type === 'LUCKY_DRAW');
+   }, [game, games]);
 
    const initialDraft = useMemo(
       () =>
@@ -94,7 +183,42 @@ export function useLogic(properties: Types.Properties) {
       snapCenterX: false,
       snapCenterY: false,
       draft: initialDraft,
+      activeGameId: game?.id ?? availableGames[0]?.id ?? '',
+      attendants: [],
+      isLoadingAttendants: false,
+      previewAttendantId: '',
+      isBatchModalOpen: false,
+      exportScope: 'ALL',
+      exportFormat: 'jpeg',
+      batchProgress: {
+         isRunning: false,
+         completed: 0,
+         total: 0,
+         currentLabel: '',
+         etaSeconds: null,
+         partsDownloaded: 0,
+      },
    });
+
+   const effectiveGameId = useMemo(() => {
+      if (state.activeGameId && availableGames.some((item) => item.id === state.activeGameId)) {
+         return state.activeGameId;
+      }
+
+      if (game?.id && availableGames.some((item) => item.id === game.id)) {
+         return game.id;
+      }
+
+      return availableGames[0]?.id ?? '';
+   }, [availableGames, game?.id, state.activeGameId]);
+
+   const supportsDirectoryPicker = useMemo(() => {
+      if (typeof window === 'undefined') {
+         return false;
+      }
+
+      return typeof (window as unknown as FilePickerWindow).showDirectoryPicker === 'function';
+   }, []);
 
    const resolveErrorMessage = useCallback(
       (message: string) => {
@@ -113,6 +237,7 @@ export function useLogic(properties: Types.Properties) {
    useEffect(() => {
       const cache = localBlobUrlsRef.current;
       return () => {
+         batchAbortRef.current?.abort();
          cache.forEach((blobUrl) => URL.revokeObjectURL(blobUrl));
          cache.clear();
       };
@@ -142,6 +267,118 @@ export function useLogic(properties: Types.Properties) {
    useEffect(() => {
       void fetchTemplates();
    }, [fetchTemplates]);
+
+   const loadAttendantsForGame = useCallback(
+      async (targetGameId: string, signal?: AbortSignal) => {
+         if (!targetGameId) {
+            setState({
+               attendants: [],
+               previewAttendantId: '',
+               isLoadingAttendants: false,
+            });
+            return;
+         }
+
+         setState({ isLoadingAttendants: true });
+
+         const listResult = await useServicesGameLuckyDrawAttendantInvitationList({
+            gameId: targetGameId,
+            scope: 'ALL',
+            signal,
+         });
+
+         if (signal?.aborted) {
+            return;
+         }
+
+         if (listResult.error) {
+            setState({
+               attendants: [],
+               isLoadingAttendants: false,
+            });
+            return;
+         }
+
+         const rows = listResult.data.attendants;
+         setStateRaw((prev) => ({
+            ...prev,
+            attendants: rows,
+            isLoadingAttendants: false,
+            previewAttendantId:
+               prev.previewAttendantId && rows.some((item) => item.id === prev.previewAttendantId)
+                  ? prev.previewAttendantId
+                  : (rows[0]?.id ?? ''),
+         }));
+      },
+      [setState, setStateRaw],
+   );
+
+   useEffect(() => {
+      const controller = new AbortController();
+      void loadAttendantsForGame(effectiveGameId, controller.signal);
+
+      return () => {
+         controller.abort();
+      };
+   }, [effectiveGameId, loadAttendantsForGame]);
+
+   const previewAttendant = useMemo(() => {
+      if (!state.previewAttendantId) {
+         return null;
+      }
+
+      return state.attendants.find((item) => item.id === state.previewAttendantId) ?? null;
+   }, [state.attendants, state.previewAttendantId]);
+
+   const scopeCounts = useMemo(() => {
+      let notCheckedIn = 0;
+      let emailPending = 0;
+
+      for (const item of state.attendants) {
+         if (!item.is_checked_in) {
+            notCheckedIn += 1;
+         }
+         if (!item.email_status || item.email_status === 'NOT_SENT' || item.email_status === 'FAILED') {
+            emailPending += 1;
+         }
+      }
+
+      return {
+         all: state.attendants.length,
+         notCheckedIn,
+         emailPending,
+         singlePreview: previewAttendant || state.attendants[0] ? 1 : 0,
+      };
+   }, [previewAttendant, state.attendants]);
+
+   const targetExportAttendants = useMemo(() => {
+      if (state.exportScope === 'SINGLE_PREVIEW') {
+         const target = previewAttendant ?? state.attendants[0] ?? null;
+         return target ? [target] : [];
+      }
+
+      if (state.exportScope === 'NOT_CHECKED_IN') {
+         return state.attendants.filter((item) => !item.is_checked_in);
+      }
+
+      if (state.exportScope === 'EMAIL_PENDING') {
+         return state.attendants.filter(
+            (item) => !item.email_status || item.email_status === 'NOT_SENT' || item.email_status === 'FAILED',
+         );
+      }
+
+      return state.attendants;
+   }, [previewAttendant, state.attendants, state.exportScope]);
+
+   const hasDynamicLayers = useMemo(() => {
+      return state.draft.layers.some(
+         (layer) => layer.visible && (layer.kind === 'qr' || (layer.kind === 'text' && hasGuestVariables(layer.text))),
+      );
+   }, [state.draft.layers]);
+
+   const hasQrLayer = useMemo(() => {
+      return state.draft.layers.some((layer) => layer.visible && layer.kind === 'qr');
+   }, [state.draft.layers]);
 
    const recomputeFitScale = useCallback(() => {
       const viewport = stageViewportRef.current;
@@ -364,6 +601,61 @@ export function useLogic(properties: Types.Properties) {
       [setStateRaw, state.draft.height, state.draft.layers.length, state.draft.width, translate],
    );
 
+   const handleAddQrLayer = useCallback(() => {
+      const existingQr = state.draft.layers.find((layer) => layer.kind === 'qr');
+      if (existingQr) {
+         setStateRaw((prev) => ({
+            ...prev,
+            sidebarTab: 'layers',
+            selectedLayerId: existingQr.id,
+            draft: {
+               ...prev.draft,
+               layers: prev.draft.layers.map((item) =>
+                  item.id === existingQr.id ? { ...item, visible: true } : item,
+               ),
+            },
+         }));
+         return;
+      }
+
+      const qrLayer = createQrLayer({
+         canvasWidth: state.draft.width,
+         canvasHeight: state.draft.height,
+         name: translate('defaults.qr_layer_name'),
+      });
+
+      setStateRaw((prev) => ({
+         ...prev,
+         sidebarTab: 'layers',
+         selectedLayerId: qrLayer.id,
+         draft: {
+            ...prev.draft,
+            layers: [...prev.draft.layers, qrLayer],
+         },
+      }));
+   }, [setStateRaw, state.draft.height, state.draft.layers, state.draft.width, translate]);
+
+   const handleInsertTokenIntoSelectedText = useCallback(
+      (token: string) => {
+         if (!selectedLayer || selectedLayer.kind !== 'text') {
+            return;
+         }
+
+         updateLayerById(selectedLayer.id, (layer) => {
+            if (layer.kind !== 'text') {
+               return layer;
+            }
+
+            const sep = layer.text && !/\s$/.test(layer.text) ? ' ' : '';
+            return {
+               ...layer,
+               text: `${layer.text}${sep}${token}`,
+            };
+         });
+      },
+      [selectedLayer, updateLayerById],
+   );
+
    const handleNewDraft = useCallback(() => {
       const fresh = createStarterDraft({
          defaultName: event ? `Thiệp mời — ${event.name}` : 'Mẫu thiệp mời mới',
@@ -487,7 +779,17 @@ export function useLogic(properties: Types.Properties) {
             setState({ isSaving: false });
          }
       },
-      [companyId, resolveAssetUrl, resolveErrorMessage, setState, setStateRaw, state.draft, state.isSaving, translate, uploadAssetBlob],
+      [
+         companyId,
+         resolveAssetUrl,
+         resolveErrorMessage,
+         setState,
+         setStateRaw,
+         state.draft,
+         state.isSaving,
+         translate,
+         uploadAssetBlob,
+      ],
    );
 
    const handleDeleteTemplate = useCallback(
@@ -528,16 +830,12 @@ export function useLogic(properties: Types.Properties) {
          const blob = await exportDraftPngBlob({
             companyId,
             draft: state.draft,
+            attendant: previewAttendant,
             resolveUrl: resolveAssetUrl,
          });
-         const url = URL.createObjectURL(blob);
-         const link = document.createElement('a');
-         link.href = url;
-         link.download = `${slugifyFileName(state.draft.name)}-${state.draft.width}x${state.draft.height}.png`;
-         document.body.appendChild(link);
-         link.click();
-         document.body.removeChild(link);
-         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+         const guestSuffix = previewAttendant ? `-${sanitizeTicketPart(previewAttendant.ticket_code)}` : '';
+         const fileName = `${slugifyFileName(state.draft.name)}${guestSuffix}-${state.draft.width}x${state.draft.height}.png`;
+         triggerBrowserDownload(blob, fileName);
 
          toast.success(translate('toast.exported'));
       } catch {
@@ -545,7 +843,7 @@ export function useLogic(properties: Types.Properties) {
       } finally {
          setState({ isExporting: false });
       }
-   }, [companyId, resolveAssetUrl, setState, state.draft, state.isExporting, translate]);
+   }, [companyId, previewAttendant, resolveAssetUrl, setState, state.draft, state.isExporting, translate]);
 
    const handlePrint = useCallback(async () => {
       if (state.isExporting) {
@@ -557,6 +855,7 @@ export function useLogic(properties: Types.Properties) {
          const blob = await exportDraftPngBlob({
             companyId,
             draft: state.draft,
+            attendant: previewAttendant,
             resolveUrl: resolveAssetUrl,
          });
          const objectUrl = URL.createObjectURL(blob);
@@ -590,7 +889,345 @@ export function useLogic(properties: Types.Properties) {
       } finally {
          setState({ isExporting: false });
       }
-   }, [companyId, resolveAssetUrl, setState, state.draft, state.isExporting, translate]);
+   }, [companyId, previewAttendant, resolveAssetUrl, setState, state.draft, state.isExporting, translate]);
+
+   const handleOpenBatchModal = useCallback(() => {
+      setState({
+         isBatchModalOpen: true,
+      });
+   }, [setState]);
+
+   const handleCloseBatchModal = useCallback(() => {
+      if (state.batchProgress.isRunning) {
+         return;
+      }
+
+      setState({
+         isBatchModalOpen: false,
+      });
+   }, [setState, state.batchProgress.isRunning]);
+
+   const handleCancelBatchExport = useCallback(() => {
+      batchAbortRef.current?.abort();
+   }, []);
+
+   const handleSelectExportGame = useCallback(
+      (nextGameId: string) => {
+         setState({
+            activeGameId: nextGameId,
+            previewAttendantId: '',
+         });
+      },
+      [setState],
+   );
+
+   const handleRefreshAttendants = useCallback(() => {
+      if (!effectiveGameId || state.isLoadingAttendants) {
+         return;
+      }
+
+      void loadAttendantsForGame(effectiveGameId);
+   }, [effectiveGameId, loadAttendantsForGame, state.isLoadingAttendants]);
+
+   const handleStartBatchExport = useCallback(
+      async (outputMode: Types.BatchOutputMode) => {
+         if (state.batchProgress.isRunning || targetExportAttendants.length === 0) {
+            return;
+         }
+
+         const targets = targetExportAttendants;
+         const extension: 'jpg' | 'png' = state.exportFormat === 'png' ? 'png' : 'jpg';
+         const baseSlug = slugifyFileName(state.draft.name);
+
+         // Fast path: 1 single attendant -> direct single-image download
+         if (targets.length === 1) {
+            const singleGuest = targets[0];
+            setState({
+               batchProgress: {
+                  isRunning: true,
+                  completed: 0,
+                  total: 1,
+                  currentLabel: `${singleGuest.ticket_code} — ${singleGuest.full_name}`,
+                  etaSeconds: null,
+                  partsDownloaded: 0,
+               },
+            });
+
+            try {
+               const blob = await exportDraftImageBlob({
+                  companyId,
+                  draft: state.draft,
+                  format: state.exportFormat,
+                  attendant: singleGuest,
+                  resolveUrl: resolveAssetUrl,
+               });
+               const fileName = buildUniqueCardFileName(singleGuest, extension, new Set());
+               triggerBrowserDownload(blob, fileName);
+               toast.success(translate('batch.toast_success', { count: 1 }));
+            } catch {
+               toast.error(translate('toast.export_failed'));
+            } finally {
+               setState({
+                  batchProgress: {
+                     isRunning: false,
+                     completed: 0,
+                     total: 0,
+                     currentLabel: '',
+                     etaSeconds: null,
+                     partsDownloaded: 0,
+                  },
+               });
+            }
+            return;
+         }
+
+         const pickerWin = window as unknown as FilePickerWindow;
+         let dirHandle: FileSystemDirectoryHandleLike | null = null;
+         let streamedZipWritable: FileSystemWritableLike | null = null;
+
+         if (outputMode === 'folder') {
+            if (typeof pickerWin.showDirectoryPicker !== 'function') {
+               toast.error(translate('batch.folder_unsupported'));
+               return;
+            }
+
+            try {
+               dirHandle = await pickerWin.showDirectoryPicker({ mode: 'readwrite' });
+            } catch (err) {
+               if (isUserPickerAbort(err)) {
+                  return;
+               }
+               toast.error(translate('batch.folder_permission_denied'));
+               return;
+            }
+         } else {
+            const canStreamSingleZip =
+               typeof pickerWin.showSaveFilePicker === 'function' &&
+               !(state.exportFormat === 'png' && targets.length > 1200);
+
+            if (canStreamSingleZip && pickerWin.showSaveFilePicker) {
+               try {
+                  const saveHandle = await pickerWin.showSaveFilePicker({
+                     suggestedName: `${baseSlug}-${targets.length}-cards.zip`,
+                     types: [
+                        {
+                           description: 'ZIP Archive',
+                           accept: { 'application/zip': ['.zip'] },
+                        },
+                     ],
+                  });
+                  streamedZipWritable = await saveHandle.createWritable();
+               } catch (err) {
+                  if (isUserPickerAbort(err)) {
+                     return;
+                  }
+                  streamedZipWritable = null;
+               }
+            }
+         }
+
+         const abortController = new AbortController();
+         batchAbortRef.current = abortController;
+
+         setState({
+            batchProgress: {
+               isRunning: true,
+               completed: 0,
+               total: targets.length,
+               currentLabel: '',
+               etaSeconds: null,
+               partsDownloaded: 0,
+            },
+         });
+
+         let renderer: Awaited<ReturnType<typeof createPreparedBatchRenderer>> | null = null;
+         let completedCount = 0;
+         let partsDownloaded = 0;
+         const startedAt = performance.now();
+         const usedNames = new Set<string>();
+
+         try {
+            renderer = await createPreparedBatchRenderer({
+               companyId,
+               draft: state.draft,
+               format: state.exportFormat,
+               resolveUrl: resolveAssetUrl,
+            });
+
+            if (outputMode === 'folder' && dirHandle) {
+               for (let i = 0; i < targets.length; i += 1) {
+                  if (abortController.signal.aborted) {
+                     break;
+                  }
+
+                  const guest = targets[i];
+                  const fileName = buildUniqueCardFileName(guest, extension, usedNames);
+                  const cardBlob = await renderer.renderCardBlob(guest);
+                  const fileHandle = await dirHandle.getFileHandle(fileName, { create: true });
+                  const writable = await fileHandle.createWritable();
+                  await writable.write(cardBlob);
+                  await writable.close();
+
+                  completedCount = i + 1;
+
+                  if (completedCount % 3 === 0 || completedCount === targets.length) {
+                     const elapsedSec = (performance.now() - startedAt) / 1000;
+                     const avgPerCard = elapsedSec / completedCount;
+                     const remainingCards = targets.length - completedCount;
+
+                     setState({
+                        batchProgress: {
+                           isRunning: true,
+                           completed: completedCount,
+                           total: targets.length,
+                           currentLabel: `${guest.ticket_code} — ${guest.full_name}`,
+                           etaSeconds: Math.max(1, Math.round(avgPerCard * remainingCards)),
+                           partsDownloaded: 0,
+                        },
+                     });
+                     await new Promise((resolve) => window.setTimeout(resolve, 0));
+                  }
+               }
+            } else if (streamedZipWritable) {
+               const activeWritable = streamedZipWritable;
+               const zipWriter = createZipStreamWriter(async (chunk) => {
+                  await activeWritable.write(chunk);
+               });
+
+               try {
+                  for (let i = 0; i < targets.length; i += 1) {
+                     if (abortController.signal.aborted || zipWriter.getBytesWritten() >= MAX_BYTES_PER_ZIP_PART) {
+                        break;
+                     }
+
+                     const guest = targets[i];
+                     const fileName = buildUniqueCardFileName(guest, extension, usedNames);
+                     const cardBlob = await renderer.renderCardBlob(guest);
+                     const bytes = new Uint8Array(await cardBlob.arrayBuffer());
+                     await zipWriter.addFile(fileName, bytes);
+
+                     completedCount = i + 1;
+
+                     if (completedCount % 3 === 0 || completedCount === targets.length) {
+                        const elapsedSec = (performance.now() - startedAt) / 1000;
+                        const avgPerCard = elapsedSec / completedCount;
+                        const remainingCards = targets.length - completedCount;
+
+                        setState({
+                           batchProgress: {
+                              isRunning: true,
+                              completed: completedCount,
+                              total: targets.length,
+                              currentLabel: `${guest.ticket_code} — ${guest.full_name}`,
+                              etaSeconds: Math.max(1, Math.round(avgPerCard * remainingCards)),
+                              partsDownloaded: 1,
+                           },
+                        });
+                        await new Promise((resolve) => window.setTimeout(resolve, 0));
+                     }
+                  }
+
+                  await zipWriter.finalize();
+               } finally {
+                  await activeWritable.close();
+               }
+            } else {
+               const totalParts = Math.ceil(targets.length / MAX_CARDS_PER_MEMORY_ZIP);
+
+               for (let partIdx = 0; partIdx < totalParts; partIdx += 1) {
+                  if (abortController.signal.aborted) {
+                     break;
+                  }
+
+                  const sliceStart = partIdx * MAX_CARDS_PER_MEMORY_ZIP;
+                  const sliceEnd = Math.min(targets.length, sliceStart + MAX_CARDS_PER_MEMORY_ZIP);
+                  const chunks: BlobPart[] = [];
+                  const zipWriter = createZipStreamWriter((chunk) => {
+                     chunks.push(new Uint8Array(chunk));
+                  });
+
+                  for (let i = sliceStart; i < sliceEnd; i += 1) {
+                     if (abortController.signal.aborted) {
+                        break;
+                     }
+
+                     const guest = targets[i];
+                     const fileName = buildUniqueCardFileName(guest, extension, usedNames);
+                     const cardBlob = await renderer.renderCardBlob(guest);
+                     const bytes = new Uint8Array(await cardBlob.arrayBuffer());
+                     await zipWriter.addFile(fileName, bytes);
+
+                     completedCount = i + 1;
+
+                     if (completedCount % 3 === 0 || completedCount === sliceEnd) {
+                        const elapsedSec = (performance.now() - startedAt) / 1000;
+                        const avgPerCard = elapsedSec / completedCount;
+                        const remainingCards = targets.length - completedCount;
+
+                        setState({
+                           batchProgress: {
+                              isRunning: true,
+                              completed: completedCount,
+                              total: targets.length,
+                              currentLabel: `${guest.ticket_code} — ${guest.full_name}`,
+                              etaSeconds: Math.max(1, Math.round(avgPerCard * remainingCards)),
+                              partsDownloaded,
+                           },
+                        });
+                        await new Promise((resolve) => window.setTimeout(resolve, 0));
+                     }
+                  }
+
+                  if (zipWriter.getFileCount() > 0) {
+                     await zipWriter.finalize();
+                     const zipBlob = new Blob(chunks, { type: 'application/zip' });
+                     chunks.length = 0;
+                     partsDownloaded += 1;
+
+                     const zipFileName =
+                        totalParts > 1
+                           ? `${baseSlug}-part-${String(partIdx + 1).padStart(2, '0')}-of-${String(totalParts).padStart(2, '0')}.zip`
+                           : `${baseSlug}-${completedCount}-cards.zip`;
+
+                     triggerBrowserDownload(zipBlob, zipFileName);
+                     await new Promise((resolve) => window.setTimeout(resolve, 250));
+                  }
+               }
+            }
+
+            if (abortController.signal.aborted) {
+               toast.info(translate('batch.toast_cancelled', { count: completedCount }));
+            } else {
+               toast.success(translate('batch.toast_success', { count: completedCount }));
+            }
+         } catch {
+            toast.error(translate('toast.export_failed'));
+         } finally {
+            renderer?.dispose();
+            batchAbortRef.current = null;
+            setState({
+               batchProgress: {
+                  isRunning: false,
+                  completed: 0,
+                  total: 0,
+                  currentLabel: '',
+                  etaSeconds: null,
+                  partsDownloaded: 0,
+               },
+            });
+         }
+      },
+      [
+         companyId,
+         resolveAssetUrl,
+         setState,
+         state.batchProgress.isRunning,
+         state.draft,
+         state.exportFormat,
+         targetExportAttendants,
+         translate,
+      ],
+   );
 
    const handleDeleteSelectedLayer = useCallback(
       (targetId?: string) => {
@@ -624,9 +1261,10 @@ export function useLogic(properties: Types.Properties) {
             return;
          }
 
+         const prefix = source.kind === 'image' ? 'img' : source.kind === 'qr' ? 'qr' : 'txt';
          const cloned: Types.Layer = {
             ...source,
-            id: createLayerId(source.kind === 'image' ? 'img' : 'txt'),
+            id: createLayerId(prefix),
             name: `${source.name} (Copy)`,
             x: Math.min(state.draft.width - 60, source.x + 40),
             y: Math.min(state.draft.height - 60, source.y + 40),
@@ -687,7 +1325,11 @@ export function useLogic(properties: Types.Properties) {
 
          const layerEl = event.currentTarget;
          const approxHeight =
-            layer.kind === 'image' ? layer.height : Math.round(layerEl.offsetHeight || layer.fontSize * 1.5);
+            layer.kind === 'image'
+               ? layer.height
+               : layer.kind === 'qr'
+                 ? getQrLayerTotalHeight(layer)
+                 : Math.round(layerEl.offsetHeight || layer.fontSize * 1.5);
          const startClientX = event.clientX;
          const startClientY = event.clientY;
          const startX = layer.x;
@@ -753,7 +1395,7 @@ export function useLogic(properties: Types.Properties) {
          const startClientX = event.clientX;
          const startClientY = event.clientY;
          const startW = layer.width;
-         const startH = layer.kind === 'image' ? layer.height : 0;
+         const startH = layer.kind === 'image' || layer.kind === 'qr' ? layer.height : 0;
          const aspectRatio =
             layer.kind === 'image' ? layer.width / Math.max(1, layer.height) : 1;
          const scale = displayScale || 0.25;
@@ -761,6 +1403,17 @@ export function useLogic(properties: Types.Properties) {
          const onMove = (moveEvent: PointerEvent) => {
             const dx = (moveEvent.clientX - startClientX) / scale;
             const dy = (moveEvent.clientY - startClientY) / scale;
+
+            if (layer.kind === 'qr') {
+               const delta = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
+               const nextSize = Math.max(60, Math.min(4000, Math.round(startW + delta)));
+
+               updateLayerById(layer.id, (item) =>
+                  item.kind === 'qr' ? { ...item, width: nextSize, height: nextSize } : item,
+               );
+               return;
+            }
+
             const nextW = Math.max(60, Math.round(startW + dx));
 
             if (layer.kind === 'image' && mode === 'corner') {
@@ -803,7 +1456,12 @@ export function useLogic(properties: Types.Properties) {
                };
             }
 
-            const approxH = layer.kind === 'image' ? layer.height : Math.round(layer.fontSize * layer.lineHeight);
+            const approxH =
+               layer.kind === 'image'
+                  ? layer.height
+                  : layer.kind === 'qr'
+                    ? getQrLayerTotalHeight(layer)
+                    : Math.round(layer.fontSize * layer.lineHeight);
             return {
                ...layer,
                y: Math.round((state.draft.height - approxH) / 2),
@@ -859,6 +1517,10 @@ export function useLogic(properties: Types.Properties) {
 
    useEffect(() => {
       const onKeyDown = (e: KeyboardEvent) => {
+         if (state.isBatchModalOpen) {
+            return;
+         }
+
          const target = e.target;
          if (
             target instanceof HTMLElement &&
@@ -898,7 +1560,7 @@ export function useLogic(properties: Types.Properties) {
 
       window.addEventListener('keydown', onKeyDown);
       return () => window.removeEventListener('keydown', onKeyDown);
-   }, [handleDeleteSelectedLayer, selectedLayer, updateLayerById]);
+   }, [handleDeleteSelectedLayer, selectedLayer, state.isBatchModalOpen, updateLayerById]);
 
    const handleStageDrop = useCallback(
       (e: React.DragEvent<HTMLDivElement>) => {
@@ -945,6 +1607,23 @@ export function useLogic(properties: Types.Properties) {
       });
    }, [event]);
 
+   const previewQrPayload = previewAttendant?.qr_code_payload?.trim() || SAMPLE_QR_PAYLOAD;
+   const previewTicketCode = previewAttendant?.ticket_code?.trim() || SAMPLE_TICKET_CODE;
+
+   const resolveStageQrSvgUrl = useCallback(
+      (foregroundColor: string) => {
+         return buildQrSvgDataUrl(previewQrPayload, foregroundColor);
+      },
+      [previewQrPayload],
+   );
+
+   const resolveStageText = useCallback(
+      (rawText: string) => {
+         return interpolateGuestText(rawText, previewAttendant);
+      },
+      [previewAttendant],
+   );
+
    return {
       stageViewportRef,
       imageInputRef,
@@ -953,6 +1632,15 @@ export function useLogic(properties: Types.Properties) {
       state,
       param: {
          event,
+         availableGames,
+         effectiveGameId,
+         previewAttendant,
+         previewTicketCode,
+         scopeCounts,
+         targetExportCount: targetExportAttendants.length,
+         hasDynamicLayers,
+         hasQrLayer,
+         supportsDirectoryPicker,
          formattedEventStartTime,
          displayScale,
          selectedLayer,
@@ -961,6 +1649,7 @@ export function useLogic(properties: Types.Properties) {
          fontOptions: FONT_FAMILY_OPTIONS,
          weightOptions: FONT_WEIGHT_OPTIONS,
          zoomOptions: ZOOM_OPTIONS,
+         guestVariableChips: GUEST_VARIABLE_CHIPS,
          orderedLayersTopFirst: [...state.draft.layers].reverse(),
       },
       func: {
@@ -969,14 +1658,24 @@ export function useLogic(properties: Types.Properties) {
          updateDraft,
          updateLayerById,
          resolveAssetUrl,
+         resolveStageQrSvgUrl,
+         resolveStageText,
          importImageFile,
          handleAddTextLayer,
+         handleAddQrLayer,
+         handleInsertTokenIntoSelectedText,
          handleNewDraft,
          handleLoadTemplate,
          handleSaveTemplate,
          handleDeleteTemplate,
          handleExportPng,
          handlePrint,
+         handleOpenBatchModal,
+         handleCloseBatchModal,
+         handleCancelBatchExport,
+         handleSelectExportGame,
+         handleRefreshAttendants,
+         handleStartBatchExport,
          handleDeleteSelectedLayer,
          handleDuplicateLayer,
          handleMoveLayerOrder,

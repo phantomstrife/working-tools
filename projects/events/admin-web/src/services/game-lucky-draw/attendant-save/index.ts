@@ -1,6 +1,7 @@
 'use server';
 
 import { normalizeSalutation } from '@admin-web/services/game-lucky-draw/attendant-import-csv/constants';
+import { ATTENDANT_SEARCH_COLUMNS } from '@admin-web/services/game-lucky-draw/attendant-search/constants';
 import { verifyGameAccess } from '@admin-web/services/game-lucky-draw/verify-game-access';
 import { generateQrCodePayload } from '@admin-web/utilities/qr-code';
 import { trycatchAsync } from '@admin-web/utilities/trycatch';
@@ -122,8 +123,8 @@ export const useServicesGameLuckyDrawAttendantSave: Types.Service = async (reque
             .update(updatePayload)
             .eq('id', request.id)
             .eq('game_id', request.gameId)
-            .select('*')
-            .single();
+            .select(ATTENDANT_SEARCH_COLUMNS)
+            .single<Types.Attendant>();
 
          if (updated.error || !updated.data) {
             throw new Error(updated.error?.message || 'services.game_lucky_draw.attendant.save_failed');
@@ -165,7 +166,11 @@ export const useServicesGameLuckyDrawAttendantSave: Types.Service = async (reque
          is_draw_eligible: request.is_draw_eligible ?? true,
       };
 
-      const created = await supabase.from('lucky_draw_attendants').insert(insertPayload).select('*').single();
+      const created = await supabase
+         .from('lucky_draw_attendants')
+         .insert(insertPayload)
+         .select(ATTENDANT_SEARCH_COLUMNS)
+         .single<Types.Attendant>();
 
       if (created.error || !created.data) {
          throw new Error(created.error?.message || 'services.game_lucky_draw.attendant.save_failed');

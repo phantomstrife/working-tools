@@ -539,10 +539,96 @@ export type Database = {
          [_ in never]: never;
       };
       Functions: {
+         check_in_attendant: {
+            Args: {
+               p_game_id: string;
+               p_method: Database['public']['Enums']['check_in_method_type'];
+               p_action?: string;
+               p_qr_code_payload?: string | null;
+               p_attendant_id?: string | null;
+               p_search_query?: string | null;
+               p_has_rep_salutation?: boolean;
+               p_rep_salutation?: string | null;
+               p_has_representative?: boolean;
+               p_representative?: string | null;
+               p_has_rep_phone?: boolean;
+               p_rep_phone?: string | null;
+            };
+            Returns: Json;
+         };
+         commit_lucky_draw_winner: {
+            Args: {
+               p_game_id: string;
+               p_prize_id: string;
+               p_attendant_id: string;
+               p_revoke_winner_id?: string | null;
+            };
+            Returns: Json;
+         };
+         get_caller_assigned_event_ids: {
+            Args: never;
+            Returns: string[];
+         };
+         get_caller_assigned_game_ids: {
+            Args: never;
+            Returns: string[];
+         };
+         get_caller_company_account_ids: {
+            Args: never;
+            Returns: string[];
+         };
+         get_caller_company_event_ids: {
+            Args: never;
+            Returns: string[];
+         };
+         get_caller_company_game_ids: {
+            Args: never;
+            Returns: string[];
+         };
+         get_caller_company_id: {
+            Args: never;
+            Returns: string | null;
+         };
+         get_caller_role: {
+            Args: never;
+            Returns: Database['public']['Enums']['account_role'] | null;
+         };
+         get_event_company_id: {
+            Args: {
+               target_event_id: string;
+            };
+            Returns: string | null;
+         };
+         get_log_account_company_id: {
+            Args: {
+               target_account_id: string;
+            };
+            Returns: string | null;
+         };
+         get_lucky_draw_check_in_stats: {
+            Args: {
+               p_game_id: string;
+            };
+            Returns: {
+               total: number;
+               checked_in: number;
+            }[];
+         };
          get_my_role: { Args: never; Returns: string };
+         update_attendant_representative: {
+            Args: {
+               p_game_id: string;
+               p_attendant_id: string;
+               p_has_rep_salutation?: boolean;
+               p_rep_salutation?: string | null;
+               p_representative?: string | null;
+               p_rep_phone?: string | null;
+            };
+            Returns: Json;
+         };
       };
       Enums: {
-         account_role: 'SUPER_ADMIN' | 'ADMIN' | 'FIELD_STAFF' | 'GUARD';
+         account_role: 'SUPER_ADMIN' | 'ADMIN' | 'FIELD_STAFF' | 'GUARD' | 'NOT_ASSIGNED';
          check_in_method_type: 'QR_SCAN' | 'MANUAL_SEARCH';
          company_status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
          email_status_type: 'NOT_SENT' | 'SENDING' | 'SENT' | 'FAILED';
@@ -679,7 +765,7 @@ export type CompositeTypes<
 export const Constants = {
    public: {
       Enums: {
-         account_role: ['SUPER_ADMIN', 'ADMIN', 'FIELD_STAFF', 'GUARD'],
+         account_role: ['SUPER_ADMIN', 'ADMIN', 'FIELD_STAFF', 'GUARD', 'NOT_ASSIGNED'],
          check_in_method_type: ['QR_SCAN', 'MANUAL_SEARCH'],
          company_status: ['ACTIVE', 'INACTIVE', 'SUSPENDED'],
          email_status_type: ['NOT_SENT', 'SENDING', 'SENT', 'FAILED'],

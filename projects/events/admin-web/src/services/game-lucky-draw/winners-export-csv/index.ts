@@ -79,6 +79,7 @@ export const useServicesGameLuckyDrawWinnersExportCsv: Types.Service = async (re
             )
             .eq('game_id', request.gameId)
             .order('won_at', { ascending: true })
+            .order('id', { ascending: true })
             .range(offset, offset + pageSize - 1);
 
          if (winnersQuery.error) {

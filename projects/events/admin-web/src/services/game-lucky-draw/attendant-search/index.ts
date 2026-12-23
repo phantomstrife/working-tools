@@ -3,22 +3,26 @@
 import { supabase } from '@admin-web/adapters/supabase/browser';
 import { trycatchAsync } from '@admin-web/utilities/trycatch';
 
+import { ATTENDANT_SEARCH_COLUMNS } from './constants';
+
 import type * as Types from './type';
 
 export const useServicesGameLuckyDrawAttendantSearch: Types.Service = async (request) => {
-   const { gameId, page = 1, pageSize = 10, search = '', filter = '' } = request;
+   const { gameId, page = 1, pageSize = 10, search = '', filter = '', includeCount = true } = request;
 
    const result = await trycatchAsync(async () => {
       const trimmedSearch = search.trim();
       const from = (page - 1) * pageSize;
       const to = from + pageSize - 1;
 
-      let query = supabase.from('lucky_draw_attendants').select('*', { count: 'exact' }).eq('game_id', gameId);
+      let query = (
+         includeCount
+            ? supabase.from('lucky_draw_attendants').select(ATTENDANT_SEARCH_COLUMNS, { count: 'exact' })
+            : supabase.from('lucky_draw_attendants').select(ATTENDANT_SEARCH_COLUMNS)
+      ).eq('game_id', gameId);
 
       if (trimmedSearch) {
-         query = query.or(
-            `full_name.ilike.%${trimmedSearch}%,company_name.ilike.%${trimmedSearch}%,citizen_id.ilike.%${trimmedSearch}%,phone.ilike.%${trimmedSearch}%,email.ilike.%${trimmedSearch}%,ticket_code.ilike.%${trimmedSearch}%,representative.ilike.%${trimmedSearch}%,representative_phone.ilike.%${trimmedSearch}%,sale_in_charge.ilike.%${trimmedSearch}%`,
-         );
+         query = query.ilike('search_text', `%${trimmedSearch}%`);
       }
 
       if (filter === 'CHECKED_IN') {
@@ -41,15 +45,18 @@ export const useServicesGameLuckyDrawAttendantSearch: Types.Service = async (req
          query = query.eq('is_draw_eligible', false);
       }
 
-      const attendants = await query.order('ticket_code', { ascending: false }).range(from, to);
+      const attendants = await query
+         .order('ticket_code', { ascending: false })
+         .range(from, to)
+         .returns<Types.Attendant[]>();
 
       if (attendants.error) {
          throw new Error(attendants.error.message);
       }
 
       return {
-         attendants: attendants.data,
-         totalCount: attendants.count ?? 0,
+         attendants: attendants.data ?? [],
+         totalCount: includeCount ? (attendants.count ?? 0) : null,
       };
    });
 

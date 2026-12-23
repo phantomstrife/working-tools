@@ -78,20 +78,94 @@ export const ZOOM_OPTIONS = [
    { labelKey: 'zoom.p100', value: 1 },
 ] as const;
 
+export const GUEST_VARIABLE_CHIPS: readonly Types.GuestVariableChip[] = [
+   {
+      token: '{{guest_display_name}}',
+      labelKey: 'guest_vars.guest_display_name',
+      defaultLayerNameKey: 'guest_vars.guest_display_name',
+   },
+   {
+      token: '{{full_name}}',
+      labelKey: 'guest_vars.full_name',
+      defaultLayerNameKey: 'guest_vars.full_name',
+   },
+   {
+      token: '{{salutation}}',
+      labelKey: 'guest_vars.salutation',
+      defaultLayerNameKey: 'guest_vars.salutation',
+   },
+   {
+      token: '{{ticket_code}}',
+      labelKey: 'guest_vars.ticket_code',
+      defaultLayerNameKey: 'guest_vars.ticket_code',
+   },
+   {
+      token: '{{company_name}}',
+      labelKey: 'guest_vars.company_name',
+      defaultLayerNameKey: 'guest_vars.company_name',
+   },
+   {
+      token: '{{department}}',
+      labelKey: 'guest_vars.department',
+      defaultLayerNameKey: 'guest_vars.department',
+   },
+] as const;
+
 export const SNAP_THRESHOLD_CANVAS_PX = 16;
 export const THUMBNAIL_MAX_WIDTH = 480;
+export const SAMPLE_QR_PAYLOAD = 'SAMPLE-GAME:VIP-001:INVITATION-PREVIEW';
+export const SAMPLE_TICKET_CODE = 'VIP-001';
+export const JPEG_EXPORT_QUALITY = 0.92;
+export const MAX_CARDS_PER_MEMORY_ZIP = 400;
+export const MAX_BYTES_PER_ZIP_PART = 3_600_000_000;
 
 export const buildInvitationAssetUrl = (companyId: string, storageKey: string): string => {
    return `/api/invitation-templates/asset?companyId=${encodeURIComponent(companyId)}&key=${encodeURIComponent(storageKey)}`;
 };
 
-export const createLayerId = (prefix: 'txt' | 'img'): string => {
+export const createLayerId = (prefix: 'txt' | 'img' | 'qr'): string => {
    const randomPart =
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
          ? crypto.randomUUID().slice(0, 8)
          : Math.random().toString(36).slice(2, 10);
 
    return `${prefix}_${Date.now().toString(36)}_${randomPart}`;
+};
+
+export const getQrLayerTotalHeight = (layer: Types.QrLayer): number => {
+   const labelBand = layer.showTicketCode ? Math.round(layer.ticketFontSize * 1.55) : 0;
+   return layer.height + labelBand;
+};
+
+export const createQrLayer = (params: {
+   canvasWidth: number;
+   canvasHeight: number;
+   name: string;
+}): Types.QrLayer => {
+   const minDim = Math.min(params.canvasWidth, params.canvasHeight);
+   const size = Math.max(160, Math.round(minDim * 0.22));
+   const padding = Math.max(14, Math.round(size * 0.06));
+   const ticketFontSize = Math.max(18, Math.round(size * 0.085));
+
+   return {
+      id: createLayerId('qr'),
+      kind: 'qr',
+      name: params.name,
+      x: Math.round(params.canvasWidth - size - minDim * 0.08),
+      y: Math.round(params.canvasHeight - size - ticketFontSize * 1.6 - minDim * 0.08),
+      width: size,
+      height: size,
+      foregroundColor: '#0f172a',
+      backgroundColor: '#ffffff',
+      backgroundOpacity: 1,
+      padding,
+      borderRadius: Math.max(12, Math.round(size * 0.05)),
+      showTicketCode: true,
+      ticketFontSize,
+      opacity: 1,
+      visible: true,
+      locked: false,
+   };
 };
 
 export const createTextLayer = (params: {

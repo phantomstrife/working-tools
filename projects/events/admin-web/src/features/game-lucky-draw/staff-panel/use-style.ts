@@ -9,6 +9,7 @@ const themes = {
             GUARD: 'bg-warning-50 text-warning-700 border-warning-200',
             ADMIN: 'bg-primary-100 text-primary-800 border-primary-300',
             SUPER_ADMIN: 'bg-neutral-100 text-neutral-700 border-neutral-300',
+            NOT_ASSIGNED: 'bg-neutral-100 text-neutral-600 border-utility-300',
          },
       },
       defaultVariants: {

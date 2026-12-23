@@ -122,6 +122,7 @@ export const useServicesGameLuckyDrawAttendantsExportCsv: Types.Service = async 
             .eq('game_id', request.gameId)
             .order('ticket_code', { ascending: true })
             .order('created_at', { ascending: true })
+            .order('id', { ascending: true })
             .range(offset, offset + PAGE_SIZE - 1)
             .returns<Types.AttendantExportRow[]>();
 

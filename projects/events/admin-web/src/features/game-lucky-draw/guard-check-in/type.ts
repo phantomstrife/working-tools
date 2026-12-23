@@ -26,6 +26,7 @@ export interface State {
    isCameraStarting: boolean;
    cameraError: string;
    searchKeyword: string;
+   lastSearchedKeyword: string;
    isSearching: boolean;
    searchResults: Attendant[];
    checkingInAttendantId: string;

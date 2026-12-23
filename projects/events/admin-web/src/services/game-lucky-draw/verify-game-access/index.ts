@@ -8,15 +8,25 @@ export const verifyGameAccess: Types.Service = async (request) => {
 
    return trycatchAsync(async () => {
       const supabase = await getServerClient();
-      const auth = await supabase.auth.getUser();
-      const user = auth.data.user;
+      const claimsResult = await supabase.auth.getClaims();
+      const claims = claimsResult.data?.claims;
+      const userId = typeof claims?.sub === 'string' ? claims.sub : '';
 
-      if (!user) {
+      if (claimsResult.error || !userId) {
          throw new Error('services.user.unauthenticated');
       }
 
-      const role = user.app_metadata.role as AdminWeb.Database.Account_Role;
-      const userCompanyId = user.app_metadata.company_id as string | undefined;
+      const appMeta =
+         typeof claims?.app_metadata === 'object' && claims.app_metadata !== null
+            ? (claims.app_metadata as Record<string, unknown>)
+            : {};
+
+      if (appMeta.is_active === false) {
+         throw new Error('services.account.deactivated');
+      }
+
+      const role = appMeta.role as AdminWeb.Database.Account_Role;
+      const userCompanyId = appMeta.company_id as string | undefined;
 
       if (role !== 'SUPER_ADMIN' && role !== 'ADMIN') {
          throw new Error('services.user.access_denied');
@@ -57,7 +67,7 @@ export const verifyGameAccess: Types.Service = async (request) => {
 
       return {
          supabase,
-         userId: user.id,
+         userId,
          role,
          companyId: event.company_id,
          game: {
@@ -69,4 +79,3 @@ export const verifyGameAccess: Types.Service = async (request) => {
       };
    });
 };
-

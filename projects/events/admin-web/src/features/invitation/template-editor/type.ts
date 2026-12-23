@@ -2,13 +2,19 @@ export type TextAlign = AdminWeb.Features.InvitationTemplate.TextAlign;
 export type ImageFit = AdminWeb.Features.InvitationTemplate.ImageFit;
 export type TextLayer = AdminWeb.Features.InvitationTemplate.TextLayer;
 export type ImageLayer = AdminWeb.Features.InvitationTemplate.ImageLayer;
+export type QrLayer = AdminWeb.Features.InvitationTemplate.QrLayer;
 export type Layer = AdminWeb.Features.InvitationTemplate.Layer;
 export type TemplateDocument = AdminWeb.Features.InvitationTemplate.TemplateDocument;
 export type TemplateSummary = AdminWeb.Features.InvitationTemplate.TemplateSummary;
+export type ExportFormat = AdminWeb.Features.InvitationTemplate.ExportFormat;
+export type ExportScope = AdminWeb.Features.InvitationTemplate.ExportScope;
+export type AttendantCard = AdminWeb.Features.InvitationTemplate.AttendantCardContext;
 export type ProviderType = AdminWeb.Database.Storage_Provider_Type;
 export type Event = AdminWeb.Database.Event;
+export type Game = AdminWeb.Database.Game;
 
 export type SidebarTab = 'templates' | 'layers';
+export type BatchOutputMode = 'folder' | 'zip';
 
 export interface CanvasPreset {
    id: string;
@@ -20,6 +26,12 @@ export interface CanvasPreset {
 export interface FontOption {
    label: string;
    value: string;
+}
+
+export interface GuestVariableChip {
+   token: string;
+   labelKey: string;
+   defaultLayerNameKey: string;
 }
 
 export interface DraftTemplate {
@@ -34,9 +46,20 @@ export interface DraftTemplate {
    thumbnailKey: string | null;
 }
 
+export interface BatchExportProgress {
+   isRunning: boolean;
+   completed: number;
+   total: number;
+   currentLabel: string;
+   etaSeconds: number | null;
+   partsDownloaded: number;
+}
+
 export interface Properties {
    companyId: string;
    event?: Event | null;
+   game?: Game | null;
+   games?: Game[];
    onClose?: () => void;
 }
 
@@ -57,4 +80,12 @@ export interface State {
    snapCenterX: boolean;
    snapCenterY: boolean;
    draft: DraftTemplate;
+   activeGameId: string;
+   attendants: AttendantCard[];
+   isLoadingAttendants: boolean;
+   previewAttendantId: string;
+   isBatchModalOpen: boolean;
+   exportScope: ExportScope;
+   exportFormat: ExportFormat;
+   batchProgress: BatchExportProgress;
 }

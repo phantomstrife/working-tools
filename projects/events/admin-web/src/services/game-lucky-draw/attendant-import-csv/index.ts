@@ -71,6 +71,7 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
                'id, ticket_code, email, qr_code_payload, is_draw_eligible, is_checked_in, check_in_method, checked_in_at, checked_in_by',
             )
             .eq('game_id', request.gameId)
+            .order('id', { ascending: true })
             .range(offset, offset + FETCH_PAGE_SIZE - 1);
 
          if (batch.error) {

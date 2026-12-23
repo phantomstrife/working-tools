@@ -1,4 +1,5 @@
 export const SEARCH_LIMIT = 20;
+export const MIN_SEARCH_LENGTH = 3;
 
 export const ATTENDANT_COLUMNS = [
    'id',

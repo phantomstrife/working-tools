@@ -12,18 +12,25 @@ import {
    Download,
    Eye,
    EyeOff,
+   FileArchive,
    FilePlus2,
+   FolderDown,
    ImagePlus,
    Italic,
    Lock,
    Maximize,
    Printer,
+   QrCode,
+   RefreshCw,
    Save,
    Trash2,
    Type,
    Unlock,
+   Users,
+   X,
 } from 'lucide-react';
 
+import { getQrLayerTotalHeight } from './constants';
 import { useLogic } from './use-logic';
 import { useStyle } from './use-style';
 
@@ -39,11 +46,16 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
       param,
       func,
    } = useLogic(properties);
-   const { root, hidden_input, toolbar, workspace, sidebar, stage, inspector } = useStyle;
+   const { root, hidden_input, toolbar, workspace, sidebar, stage, inspector, batch_modal } = useStyle;
 
    const scaledWidth = Math.round(state.draft.width * param.displayScale);
    const scaledHeight = Math.round(state.draft.height * param.displayScale);
-   const isBusy = state.isSaving || state.isUploadingAsset || state.isExporting;
+   const isBusy =
+      state.isSaving || state.isUploadingAsset || state.isExporting || state.batchProgress.isRunning;
+   const batchPercent =
+      state.batchProgress.total > 0
+         ? Math.min(100, Math.round((state.batchProgress.completed / state.batchProgress.total) * 100))
+         : 0;
 
    return (
       <div className={root}>
@@ -154,6 +166,15 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                         : func.translate('toolbar.add_image')}
                   </span>
                </button>
+               <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={func.handleAddQrLayer}
+                  className={toolbar.button({ variant: 'secondary', disabled: isBusy })}
+               >
+                  <QrCode size={14} />
+                  <span>{func.translate('toolbar.add_qr')}</span>
+               </button>
             </div>
 
             <div className={toolbar.right}>
@@ -194,11 +215,24 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                   type="button"
                   disabled={isBusy}
                   onClick={() => void func.handleExportPng()}
-                  className={toolbar.button({ variant: 'primary', disabled: isBusy })}
+                  className={toolbar.button({ variant: 'secondary', disabled: isBusy })}
                >
                   <Download size={14} />
                   <span>
                      {state.isExporting ? func.translate('toolbar.exporting') : func.translate('toolbar.export_png')}
+                  </span>
+               </button>
+               <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={func.handleOpenBatchModal}
+                  className={toolbar.button({ variant: 'accent', disabled: isBusy })}
+               >
+                  <Users size={14} />
+                  <span>
+                     {param.scopeCounts.all > 0
+                        ? func.translate('toolbar.batch_export_count', { count: param.scopeCounts.all })
+                        : func.translate('toolbar.batch_export')}
                   </span>
                </button>
             </div>
@@ -243,7 +277,13 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                                  })}
                               >
                                  <div className={sidebar.layer_left}>
-                                    {layer.kind === 'image' ? <ImagePlus size={13} /> : <Type size={13} />}
+                                    {layer.kind === 'image' ? (
+                                       <ImagePlus size={13} />
+                                    ) : layer.kind === 'qr' ? (
+                                       <QrCode size={13} />
+                                    ) : (
+                                       <Type size={13} />
+                                    )}
                                     <span className={sidebar.layer_title}>
                                        {layer.kind === 'text' ? layer.text || layer.name : layer.name}
                                     </span>
@@ -450,9 +490,84 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                            );
                         }
 
+                        if (layer.kind === 'qr') {
+                           const totalHeight = getQrLayerTotalHeight(layer);
+                           const safePad = Math.max(
+                              0,
+                              Math.min(layer.padding, Math.floor(Math.min(layer.width, layer.height) * 0.35)),
+                           );
+                           const qrSize = Math.max(24, Math.min(layer.width, layer.height) - safePad * 2);
+                           const qrBgAlphaHex = Math.round(Math.max(0, Math.min(1, layer.backgroundOpacity)) * 255)
+                              .toString(16)
+                              .padStart(2, '0');
+
+                           return (
+                              <div
+                                 key={layer.id}
+                                 onPointerDown={(e) => func.handleLayerDragStart(layer, e)}
+                                 style={{
+                                    left: layer.x,
+                                    top: layer.y,
+                                    width: layer.width,
+                                    height: totalHeight,
+                                    opacity: layer.opacity,
+                                    borderRadius: layer.borderRadius,
+                                    backgroundColor:
+                                       layer.backgroundOpacity > 0
+                                          ? `${layer.backgroundColor}${qrBgAlphaHex}`
+                                          : 'transparent',
+                                 }}
+                                 className={stage.layer_box({ selected: isSelected, locked: layer.locked })}
+                              >
+                                 {isSelected && (
+                                    <span className={stage.qr_badge}>
+                                       QR • {param.previewTicketCode}
+                                    </span>
+                                 )}
+                                 <div
+                                    style={{
+                                       paddingTop: Math.round((layer.height - qrSize) / 2),
+                                    }}
+                                    className={stage.qr_inner}
+                                 >
+                                    <img
+                                       src={func.resolveStageQrSvgUrl(layer.foregroundColor)}
+                                       alt={layer.name}
+                                       style={{
+                                          width: qrSize,
+                                          height: qrSize,
+                                       }}
+                                       className={stage.qr_svg_img}
+                                    />
+                                    {layer.showTicketCode && (
+                                       <span
+                                          style={{
+                                             marginTop: Math.max(4, Math.round((layer.height - qrSize) / 3)),
+                                             fontSize: layer.ticketFontSize,
+                                             color: layer.foregroundColor,
+                                             paddingLeft: safePad,
+                                             paddingRight: safePad,
+                                          }}
+                                          className={stage.qr_ticket_caption}
+                                       >
+                                          {param.previewTicketCode}
+                                       </span>
+                                    )}
+                                 </div>
+                                 {isSelected && !layer.locked && (
+                                    <div
+                                       onPointerDown={(e) => func.handleLayerResizeStart(layer, 'corner', e)}
+                                       className={stage.resize_corner}
+                                    />
+                                 )}
+                              </div>
+                           );
+                        }
+
                         const bgAlphaHex = Math.round(Math.max(0, Math.min(1, layer.backgroundOpacity)) * 255)
                            .toString(16)
                            .padStart(2, '0');
+                        const renderedText = func.resolveStageText(layer.text);
 
                         return (
                            <div
@@ -487,7 +602,7 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                                  }}
                                  className={stage.layer_text}
                               >
-                                 {layer.text || ' '}
+                                 {renderedText || ' '}
                               </div>
                               {isSelected && !layer.locked && (
                                  <div
@@ -620,6 +735,76 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                         )}
                      </div>
 
+                     <div className={inspector.section}>
+                        <span className={inspector.section_title}>{func.translate('inspector.guest_personalization_title')}</span>
+                        <div className={inspector.btn_group}>
+                           <button
+                              type="button"
+                              onClick={func.handleAddQrLayer}
+                              className={inspector.chip_accent_btn}
+                           >
+                              <QrCode size={12} />
+                              <span>+ {func.translate('toolbar.add_qr')}</span>
+                           </button>
+                           {param.guestVariableChips.map((chip) => (
+                              <button
+                                 key={chip.token}
+                                 type="button"
+                                 onClick={() =>
+                                    func.handleAddTextLayer(chip.token, func.translate(chip.defaultLayerNameKey))
+                                 }
+                                 className={inspector.chip_btn}
+                              >
+                                 + {func.translate(chip.labelKey)}
+                              </button>
+                           ))}
+                        </div>
+
+                        {param.availableGames.length > 1 && (
+                           <div className={inspector.field}>
+                              <label className={inspector.label}>{func.translate('inspector.source_game')}</label>
+                              <select
+                                 value={param.effectiveGameId}
+                                 onChange={(e) => func.handleSelectExportGame(e.target.value)}
+                                 className={inspector.input}
+                              >
+                                 {param.availableGames.map((g) => (
+                                    <option
+                                       key={g.id}
+                                       value={g.id}
+                                    >
+                                       {g.name}
+                                    </option>
+                                 ))}
+                              </select>
+                           </div>
+                        )}
+
+                        {param.effectiveGameId && (
+                           <div className={inspector.field}>
+                              <label className={inspector.label}>
+                                 {func.translate('inspector.preview_guest', { count: state.attendants.length })}
+                              </label>
+                              <select
+                                 value={state.previewAttendantId}
+                                 disabled={state.isLoadingAttendants || state.attendants.length === 0}
+                                 onChange={(e) => func.setState(e.target.value, 'previewAttendantId')}
+                                 className={inspector.input}
+                              >
+                                 <option value="">{func.translate('inspector.preview_template_tokens')}</option>
+                                 {state.attendants.slice(0, 200).map((att) => (
+                                    <option
+                                       key={att.id}
+                                       value={att.id}
+                                    >
+                                       {att.ticket_code} — {[att.salutation, att.full_name].filter(Boolean).join(' ')}
+                                    </option>
+                                 ))}
+                              </select>
+                           </div>
+                        )}
+                     </div>
+
                      {param.event && (
                         <div className={inspector.section}>
                            <span className={inspector.section_title}>{func.translate('inspector.quick_event')}</span>
@@ -667,7 +852,9 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                            <span className={inspector.section_title}>
                               {param.selectedLayer.kind === 'text'
                                  ? func.translate('inspector.text_layer_title')
-                                 : func.translate('inspector.image_layer_title')}
+                                 : param.selectedLayer.kind === 'qr'
+                                   ? func.translate('inspector.qr_layer_title')
+                                   : func.translate('inspector.image_layer_title')}
                            </span>
                            <div className={inspector.btn_group}>
                               <button
@@ -735,17 +922,21 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                               />
                            </div>
                            <div className={inspector.field}>
-                              <label className={inspector.label}>W (px)</label>
+                              <label className={inspector.label}>
+                                 {param.selectedLayer.kind === 'qr' ? func.translate('inspector.qr_size') : 'W (px)'}
+                              </label>
                               <input
                                  type="number"
                                  min={40}
                                  value={param.selectedLayer.width}
-                                 onChange={(e) =>
-                                    func.updateLayerById(param.selectedLayer!.id, (l) => ({
-                                       ...l,
-                                       width: Math.max(40, Number(e.target.value) || 40),
-                                    }))
-                                 }
+                                 onChange={(e) => {
+                                    const nextW = Math.max(40, Number(e.target.value) || 40);
+                                    func.updateLayerById(param.selectedLayer!.id, (l) =>
+                                       l.kind === 'qr'
+                                          ? { ...l, width: nextW, height: nextW }
+                                          : { ...l, width: nextW },
+                                    );
+                                 }}
                                  className={inspector.input}
                               />
                            </div>
@@ -766,6 +957,24 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                                     }
                                     className={inspector.textarea}
                                  />
+                              </div>
+
+                              <div className={inspector.field}>
+                                 <label className={inspector.label}>
+                                    {func.translate('inspector.insert_guest_token')}
+                                 </label>
+                                 <div className={inspector.btn_group}>
+                                    {param.guestVariableChips.map((chip) => (
+                                       <button
+                                          key={chip.token}
+                                          type="button"
+                                          onClick={() => func.handleInsertTokenIntoSelectedText(chip.token)}
+                                          className={inspector.chip_btn}
+                                       >
+                                          + {func.translate(chip.labelKey)}
+                                       </button>
+                                    ))}
+                                 </div>
                               </div>
 
                               <div className={inspector.field}>
@@ -1003,6 +1212,159 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                               </div>
                            </div>
                         </>
+                     ) : param.selectedLayer.kind === 'qr' ? (
+                        <div className={inspector.section}>
+                           <p className={inspector.hint}>{func.translate('inspector.qr_hint')}</p>
+
+                           <div className={inspector.field}>
+                              <label className={inspector.label}>{func.translate('inspector.qr_fg_color')}</label>
+                              <div className={inspector.color_row}>
+                                 <input
+                                    type="color"
+                                    value={param.selectedLayer.foregroundColor}
+                                    onChange={(e) =>
+                                       func.updateLayerById(param.selectedLayer!.id, (l) =>
+                                          l.kind === 'qr' ? { ...l, foregroundColor: e.target.value } : l,
+                                       )
+                                    }
+                                    className={inspector.color_picker}
+                                 />
+                                 <input
+                                    type="text"
+                                    value={param.selectedLayer.foregroundColor}
+                                    onChange={(e) =>
+                                       func.updateLayerById(param.selectedLayer!.id, (l) =>
+                                          l.kind === 'qr' ? { ...l, foregroundColor: e.target.value } : l,
+                                       )
+                                    }
+                                    className={inspector.input}
+                                 />
+                              </div>
+                           </div>
+
+                           <div className={inspector.field}>
+                              <label className={inspector.label}>{func.translate('inspector.qr_bg_color')}</label>
+                              <div className={inspector.color_row}>
+                                 <input
+                                    type="color"
+                                    value={param.selectedLayer.backgroundColor}
+                                    onChange={(e) =>
+                                       func.updateLayerById(param.selectedLayer!.id, (l) =>
+                                          l.kind === 'qr' ? { ...l, backgroundColor: e.target.value } : l,
+                                       )
+                                    }
+                                    className={inspector.color_picker}
+                                 />
+                                 <input
+                                    type="range"
+                                    min={0}
+                                    max={1}
+                                    step={0.05}
+                                    value={param.selectedLayer.backgroundOpacity}
+                                    onChange={(e) =>
+                                       func.updateLayerById(param.selectedLayer!.id, (l) =>
+                                          l.kind === 'qr' ? { ...l, backgroundOpacity: Number(e.target.value) } : l,
+                                       )
+                                    }
+                                    className={inspector.range}
+                                 />
+                              </div>
+                           </div>
+
+                           <div className={inspector.row_2}>
+                              <div className={inspector.field}>
+                                 <label className={inspector.label}>{func.translate('inspector.qr_padding')}</label>
+                                 <input
+                                    type="number"
+                                    min={0}
+                                    max={400}
+                                    value={param.selectedLayer.padding}
+                                    onChange={(e) =>
+                                       func.updateLayerById(param.selectedLayer!.id, (l) =>
+                                          l.kind === 'qr'
+                                             ? { ...l, padding: Math.max(0, Number(e.target.value) || 0) }
+                                             : l,
+                                       )
+                                    }
+                                    className={inspector.input}
+                                 />
+                              </div>
+                              <div className={inspector.field}>
+                                 <label className={inspector.label}>{func.translate('inspector.border_radius')}</label>
+                                 <input
+                                    type="number"
+                                    min={0}
+                                    max={1000}
+                                    value={param.selectedLayer.borderRadius}
+                                    onChange={(e) =>
+                                       func.updateLayerById(param.selectedLayer!.id, (l) =>
+                                          l.kind === 'qr'
+                                             ? { ...l, borderRadius: Math.max(0, Number(e.target.value) || 0) }
+                                             : l,
+                                       )
+                                    }
+                                    className={inspector.input}
+                                 />
+                              </div>
+                           </div>
+
+                           <label className={inspector.checkbox_row}>
+                              <input
+                                 type="checkbox"
+                                 checked={param.selectedLayer.showTicketCode}
+                                 onChange={(e) =>
+                                    func.updateLayerById(param.selectedLayer!.id, (l) =>
+                                       l.kind === 'qr' ? { ...l, showTicketCode: e.target.checked } : l,
+                                    )
+                                 }
+                                 className={inspector.checkbox}
+                              />
+                              <span>{func.translate('inspector.qr_show_ticket')}</span>
+                           </label>
+
+                           {param.selectedLayer.showTicketCode && (
+                              <div className={inspector.field}>
+                                 <label className={inspector.label}>
+                                    {func.translate('inspector.qr_ticket_font_size')}
+                                 </label>
+                                 <input
+                                    type="number"
+                                    min={10}
+                                    max={300}
+                                    value={param.selectedLayer.ticketFontSize}
+                                    onChange={(e) =>
+                                       func.updateLayerById(param.selectedLayer!.id, (l) =>
+                                          l.kind === 'qr'
+                                             ? { ...l, ticketFontSize: Math.max(10, Number(e.target.value) || 10) }
+                                             : l,
+                                       )
+                                    }
+                                    className={inspector.input}
+                                 />
+                              </div>
+                           )}
+
+                           <div className={inspector.field}>
+                              <label className={inspector.label}>
+                                 {func.translate('inspector.opacity')} ({Math.round(param.selectedLayer.opacity * 100)}
+                                 %)
+                              </label>
+                              <input
+                                 type="range"
+                                 min={0.05}
+                                 max={1}
+                                 step={0.05}
+                                 value={param.selectedLayer.opacity}
+                                 onChange={(e) =>
+                                    func.updateLayerById(param.selectedLayer!.id, (l) => ({
+                                       ...l,
+                                       opacity: Number(e.target.value),
+                                    }))
+                                 }
+                                 className={inspector.range}
+                              />
+                           </div>
+                        </div>
                      ) : (
                         <div className={inspector.section}>
                            <div className={inspector.field}>
@@ -1104,6 +1466,312 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                )}
             </aside>
          </div>
+
+         {state.isBatchModalOpen && (
+            <div
+               onClick={func.handleCloseBatchModal}
+               className={batch_modal.backdrop}
+            >
+               <div
+                  onClick={(e) => e.stopPropagation()}
+                  className={batch_modal.panel}
+               >
+                  <div className={batch_modal.header}>
+                     <div className={batch_modal.header_info}>
+                        <h3 className={batch_modal.title}>{func.translate('batch.title')}</h3>
+                        <p className={batch_modal.subtitle}>{func.translate('batch.subtitle')}</p>
+                     </div>
+                     <button
+                        type="button"
+                        disabled={state.batchProgress.isRunning}
+                        onClick={func.handleCloseBatchModal}
+                        className={inspector.icon_btn({ disabled: state.batchProgress.isRunning })}
+                     >
+                        <X size={14} />
+                     </button>
+                  </div>
+
+                  <div className={batch_modal.body}>
+                     {!param.hasDynamicLayers && (
+                        <div className={batch_modal.warning_box}>
+                           <span>{func.translate('batch.no_qr_warning')}</span>
+                           {!param.hasQrLayer && (
+                              <button
+                                 type="button"
+                                 disabled={state.batchProgress.isRunning}
+                                 onClick={func.handleAddQrLayer}
+                                 className={toolbar.button({ variant: 'secondary' })}
+                              >
+                                 <QrCode size={13} />
+                                 <span>{func.translate('toolbar.add_qr')}</span>
+                              </button>
+                           )}
+                        </div>
+                     )}
+
+                     <div className={inspector.field}>
+                        <div className={inspector.section_header}>
+                           <label className={inspector.label}>{func.translate('batch.game_label')}</label>
+                           {param.effectiveGameId && (
+                              <button
+                                 type="button"
+                                 disabled={state.isLoadingAttendants || state.batchProgress.isRunning}
+                                 onClick={func.handleRefreshAttendants}
+                                 className={inspector.chip_btn}
+                              >
+                                 <RefreshCw size={11} />
+                                 <span>{func.translate('batch.refresh_list')}</span>
+                              </button>
+                           )}
+                        </div>
+                        {param.availableGames.length === 0 ? (
+                           <div className={batch_modal.warning_box}>{func.translate('batch.no_games')}</div>
+                        ) : (
+                           <select
+                              value={param.effectiveGameId}
+                              disabled={state.batchProgress.isRunning}
+                              onChange={(e) => func.handleSelectExportGame(e.target.value)}
+                              className={inspector.input}
+                           >
+                              {param.availableGames.map((g) => (
+                                 <option
+                                    key={g.id}
+                                    value={g.id}
+                                 >
+                                    {g.name}
+                                 </option>
+                              ))}
+                           </select>
+                        )}
+                     </div>
+
+                     <div className={inspector.field}>
+                        <label className={inspector.label}>{func.translate('batch.scope_label')}</label>
+                        <div className={batch_modal.grid_2}>
+                           <button
+                              type="button"
+                              disabled={state.batchProgress.isRunning}
+                              onClick={() => func.setState('ALL', 'exportScope')}
+                              className={batch_modal.choice_card({
+                                 active: state.exportScope === 'ALL',
+                                 disabled: state.batchProgress.isRunning,
+                              })}
+                           >
+                              <span className={batch_modal.choice_title}>
+                                 {func.translate('batch.scope_all', { count: param.scopeCounts.all })}
+                              </span>
+                              <span className={batch_modal.choice_desc}>{func.translate('batch.scope_all_desc')}</span>
+                           </button>
+                           <button
+                              type="button"
+                              disabled={state.batchProgress.isRunning}
+                              onClick={() => func.setState('NOT_CHECKED_IN', 'exportScope')}
+                              className={batch_modal.choice_card({
+                                 active: state.exportScope === 'NOT_CHECKED_IN',
+                                 disabled: state.batchProgress.isRunning,
+                              })}
+                           >
+                              <span className={batch_modal.choice_title}>
+                                 {func.translate('batch.scope_unchecked', { count: param.scopeCounts.notCheckedIn })}
+                              </span>
+                              <span className={batch_modal.choice_desc}>
+                                 {func.translate('batch.scope_unchecked_desc')}
+                              </span>
+                           </button>
+                           <button
+                              type="button"
+                              disabled={state.batchProgress.isRunning}
+                              onClick={() => func.setState('EMAIL_PENDING', 'exportScope')}
+                              className={batch_modal.choice_card({
+                                 active: state.exportScope === 'EMAIL_PENDING',
+                                 disabled: state.batchProgress.isRunning,
+                              })}
+                           >
+                              <span className={batch_modal.choice_title}>
+                                 {func.translate('batch.scope_email_pending', {
+                                    count: param.scopeCounts.emailPending,
+                                 })}
+                              </span>
+                              <span className={batch_modal.choice_desc}>
+                                 {func.translate('batch.scope_email_pending_desc')}
+                              </span>
+                           </button>
+                           <button
+                              type="button"
+                              disabled={state.batchProgress.isRunning}
+                              onClick={() => func.setState('SINGLE_PREVIEW', 'exportScope')}
+                              className={batch_modal.choice_card({
+                                 active: state.exportScope === 'SINGLE_PREVIEW',
+                                 disabled: state.batchProgress.isRunning,
+                              })}
+                           >
+                              <span className={batch_modal.choice_title}>{func.translate('batch.scope_single')}</span>
+                              <span className={batch_modal.choice_desc}>
+                                 {func.translate('batch.scope_single_desc')}
+                              </span>
+                           </button>
+                        </div>
+                     </div>
+
+                     <div className={inspector.field}>
+                        <label className={inspector.label}>{func.translate('batch.format_label')}</label>
+                        <div className={batch_modal.grid_2}>
+                           <button
+                              type="button"
+                              disabled={state.batchProgress.isRunning}
+                              onClick={() => func.setState('jpeg', 'exportFormat')}
+                              className={batch_modal.choice_card({
+                                 active: state.exportFormat === 'jpeg',
+                                 disabled: state.batchProgress.isRunning,
+                              })}
+                           >
+                              <span className={batch_modal.choice_title}>{func.translate('batch.format_jpeg')}</span>
+                              <span className={batch_modal.choice_desc}>
+                                 {func.translate('batch.format_jpeg_desc')}
+                              </span>
+                           </button>
+                           <button
+                              type="button"
+                              disabled={state.batchProgress.isRunning}
+                              onClick={() => func.setState('png', 'exportFormat')}
+                              className={batch_modal.choice_card({
+                                 active: state.exportFormat === 'png',
+                                 disabled: state.batchProgress.isRunning,
+                              })}
+                           >
+                              <span className={batch_modal.choice_title}>{func.translate('batch.format_png')}</span>
+                              <span className={batch_modal.choice_desc}>{func.translate('batch.format_png_desc')}</span>
+                           </button>
+                        </div>
+                     </div>
+
+                     {param.targetExportCount >= 500 && (
+                        <div className={batch_modal.info_box}>{func.translate('batch.large_volume_tip')}</div>
+                     )}
+
+                     {state.batchProgress.isRunning && (
+                        <div className={batch_modal.progress_box}>
+                           <div className={batch_modal.progress_top}>
+                              <span>
+                                 {func.translate('batch.progress_label', {
+                                    completed: state.batchProgress.completed,
+                                    total: state.batchProgress.total,
+                                 })}
+                              </span>
+                              <span>{batchPercent}%</span>
+                           </div>
+                           <div className={batch_modal.progress_track}>
+                              <div
+                                 style={{ width: `${batchPercent}%` }}
+                                 className={batch_modal.progress_fill}
+                              />
+                           </div>
+                           <div className={batch_modal.progress_meta}>
+                              <span className={batch_modal.progress_guest}>{state.batchProgress.currentLabel}</span>
+                              {state.batchProgress.etaSeconds !== null && (
+                                 <span>
+                                    {func.translate('batch.eta_seconds', { seconds: state.batchProgress.etaSeconds })}
+                                 </span>
+                              )}
+                           </div>
+                        </div>
+                     )}
+                  </div>
+
+                  <div className={batch_modal.footer}>
+                     {state.batchProgress.isRunning ? (
+                        <button
+                           type="button"
+                           onClick={func.handleCancelBatchExport}
+                           className={toolbar.button({ variant: 'danger' })}
+                        >
+                           <X size={14} />
+                           <span>{func.translate('batch.cancel_running')}</span>
+                        </button>
+                     ) : (
+                        <button
+                           type="button"
+                           onClick={func.handleCloseBatchModal}
+                           className={toolbar.button({ variant: 'secondary' })}
+                        >
+                           <span>{func.translate('batch.close')}</span>
+                        </button>
+                     )}
+
+                     <div className={batch_modal.footer_right}>
+                        {param.targetExportCount <= 1 ? (
+                           <button
+                              type="button"
+                              disabled={
+                                 state.batchProgress.isRunning ||
+                                 state.isLoadingAttendants ||
+                                 param.targetExportCount === 0
+                              }
+                              onClick={() => void func.handleStartBatchExport('zip')}
+                              className={toolbar.button({
+                                 variant: 'primary',
+                                 disabled:
+                                    state.batchProgress.isRunning ||
+                                    state.isLoadingAttendants ||
+                                    param.targetExportCount === 0,
+                              })}
+                           >
+                              <Download size={14} />
+                              <span>{func.translate('batch.download_single')}</span>
+                           </button>
+                        ) : (
+                           <>
+                              <button
+                                 type="button"
+                                 disabled={
+                                    state.batchProgress.isRunning ||
+                                    state.isLoadingAttendants ||
+                                    param.targetExportCount === 0
+                                 }
+                                 onClick={() => void func.handleStartBatchExport('zip')}
+                                 className={toolbar.button({
+                                    variant: param.supportsDirectoryPicker ? 'secondary' : 'primary',
+                                    disabled:
+                                       state.batchProgress.isRunning ||
+                                       state.isLoadingAttendants ||
+                                       param.targetExportCount === 0,
+                                 })}
+                              >
+                                 <FileArchive size={14} />
+                                 <span>
+                                    {func.translate('batch.download_zip', { count: param.targetExportCount })}
+                                 </span>
+                              </button>
+                              {param.supportsDirectoryPicker && (
+                                 <button
+                                    type="button"
+                                    disabled={
+                                       state.batchProgress.isRunning ||
+                                       state.isLoadingAttendants ||
+                                       param.targetExportCount === 0
+                                    }
+                                    onClick={() => void func.handleStartBatchExport('folder')}
+                                    className={toolbar.button({
+                                       variant: 'accent',
+                                       disabled:
+                                          state.batchProgress.isRunning ||
+                                          state.isLoadingAttendants ||
+                                          param.targetExportCount === 0,
+                                    })}
+                                 >
+                                    <FolderDown size={14} />
+                                    <span>
+                                       {func.translate('batch.export_to_folder', { count: param.targetExportCount })}
+                                    </span>
+                                 </button>
+                              )}
+                           </>
+                        )}
+                     </div>
+                  </div>
+               </div>
+            </div>
+         )}
       </div>
    );
 };

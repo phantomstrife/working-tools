@@ -254,7 +254,46 @@ declare global {
          locked: boolean;
       }
 
-      type Layer = TextLayer | ImageLayer;
+      interface QrLayer {
+         id: string;
+         kind: 'qr';
+         name: string;
+         x: number;
+         y: number;
+         width: number;
+         height: number;
+         foregroundColor: string;
+         backgroundColor: string;
+         backgroundOpacity: number;
+         padding: number;
+         borderRadius: number;
+         showTicketCode: boolean;
+         ticketFontSize: number;
+         opacity: number;
+         visible: boolean;
+         locked: boolean;
+      }
+
+      type Layer = TextLayer | ImageLayer | QrLayer;
+
+      type ExportFormat = 'jpeg' | 'png';
+      type ExportScope = 'ALL' | 'NOT_CHECKED_IN' | 'EMAIL_PENDING' | 'SINGLE_PREVIEW';
+
+      interface AttendantCardContext {
+         id: string;
+         ticket_code: string;
+         qr_code_payload: string;
+         salutation: string | null;
+         full_name: string;
+         company_name: string | null;
+         department: string | null;
+         phone: string | null;
+         email: string | null;
+         representative_salutation: string | null;
+         representative: string | null;
+         is_checked_in: boolean | null;
+         email_status: Database.Email_Status | null;
+      }
 
       interface TemplateDocument {
          id: string;

@@ -96,6 +96,7 @@ export const useServicesGameLuckyDrawAttendantHistorySearch: Types.Service = asy
          .eq('target_id', request.attendantId)
          .in('action_type', HISTORY_ACTION_TYPES)
          .order('created_at', { ascending: false })
+         .limit(50)
          .returns<LogRow[]>();
 
       if (query.error) {

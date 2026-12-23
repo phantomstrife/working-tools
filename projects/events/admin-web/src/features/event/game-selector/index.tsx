@@ -239,6 +239,12 @@ export const EventGameSelector: AdminWeb.Component<Types.Properties> = (properti
                   <InvitationTemplateEditor
                      companyId={param.companyId!}
                      event={param.selectedEvent}
+                     game={param.selectedGame}
+                     games={
+                        param.games.length > 0
+                           ? param.games
+                           : param.events.flatMap((eventItem) => eventItem.games ?? [])
+                     }
                      onClose={close}
                   />
                )}

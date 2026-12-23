@@ -13,6 +13,8 @@ const ALLOWED_ROLES: AdminWeb.Database.Account_Role[] = [
 ];
 
 export const useServiceAccountLogin: Types.Login = async (request) => {
+   let didSignIn = false;
+
    const result = await trycatchAsync(async () => {
       const auth = await supabase.auth.signInWithPassword({
          email: request.email,
@@ -22,6 +24,8 @@ export const useServiceAccountLogin: Types.Login = async (request) => {
       if (auth.error || !auth.data.user) {
          throw new Error(auth.error?.message || 'services.account.login_failed');
       }
+
+      didSignIn = true;
 
       const account = await supabase
          .from('accounts')
@@ -48,8 +52,8 @@ export const useServiceAccountLogin: Types.Login = async (request) => {
       };
    });
 
-   if (result.error) {
-      await supabase.auth.signOut();
+   if (result.error && didSignIn) {
+      await supabase.auth.signOut({ scope: 'local' });
    }
 
    return result;

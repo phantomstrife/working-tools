@@ -4,11 +4,12 @@ export interface Request {
    filter?: Filter;
    page?: number;
    pageSize?: number;
+   includeCount?: boolean;
 }
 
 export interface Response {
    attendants: Attendant[];
-   totalCount: number;
+   totalCount: number | null;
 }
 
 export type Attendant = AdminWeb.Database.GameLuckyDrawAttendant;

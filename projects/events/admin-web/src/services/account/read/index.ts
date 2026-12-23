@@ -7,15 +7,22 @@ import { ACCOUNT_COLUMNS, ALLOWED_ROLES } from './constants';
 
 import type * as Types from './type';
 
-export const useServicesAccountRead: Types.Service = async () => {
-   const result = await trycatchAsync(async () => {
-      const auth = await supabase.auth.getUser();
-      const user = auth.data.user;
+let inflightAccountRead: ReturnType<Types.Service> | null = null;
 
-      if (auth.error || !user) {
+export const useServicesAccountRead: Types.Service = async () => {
+   if (inflightAccountRead) {
+      return inflightAccountRead;
+   }
+
+   inflightAccountRead = trycatchAsync(async () => {
+      const sessionResult = await supabase.auth.getSession();
+      const user = sessionResult.data.session?.user;
+
+      if (sessionResult.error || !user) {
          throw new Error('services.user.unauthenticated');
       }
 
+      // PostgREST cryptographically verifies the session JWT and enforces RLS (id = auth.uid())
       const account = await supabase.from('accounts').select(ACCOUNT_COLUMNS).eq('id', user.id).single();
 
       if (account.error || !account.data) {
@@ -37,8 +44,9 @@ export const useServicesAccountRead: Types.Service = async () => {
          role: account.data.role,
          company_id: account.data.company_id,
       };
+   }).finally(() => {
+      inflightAccountRead = null;
    });
 
-   return result;
+   return inflightAccountRead;
 };
-

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useImperativeHandle } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 import { toast } from 'sonner';
 
 import { PAGE_SIZE_OPTIONS } from '@admin-web/components/datatable/constants';
@@ -60,6 +60,8 @@ export function useLogic(properties: Types.Properties) {
       togglingEligibilityIds: {},
    });
 
+   const lastCountKeyRef = useRef('');
+
    const resolveErrorMessage = useCallback(
       (message: string) => {
          return message.startsWith('services.') ? translateRoot(message) : message;
@@ -67,45 +69,67 @@ export function useLogic(properties: Types.Properties) {
       [translateRoot],
    );
 
-   const handleSearch = useCallback(async () => {
-      if (!gameId) {
-         return;
-      }
+   const executeSearch = useCallback(
+      async (forceRecount = false) => {
+         if (!gameId) {
+            return;
+         }
 
-      setState({
-         isLoading: true,
-      });
+         const countKey = `${gameId}::${state.debouncedSearch.trim()}::${state.filter}`;
+         const includeCount = forceRecount || state.page === 1 || lastCountKeyRef.current !== countKey;
 
-      const servicesGameLuckyDrawAttendantSearch = await useServicesGameLuckyDrawAttendantSearch({
-         gameId,
-         page: state.page,
-         pageSize: state.pageSize,
-         search: state.debouncedSearch,
-         filter: state.filter,
-      });
-
-      if (servicesGameLuckyDrawAttendantSearch.error || !servicesGameLuckyDrawAttendantSearch.data) {
          setState({
-            attendants: [],
-            totalCount: 0,
-            isLoading: false,
+            isLoading: true,
          });
-         return;
-      }
 
-      setState({
-         attendants: servicesGameLuckyDrawAttendantSearch.data.attendants,
-         totalCount: servicesGameLuckyDrawAttendantSearch.data.totalCount,
-         isLoading: false,
-      });
-   }, [gameId, state.page, state.pageSize, state.debouncedSearch, state.filter, setState]);
+         const servicesGameLuckyDrawAttendantSearch = await useServicesGameLuckyDrawAttendantSearch({
+            gameId,
+            page: state.page,
+            pageSize: state.pageSize,
+            search: state.debouncedSearch,
+            filter: state.filter,
+            includeCount,
+         });
+
+         if (servicesGameLuckyDrawAttendantSearch.error || !servicesGameLuckyDrawAttendantSearch.data) {
+            setState({
+               attendants: [],
+               ...(includeCount ? { totalCount: 0 } : {}),
+               isLoading: false,
+            });
+            return;
+         }
+
+         const { attendants, totalCount } = servicesGameLuckyDrawAttendantSearch.data;
+
+         if (includeCount && totalCount !== null) {
+            lastCountKeyRef.current = countKey;
+         }
+
+         setStateRaw((previous) => ({
+            ...previous,
+            attendants,
+            totalCount: totalCount !== null ? totalCount : previous.totalCount,
+            isLoading: false,
+         }));
+      },
+      [gameId, state.page, state.pageSize, state.debouncedSearch, state.filter, setState, setStateRaw],
+   );
+
+   const handleSearch = useCallback(async () => {
+      await executeSearch(false);
+   }, [executeSearch]);
+
+   const handleRefreshWithCount = useCallback(async () => {
+      await executeSearch(true);
+   }, [executeSearch]);
 
    useImperativeHandle(
       ref,
       () => ({
-         manualRefresh: handleSearch,
+         manualRefresh: handleRefreshWithCount,
       }),
-      [handleSearch],
+      [handleRefreshWithCount],
    );
 
    useEffect(() => {
@@ -218,7 +242,7 @@ export function useLogic(properties: Types.Properties) {
          targetAttendant: null,
       });
       modalActions.closeModal(MODAL_ID.DELETE_ATTENDANT);
-      void handleSearch();
+      void handleRefreshWithCount();
    };
 
    const handleExportAttendants = async () => {
@@ -388,7 +412,7 @@ export function useLogic(properties: Types.Properties) {
          clearSelection();
       }
 
-      void handleSearch();
+      void handleRefreshWithCount();
    };
 
    const handleSendAllEmails = () => {
@@ -420,7 +444,7 @@ export function useLogic(properties: Types.Properties) {
       });
 
       modalActions.closeModal(MODAL_ID.SEND_ALL_EMAILS);
-      void handleSearch();
+      void handleRefreshWithCount();
    };
 
    const handleToggleEligibility: Types.HandleToggleEligibility = async (attendant) => {
@@ -528,7 +552,7 @@ export function useLogic(properties: Types.Properties) {
       },
       func: {
          translate,
-         refreshAttendants: () => void handleSearch(),
+         refreshAttendants: () => void handleRefreshWithCount(),
          handleSearchChange,
          handleFilterChange,
          handlePageChange,

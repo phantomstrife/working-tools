@@ -1,6 +1,92 @@
-import { buildInvitationAssetUrl, THUMBNAIL_MAX_WIDTH } from './constants';
+import QRCode from 'qrcode';
+
+import {
+   buildInvitationAssetUrl,
+   FONT_FAMILY_OPTIONS,
+   getQrLayerTotalHeight,
+   JPEG_EXPORT_QUALITY,
+   SAMPLE_QR_PAYLOAD,
+   SAMPLE_TICKET_CODE,
+   THUMBNAIL_MAX_WIDTH,
+} from './constants';
 
 import type * as Types from './type';
+
+const GUEST_TOKEN_REGEX = /\{\{\s*([a-z_]+)\s*\}\}/gi;
+
+export const hasGuestVariables = (rawText: string): boolean => {
+   return /\{\{\s*[a-z_]+\s*\}\}/i.test(rawText);
+};
+
+export const interpolateGuestText = (
+   rawText: string,
+   attendant?: Types.AttendantCard | null,
+): string => {
+   if (!attendant || !hasGuestVariables(rawText)) {
+      return rawText;
+   }
+
+   const salutation = attendant.salutation?.trim() || '';
+   const fullName = attendant.full_name?.trim() || '';
+   const guestDisplayName = [salutation, fullName].filter(Boolean).join(' ');
+   const repName = attendant.representative?.trim()
+      ? [attendant.representative_salutation?.trim(), attendant.representative.trim()].filter(Boolean).join(' ')
+      : guestDisplayName;
+
+   const lookup: Record<string, string> = {
+      guest_display_name: guestDisplayName,
+      full_name: fullName,
+      salutation,
+      ticket_code: attendant.ticket_code?.trim() || '',
+      company_name: attendant.company_name?.trim() || '',
+      department: attendant.department?.trim() || '',
+      phone: attendant.phone?.trim() || '',
+      email: attendant.email?.trim() || '',
+      representative: repName,
+   };
+
+   const replaced = rawText.replace(GUEST_TOKEN_REGEX, (fullMatch, rawKey: string) => {
+      const key = rawKey.toLowerCase();
+      if (!(key in lookup)) {
+         return fullMatch;
+      }
+
+      return lookup[key];
+   });
+
+   return replaced
+      .split('\n')
+      .map((line) => line.replace(/ {2,}/g, ' ').trim())
+      .join('\n');
+};
+
+export const buildQrSvgDataUrl = (payload: string, foregroundColor = '#0f172a'): string => {
+   const safePayload = payload.trim() || SAMPLE_QR_PAYLOAD;
+   const qr = QRCode.create(safePayload, {
+      errorCorrectionLevel: 'M',
+   });
+   const size = qr.modules.size;
+   const data = qr.modules.data;
+   const segments: string[] = [];
+
+   for (let row = 0; row < size; row += 1) {
+      let runStart = -1;
+      for (let col = 0; col <= size; col += 1) {
+         const isDark = col < size && data[row * size + col] === 1;
+         if (isDark && runStart === -1) {
+            runStart = col;
+         } else if (!isDark && runStart !== -1) {
+            segments.push(`M${runStart} ${row}h${col - runStart}v1h-${col - runStart}z`);
+            runStart = -1;
+         }
+      }
+   }
+
+   const safeColor = foregroundColor.replace(/[^#a-zA-Z0-9(),.% ]/g, '') || '#0f172a';
+   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><path fill="${safeColor}" d="${segments.join('')}"/></svg>`;
+
+   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+};
 
 const loadHtmlImage = (src: string): Promise<HTMLImageElement> => {
    return new Promise((resolve, reject) => {
@@ -132,7 +218,11 @@ const wrapTextLines = (ctx: CanvasRenderingContext2D, rawText: string, maxWidth:
    return lines.length > 0 ? lines : [''];
 };
 
-const drawTextLayerOnCanvas = (ctx: CanvasRenderingContext2D, layer: Types.TextLayer) => {
+const drawTextLayerOnCanvas = (
+   ctx: CanvasRenderingContext2D,
+   layer: Types.TextLayer,
+   attendant?: Types.AttendantCard | null,
+) => {
    ctx.save();
    ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
 
@@ -145,7 +235,8 @@ const drawTextLayerOnCanvas = (ctx: CanvasRenderingContext2D, layer: Types.TextL
       ctxWithSpacing.letterSpacing = `${layer.letterSpacing}px`;
    }
 
-   const displayContent = layer.uppercase ? layer.text.toUpperCase() : layer.text;
+   const resolvedText = interpolateGuestText(layer.text, attendant);
+   const displayContent = layer.uppercase ? resolvedText.toUpperCase() : resolvedText;
    const pad = Math.max(0, layer.padding);
    const innerWidth = Math.max(24, layer.width - pad * 2);
    const wrappedLines = wrapTextLines(ctx, displayContent, innerWidth);
@@ -189,13 +280,159 @@ const drawTextLayerOnCanvas = (ctx: CanvasRenderingContext2D, layer: Types.TextL
    ctx.restore();
 };
 
+const drawQrLayerOnCanvas = (
+   ctx: CanvasRenderingContext2D,
+   layer: Types.QrLayer,
+   attendant?: Types.AttendantCard | null,
+) => {
+   const qrPayload = attendant?.qr_code_payload?.trim() || SAMPLE_QR_PAYLOAD;
+   const ticketLabel = attendant?.ticket_code?.trim() || SAMPLE_TICKET_CODE;
+   const qr = QRCode.create(qrPayload, {
+      errorCorrectionLevel: 'M',
+   });
+
+   const moduleCount = qr.modules.size;
+   const moduleData = qr.modules.data;
+   const totalBoxHeight = getQrLayerTotalHeight(layer);
+   const pad = Math.max(0, Math.min(layer.padding, Math.floor(Math.min(layer.width, layer.height) * 0.35)));
+
+   ctx.save();
+   ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
+
+   if (layer.backgroundOpacity > 0) {
+      ctx.save();
+      buildRoundedRectPath(ctx, layer.x, layer.y, layer.width, totalBoxHeight, layer.borderRadius);
+      ctx.fillStyle = hexToRgba(layer.backgroundColor || '#ffffff', layer.backgroundOpacity);
+      ctx.fill();
+      ctx.restore();
+   }
+
+   const qrBoxSize = Math.max(24, Math.min(layer.width, layer.height) - pad * 2);
+   const originX = layer.x + (layer.width - qrBoxSize) / 2;
+   const originY = layer.y + (layer.height - qrBoxSize) / 2;
+   const cellSize = qrBoxSize / Math.max(1, moduleCount);
+
+   ctx.fillStyle = layer.foregroundColor || '#0f172a';
+
+   // Integer-snapped coordinates guarantee razor-sharp module edges with zero anti-aliased gray seams
+   for (let row = 0; row < moduleCount; row += 1) {
+      const y0 = Math.round(originY + row * cellSize);
+      const y1 = Math.round(originY + (row + 1) * cellSize);
+      const h = y1 - y0;
+
+      if (h <= 0) {
+         continue;
+      }
+
+      let runStartCol = -1;
+      for (let col = 0; col <= moduleCount; col += 1) {
+         const isDark = col < moduleCount && moduleData[row * moduleCount + col] === 1;
+         if (isDark && runStartCol === -1) {
+            runStartCol = col;
+         } else if (!isDark && runStartCol !== -1) {
+            const x0 = Math.round(originX + runStartCol * cellSize);
+            const x1 = Math.round(originX + col * cellSize);
+            if (x1 > x0) {
+               ctx.fillRect(x0, y0, x1 - x0, h);
+            }
+            runStartCol = -1;
+         }
+      }
+   }
+
+   if (layer.showTicketCode && ticketLabel) {
+      const labelBandHeight = totalBoxHeight - layer.height;
+      const fontSize = Math.max(10, layer.ticketFontSize);
+      ctx.font = `700 ${fontSize}px ${FONT_FAMILY_OPTIONS[4].value}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = layer.foregroundColor || '#0f172a';
+      ctx.fillText(
+         ticketLabel,
+         layer.x + layer.width / 2,
+         layer.y + layer.height + labelBandHeight * 0.44,
+         Math.max(24, layer.width - pad),
+      );
+   }
+
+   ctx.restore();
+};
+
+const drawSingleLayer = (
+   ctx: CanvasRenderingContext2D,
+   layer: Types.Layer,
+   loadedImages: Map<string, HTMLImageElement>,
+   attendant?: Types.AttendantCard | null,
+) => {
+   if (!layer.visible) {
+      return;
+   }
+
+   if (layer.kind === 'image') {
+      const img = loadedImages.get(layer.storageKey);
+      if (!img) {
+         return;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
+      if (layer.borderRadius > 0) {
+         buildRoundedRectPath(ctx, layer.x, layer.y, layer.width, layer.height, layer.borderRadius);
+         ctx.clip();
+      }
+      drawFittedImage(ctx, img, layer.x, layer.y, layer.width, layer.height, layer.objectFit);
+      ctx.restore();
+      return;
+   }
+
+   if (layer.kind === 'qr') {
+      drawQrLayerOnCanvas(ctx, layer, attendant);
+      return;
+   }
+
+   drawTextLayerOnCanvas(ctx, layer, attendant);
+};
+
+const loadDraftImagesOnce = async (
+   companyId: string,
+   draft: Types.DraftTemplate,
+   resolveUrl?: (storageKey: string) => string,
+): Promise<Map<string, HTMLImageElement>> => {
+   const getUrl = (key: string) => (resolveUrl ? resolveUrl(key) : buildInvitationAssetUrl(companyId, key));
+   const keysToLoad = new Set<string>();
+
+   if (draft.backgroundImageKey) {
+      keysToLoad.add(draft.backgroundImageKey);
+   }
+
+   for (const layer of draft.layers) {
+      if (layer.visible && layer.kind === 'image' && layer.storageKey) {
+         keysToLoad.add(layer.storageKey);
+      }
+   }
+
+   const loadedImages = new Map<string, HTMLImageElement>();
+   await Promise.all(
+      [...keysToLoad].map(async (key) => {
+         try {
+            const img = await loadHtmlImage(getUrl(key));
+            loadedImages.set(key, img);
+         } catch {
+            // Skip broken asset without aborting export
+         }
+      }),
+   );
+
+   return loadedImages;
+};
+
 export const renderDraftToCanvas = async (params: {
    companyId: string;
    draft: Types.DraftTemplate;
+   attendant?: Types.AttendantCard | null;
    resolveUrl?: (storageKey: string) => string;
 }): Promise<HTMLCanvasElement> => {
-   const { companyId, draft, resolveUrl } = params;
-   const getUrl = (key: string) => (resolveUrl ? resolveUrl(key) : buildInvitationAssetUrl(companyId, key));
+   const { companyId, draft, attendant = null, resolveUrl } = params;
 
    if (typeof document !== 'undefined' && document.fonts?.ready) {
       await document.fonts.ready.catch(() => undefined);
@@ -216,27 +453,7 @@ export const renderDraftToCanvas = async (params: {
    ctx.fillStyle = draft.backgroundColor || '#ffffff';
    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-   const keysToLoad = new Set<string>();
-   if (draft.backgroundImageKey) {
-      keysToLoad.add(draft.backgroundImageKey);
-   }
-   for (const layer of draft.layers) {
-      if (layer.visible && layer.kind === 'image' && layer.storageKey) {
-         keysToLoad.add(layer.storageKey);
-      }
-   }
-
-   const loadedImages = new Map<string, HTMLImageElement>();
-   await Promise.all(
-      [...keysToLoad].map(async (key) => {
-         try {
-            const img = await loadHtmlImage(getUrl(key));
-            loadedImages.set(key, img);
-         } catch {
-            // Skip broken asset without aborting full export
-         }
-      }),
-   );
+   const loadedImages = await loadDraftImagesOnce(companyId, draft, resolveUrl);
 
    if (draft.backgroundImageKey) {
       const bgImg = loadedImages.get(draft.backgroundImageKey);
@@ -246,27 +463,7 @@ export const renderDraftToCanvas = async (params: {
    }
 
    for (const layer of draft.layers) {
-      if (!layer.visible) {
-         continue;
-      }
-
-      if (layer.kind === 'image') {
-         const img = loadedImages.get(layer.storageKey);
-         if (!img) {
-            continue;
-         }
-
-         ctx.save();
-         ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
-         if (layer.borderRadius > 0) {
-            buildRoundedRectPath(ctx, layer.x, layer.y, layer.width, layer.height, layer.borderRadius);
-            ctx.clip();
-         }
-         drawFittedImage(ctx, img, layer.x, layer.y, layer.width, layer.height, layer.objectFit);
-         ctx.restore();
-      } else {
-         drawTextLayerOnCanvas(ctx, layer);
-      }
+      drawSingleLayer(ctx, layer, loadedImages, attendant);
    }
 
    return canvas;
@@ -288,13 +485,117 @@ const canvasToBlob = (canvas: HTMLCanvasElement, mimeType: string, quality?: num
    });
 };
 
+/**
+ * Pre-bakes the background and all static layers underneath the first dynamic (QR / guest-variable)
+ * layer into a cached `baseCanvas` once, then reuses a single `workCanvas` across 1,000+ cards
+ * so memory remains flat (~30 MB) and static artwork is never re-decoded.
+ */
+export const createPreparedBatchRenderer = async (params: {
+   companyId: string;
+   draft: Types.DraftTemplate;
+   format: Types.ExportFormat;
+   resolveUrl?: (storageKey: string) => string;
+}) => {
+   const { companyId, draft, format, resolveUrl } = params;
+
+   if (typeof document !== 'undefined' && document.fonts?.ready) {
+      await document.fonts.ready.catch(() => undefined);
+   }
+
+   const width = Math.max(200, Math.round(draft.width));
+   const height = Math.max(200, Math.round(draft.height));
+   const loadedImages = await loadDraftImagesOnce(companyId, draft, resolveUrl);
+
+   const visibleLayers = draft.layers.filter((layer) => layer.visible);
+   const firstDynamicIndex = visibleLayers.findIndex(
+      (layer) => layer.kind === 'qr' || (layer.kind === 'text' && hasGuestVariables(layer.text)),
+   );
+   const splitIndex = firstDynamicIndex === -1 ? visibleLayers.length : firstDynamicIndex;
+   const staticBaseLayers = visibleLayers.slice(0, splitIndex);
+   const dynamicTailLayers = visibleLayers.slice(splitIndex);
+
+   const baseCanvas = document.createElement('canvas');
+   baseCanvas.width = width;
+   baseCanvas.height = height;
+   const baseCtx = baseCanvas.getContext('2d');
+   if (!baseCtx) {
+      throw new Error('Canvas 2D context is unavailable.');
+   }
+
+   baseCtx.imageSmoothingEnabled = true;
+   baseCtx.imageSmoothingQuality = 'high';
+   baseCtx.fillStyle = draft.backgroundColor || '#ffffff';
+   baseCtx.fillRect(0, 0, width, height);
+
+   if (draft.backgroundImageKey) {
+      const bgImg = loadedImages.get(draft.backgroundImageKey);
+      if (bgImg) {
+         drawFittedImage(baseCtx, bgImg, 0, 0, width, height, draft.backgroundFit);
+      }
+   }
+
+   for (const layer of staticBaseLayers) {
+      drawSingleLayer(baseCtx, layer, loadedImages, null);
+   }
+
+   const workCanvas = document.createElement('canvas');
+   workCanvas.width = width;
+   workCanvas.height = height;
+   const workCtx = workCanvas.getContext('2d');
+   if (!workCtx) {
+      throw new Error('Canvas 2D context is unavailable.');
+   }
+
+   workCtx.imageSmoothingEnabled = true;
+   workCtx.imageSmoothingQuality = 'high';
+
+   const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+   const quality = format === 'png' ? undefined : JPEG_EXPORT_QUALITY;
+
+   const renderCardBlob = async (attendant: Types.AttendantCard): Promise<Blob> => {
+      workCtx.clearRect(0, 0, width, height);
+      workCtx.drawImage(baseCanvas, 0, 0);
+
+      for (const layer of dynamicTailLayers) {
+         drawSingleLayer(workCtx, layer, loadedImages, attendant);
+      }
+
+      return canvasToBlob(workCanvas, mimeType, quality);
+   };
+
+   const dispose = () => {
+      baseCanvas.width = 0;
+      baseCanvas.height = 0;
+      workCanvas.width = 0;
+      workCanvas.height = 0;
+      loadedImages.clear();
+   };
+
+   return {
+      renderCardBlob,
+      dispose,
+   };
+};
+
+export const exportDraftImageBlob = async (params: {
+   companyId: string;
+   draft: Types.DraftTemplate;
+   format?: Types.ExportFormat;
+   attendant?: Types.AttendantCard | null;
+   resolveUrl?: (storageKey: string) => string;
+}): Promise<Blob> => {
+   const format = params.format ?? 'png';
+   const canvas = await renderDraftToCanvas(params);
+   return canvasToBlob(canvas, format === 'png' ? 'image/png' : 'image/jpeg', format === 'png' ? undefined : JPEG_EXPORT_QUALITY);
+};
+
 export const exportDraftPngBlob = async (params: {
    companyId: string;
    draft: Types.DraftTemplate;
+   attendant?: Types.AttendantCard | null;
    resolveUrl?: (storageKey: string) => string;
 }): Promise<Blob> => {
-   const canvas = await renderDraftToCanvas(params);
-   return canvasToBlob(canvas, 'image/png');
+   return exportDraftImageBlob({ ...params, format: 'png' });
 };
 
 export const exportDraftThumbnailBlob = async (params: {

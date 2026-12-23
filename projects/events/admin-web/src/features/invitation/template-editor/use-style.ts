@@ -117,10 +117,27 @@ const themes = {
          locked: false,
       },
    }),
+   choice_card: tv({
+      base: 'flex flex-col gap-0.5 p-2.5 rounded-primary border text-left transition-colors cursor-pointer',
+      variants: {
+         active: {
+            true: 'border-neutral-900 bg-neutral-100 text-neutral-950',
+            false: 'border-utility-200 bg-neutral-50 text-neutral-700 hover:border-utility-300 hover:bg-neutral-100/60',
+         },
+         disabled: {
+            true: 'opacity-50 pointer-events-none cursor-not-allowed',
+            false: '',
+         },
+      },
+      defaultVariants: {
+         active: false,
+         disabled: false,
+      },
+   }),
 };
 
 export const useStyle = {
-   root: 'flex flex-col h-[84vh] max-h-[56rem] min-h-[36rem] bg-neutral-50 overflow-hidden',
+   root: 'relative flex flex-col h-[84vh] max-h-[56rem] min-h-[36rem] bg-neutral-50 overflow-hidden',
    hidden_input: 'hidden',
    toolbar: {
       wrapper:
@@ -170,6 +187,11 @@ export const useStyle = {
       layer_box: themes.canvas_layer,
       layer_image: 'w-full h-full block pointer-events-none select-none',
       layer_text: 'w-full whitespace-pre-wrap break-words pointer-events-none select-none',
+      qr_inner: 'w-full h-full flex flex-col items-center justify-start pointer-events-none select-none',
+      qr_svg_img: 'block pointer-events-none select-none',
+      qr_ticket_caption: 'w-full text-center font-bold font-mono leading-none truncate pointer-events-none select-none',
+      qr_badge:
+         'pointer-events-none absolute -top-6 left-0 px-1.5 py-0.5 rounded-primary bg-primary-600 text-neutral-50 text-10 font-bold tracking-wide shadow-xs whitespace-nowrap',
       resize_corner:
          'absolute -right-2 -bottom-2 size-4 rounded-full bg-primary-600 border-2 border-neutral-50 shadow-md cursor-nwse-resize z-30',
       resize_east:
@@ -189,6 +211,9 @@ export const useStyle = {
       row_3: 'grid grid-cols-3 gap-1.5',
       field: 'flex flex-col gap-1 min-w-0',
       label: 'text-11 font-medium text-neutral-600',
+      hint: 'text-11 text-neutral-500 leading-snug',
+      checkbox_row: 'flex items-center gap-2 text-12 font-medium text-neutral-800 cursor-pointer select-none',
+      checkbox: 'size-4 accent-neutral-900 rounded-primary cursor-pointer shrink-0',
       input:
          'h-8 w-full px-2.5 text-12 text-neutral-900 bg-neutral-50 border border-utility-300 rounded-primary focus:outline-none focus:border-neutral-900',
       textarea:
@@ -199,7 +224,37 @@ export const useStyle = {
       btn_group: 'flex items-center gap-1 flex-wrap',
       chip_btn:
          'inline-flex items-center gap-1 px-2 py-1 text-11 font-medium text-neutral-700 bg-neutral-100 border border-utility-200 rounded-primary hover:bg-neutral-200 transition-colors cursor-pointer',
+      chip_accent_btn:
+         'inline-flex items-center gap-1 px-2 py-1 text-11 font-semibold text-primary-800 bg-primary-100/60 border border-primary-300 rounded-primary hover:bg-primary-100 transition-colors cursor-pointer',
       icon_btn: themes.icon_btn,
       button: themes.toolbar_btn,
+   },
+   batch_modal: {
+      backdrop:
+         'absolute inset-0 z-50 flex items-center justify-center p-primary bg-neutral-950/55 backdrop-blur-xs',
+      panel:
+         'flex flex-col w-full max-w-xl max-h-full bg-neutral-50 border border-utility-300 rounded-secondary shadow-2xl overflow-hidden',
+      header: 'flex items-start justify-between gap-primary px-secondary py-primary border-b border-utility-200',
+      header_info: 'flex flex-col gap-0.5 min-w-0',
+      title: 'text-16 font-bold text-neutral-950',
+      subtitle: 'text-12 text-neutral-500',
+      body: 'flex flex-col gap-3.5 px-secondary py-primary overflow-y-auto',
+      warning_box:
+         'flex items-center justify-between gap-2 p-2.5 rounded-primary bg-warning-50 border border-warning-200 text-12 text-warning-800',
+      info_box:
+         'p-2.5 rounded-primary bg-info-50 border border-info-200 text-11 text-info-800 leading-relaxed',
+      grid_2: 'grid grid-cols-1 sm:grid-cols-2 gap-2',
+      choice_card: themes.choice_card,
+      choice_title: 'text-12 font-bold text-neutral-900',
+      choice_desc: 'text-11 text-neutral-500 leading-snug',
+      progress_box: 'flex flex-col gap-2 p-3 rounded-primary bg-neutral-100 border border-utility-200',
+      progress_top: 'flex items-center justify-between gap-2 text-12 font-semibold text-neutral-900',
+      progress_track: 'w-full h-2.5 rounded-full bg-neutral-200 overflow-hidden',
+      progress_fill: 'h-full bg-primary-600 transition-all duration-150',
+      progress_meta: 'flex items-center justify-between gap-2 text-11 text-neutral-500',
+      progress_guest: 'truncate max-w-72',
+      footer:
+         'flex flex-wrap items-center justify-between gap-2 px-secondary py-3 bg-neutral-100/70 border-t border-utility-200',
+      footer_right: 'flex flex-wrap items-center gap-2',
    },
 };

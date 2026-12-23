@@ -114,6 +114,7 @@ export const useServicesGameLuckyDrawAttendantUpdateCsv: Types.Service = async (
             .from('lucky_draw_attendants')
             .select(EXISTING_ATTENDANT_SELECT_COLUMNS)
             .eq('game_id', request.gameId)
+            .order('id', { ascending: true })
             .range(offset, offset + FETCH_PAGE_SIZE - 1)
             .returns<ExistingAttendantRow[]>();
 

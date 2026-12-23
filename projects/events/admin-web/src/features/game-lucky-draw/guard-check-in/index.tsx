@@ -541,13 +541,14 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                   type="text"
                   value={state.searchKeyword}
                   placeholder={func.translate('manual.search_placeholder')}
-                  onChange={(event) => func.setState(event.target.value, 'searchKeyword')}
+                  onChange={(event) => func.handleSearchKeywordChange(event.target.value)}
+                  onKeyDown={func.handleSearchKeyDown}
                   className={manual.search_input}
                />
                {state.searchKeyword && (
                   <button
                      type="button"
-                     onClick={() => func.setState('', 'searchKeyword')}
+                     onClick={() => func.handleSearchKeywordChange('')}
                      className={manual.clear_btn}
                   >
                      <X size={15} />
@@ -557,6 +558,12 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
 
             {!state.searchKeyword.trim() ? (
                <div className={manual.empty_box}>{func.translate('manual.empty_prompt')}</div>
+            ) : param.isSearchTooShort ? (
+               <div className={manual.empty_box}>
+                  {func.translate('manual.min_chars_prompt', {
+                     count: param.minSearchKeywordLength,
+                  })}
+               </div>
             ) : state.isSearching ? (
                <div className={manual.empty_box}>{func.translate('manual.searching')}</div>
             ) : state.searchResults.length === 0 ? (

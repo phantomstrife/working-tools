@@ -9,25 +9,21 @@ export const useServicesGameLuckyDrawCheckInStats: Types.Service = async (reques
    const { gameId } = request;
 
    const result = await trycatchAsync(async () => {
-      const [total, checkedIn] = await Promise.all([
-         supabase.from('lucky_draw_attendants').select('id', { count: 'exact', head: true }).eq('game_id', gameId),
-         supabase
-            .from('lucky_draw_attendants')
-            .select('id', { count: 'exact', head: true })
-            .eq('game_id', gameId)
-            .eq('is_checked_in', true),
-      ]);
+      const stats = await supabase.rpc('get_lucky_draw_check_in_stats', {
+         p_game_id: gameId,
+      });
 
-      if (total.error || checkedIn.error) {
-         throw new Error((total.error ?? checkedIn.error)?.message);
+      if (stats.error) {
+         throw new Error(stats.error.message);
       }
 
+      const row = Array.isArray(stats.data) ? stats.data[0] : stats.data;
+
       return {
-         total: total.count ?? 0,
-         checkedIn: checkedIn.count ?? 0,
+         total: Number(row?.total ?? 0),
+         checkedIn: Number(row?.checked_in ?? 0),
       };
    });
 
    return result;
 };
-

@@ -85,6 +85,7 @@ export const useServicesGameLuckyDrawAttendantSendEmails: Types.Service = async 
                   'id, salutation, full_name, citizen_id, phone, ticket_code, email, qr_code_payload, accommodation',
                )
                .eq('game_id', request.gameId)
+               .order('id', { ascending: true })
                .range(offset, offset + FETCH_PAGE_SIZE - 1);
 
             if (query.error) {

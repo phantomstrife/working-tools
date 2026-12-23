@@ -74,6 +74,28 @@ export const useServicesInvitationTemplateSave: Types.Service = async (request) 
             };
          }
 
+         if (layer.kind === 'qr') {
+            const clampedSize = Math.max(40, Math.min(8000, Math.round(Number(layer.width) || 280)));
+
+            return {
+               ...layer,
+               x: Math.round(Number(layer.x) || 0),
+               y: Math.round(Number(layer.y) || 0),
+               width: clampedSize,
+               height: clampedSize,
+               foregroundColor: layer.foregroundColor || '#0f172a',
+               backgroundColor: layer.backgroundColor || '#ffffff',
+               backgroundOpacity: Math.max(0, Math.min(1, Number(layer.backgroundOpacity ?? 1))),
+               padding: Math.max(0, Math.min(400, Math.round(Number(layer.padding) || 0))),
+               borderRadius: Math.max(0, Math.min(1000, Math.round(Number(layer.borderRadius) || 0))),
+               showTicketCode: Boolean(layer.showTicketCode),
+               ticketFontSize: Math.max(10, Math.min(300, Math.round(Number(layer.ticketFontSize) || 28))),
+               opacity: Math.max(0.05, Math.min(1, Number(layer.opacity ?? 1))),
+               visible: Boolean(layer.visible),
+               locked: Boolean(layer.locked),
+            };
+         }
+
          return layer;
       });
 

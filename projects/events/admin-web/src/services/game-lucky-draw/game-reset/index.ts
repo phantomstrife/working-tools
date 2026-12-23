@@ -157,6 +157,7 @@ export const useServicesGameLuckyDrawGameReset: Types.Service = async (request) 
                .from('lucky_draw_attendants')
                .select('id, has_won, is_checked_in, custom_metadata')
                .eq('game_id', gameId)
+               .order('id', { ascending: true })
                .range(offset, offset + FETCH_PAGE_SIZE - 1)
                .returns<AttendantResetRow[]>();
 

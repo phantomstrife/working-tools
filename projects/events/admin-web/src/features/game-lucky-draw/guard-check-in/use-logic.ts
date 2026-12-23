@@ -12,6 +12,7 @@ import { useServicesGameLuckyDrawGuardAttendantUpdateRepresentative } from '@adm
 
 import {
    CAMERA_SCAN_INTERVAL_MS,
+   MIN_SEARCH_KEYWORD_LENGTH,
    MODAL_ID,
    RECENT_HISTORY_LIMIT,
    SALUTATION_OPTIONS,
@@ -109,6 +110,7 @@ export function useLogic(
       isCameraStarting: false,
       cameraError: '',
       searchKeyword: '',
+      lastSearchedKeyword: '',
       isSearching: false,
       searchResults: [],
       checkingInAttendantId: '',
@@ -130,6 +132,9 @@ export function useLogic(
    const scanIntervalRef = useRef<number | null>(null);
    const lastScannedRef = useRef<string>('');
    const isSubmittingRef = useRef(false);
+   const searchDebounceRef = useRef<number | null>(null);
+   const searchAbortRef = useRef<AbortController | null>(null);
+   const searchSeqRef = useRef(0);
 
    const localizeError = useCallback(
       (message: string) => {
@@ -594,40 +599,120 @@ export function useLogic(
       void startCamera();
    };
 
-   useEffect(() => {
-      const keyword = state.searchKeyword.trim();
-
-      if (!keyword || !gameId) {
-         setState({
-            searchResults: [],
-            isSearching: false,
-         });
-         return;
+   const cancelPendingSearch = useCallback(() => {
+      if (searchDebounceRef.current !== null) {
+         window.clearTimeout(searchDebounceRef.current);
+         searchDebounceRef.current = null;
       }
 
-      setState(true, 'isSearching');
+      if (searchAbortRef.current) {
+         searchAbortRef.current.abort();
+         searchAbortRef.current = null;
+      }
+   }, []);
 
-      const timer = window.setTimeout(async () => {
+   const executeManualSearch = useCallback(
+      async (trimmedKeyword: string, allowShort: boolean) => {
+         if (!gameId || !trimmedKeyword) {
+            return;
+         }
+
+         if (searchAbortRef.current) {
+            searchAbortRef.current.abort();
+         }
+
+         const controller = new AbortController();
+         searchAbortRef.current = controller;
+         searchSeqRef.current += 1;
+         const currentSeq = searchSeqRef.current;
+
          const serviceSearch = await useServicesGameLuckyDrawGuardAttendantSearch({
             gameId,
-            keyword,
+            keyword: trimmedKeyword,
+            allowShort,
+            signal: controller.signal,
          });
 
+         if (currentSeq !== searchSeqRef.current || controller.signal.aborted) {
+            return;
+         }
+
+         if (searchAbortRef.current === controller) {
+            searchAbortRef.current = null;
+         }
+
          if (serviceSearch.error) {
-            setState(false, 'isSearching');
+            setState({
+               lastSearchedKeyword: trimmedKeyword,
+               isSearching: false,
+            });
             return;
          }
 
          setState({
             searchResults: serviceSearch.data,
+            lastSearchedKeyword: trimmedKeyword,
             isSearching: false,
          });
-      }, SEARCH_DEBOUNCE_MS);
+      },
+      [gameId, setState],
+   );
 
+   const handleSearchKeywordChange = useCallback(
+      (nextValue: string) => {
+         cancelPendingSearch();
+         searchSeqRef.current += 1;
+
+         const trimmed = nextValue.trim();
+
+         if (!trimmed || !gameId || trimmed.length < MIN_SEARCH_KEYWORD_LENGTH) {
+            setState({
+               searchKeyword: nextValue,
+               lastSearchedKeyword: '',
+               searchResults: [],
+               isSearching: false,
+            });
+            return;
+         }
+
+         setState({
+            searchKeyword: nextValue,
+            isSearching: true,
+         });
+
+         searchDebounceRef.current = window.setTimeout(() => {
+            searchDebounceRef.current = null;
+            void executeManualSearch(trimmed, false);
+         }, SEARCH_DEBOUNCE_MS);
+      },
+      [cancelPendingSearch, executeManualSearch, gameId, setState],
+   );
+
+   const handleSearchKeyDown = useCallback(
+      (event: React.KeyboardEvent<HTMLInputElement>) => {
+         if (event.key !== 'Enter') {
+            return;
+         }
+
+         const trimmed = state.searchKeyword.trim();
+
+         if (!trimmed || !gameId) {
+            return;
+         }
+
+         event.preventDefault();
+         cancelPendingSearch();
+         setState(true, 'isSearching');
+         void executeManualSearch(trimmed, true);
+      },
+      [cancelPendingSearch, executeManualSearch, gameId, setState, state.searchKeyword],
+   );
+
+   useEffect(() => {
       return () => {
-         window.clearTimeout(timer);
+         cancelPendingSearch();
       };
-   }, [gameId, setState, state.searchKeyword]);
+   }, [cancelPendingSearch, gameId]);
 
    const handleManualCheckIn = async (attendant: Types.Attendant) => {
       if (!gameId || state.checkingInAttendantId) {
@@ -784,12 +869,21 @@ export function useLogic(
    const isSaveInlineRepresentativeDisabled =
       state.isSavingInlineRepresentative || !isInlineRepresentativeDirty;
 
+   const trimmedSearchKeyword = state.searchKeyword.trim();
+   const isSearchTooShort =
+      trimmedSearchKeyword.length > 0 &&
+      trimmedSearchKeyword.length < MIN_SEARCH_KEYWORD_LENGTH &&
+      !state.isSearching &&
+      state.lastSearchedKeyword !== trimmedSearchKeyword;
+
    return {
       state,
       param: {
          remainingCount,
          attendanceRate,
          salutationOptions: SALUTATION_OPTIONS,
+         minSearchKeywordLength: MIN_SEARCH_KEYWORD_LENGTH,
+         isSearchTooShort,
          isQrSubmitDisabled: state.isQrSubmitting || !state.qrInput.trim(),
          cameraStatus,
          canResetScan: Boolean(state.lastResult || state.lastScannedPayload),
@@ -807,6 +901,8 @@ export function useLogic(
          handleSelectQrMode,
          startCamera,
          stopCamera,
+         handleSearchKeywordChange,
+         handleSearchKeyDown,
          handleManualCheckIn,
          handleOpenEditRepresentative,
          handleCloseEditRepresentative,

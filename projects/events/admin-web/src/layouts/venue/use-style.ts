@@ -21,6 +21,7 @@ const themes = {
             ADMIN: 'bg-info-100 text-info-800 border-info-200',
             FIELD_STAFF: 'bg-info-50 text-info-700 border-info-200',
             GUARD: 'bg-success-50 text-success-700 border-success-200',
+            NOT_ASSIGNED: 'bg-neutral-100 text-neutral-600 border-utility-300',
          },
       },
       defaultVariants: {

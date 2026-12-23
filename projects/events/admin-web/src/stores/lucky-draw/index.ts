@@ -23,7 +23,60 @@ import type * as Types from './type';
 let realtimeChannel: RealtimeChannel | null = null;
 let autoStopTimeouts: number[] = [];
 let revealTimeoutId: number | null = null;
+let resetReconcileTimeoutId: number | null = null;
+let isReconcilingReset = false;
 let drawSequenceId = 0;
+
+const RESET_RECONCILE_DEBOUNCE_MS = 2500;
+
+const clearResetReconcileTimer = () => {
+   if (resetReconcileTimeoutId !== null) {
+      window.clearTimeout(resetReconcileTimeoutId);
+      resetReconcileTimeoutId = null;
+   }
+};
+
+const isAbsentForfeited = (metadata: unknown): boolean => {
+   if (typeof metadata !== 'object' || metadata === null || Array.isArray(metadata)) {
+      return false;
+   }
+
+   return Boolean((metadata as Record<string, unknown>).is_absent_forfeited);
+};
+
+const toTrimmedOrNull = (value: unknown): string | null => {
+   if (typeof value !== 'string') {
+      return null;
+   }
+
+   return value.trim() || null;
+};
+
+const mapRealtimeRowToParticipant = (row: Record<string, unknown>): Types.Participant | null => {
+   const id = typeof row.id === 'string' ? row.id : '';
+   const ticketCode = typeof row.ticket_code === 'string' ? row.ticket_code : '';
+   const fullName = typeof row.full_name === 'string' ? row.full_name : '';
+
+   if (!id || !ticketCode) {
+      return null;
+   }
+
+   return {
+      id,
+      ticketCode,
+      salutation: toTrimmedOrNull(row.salutation),
+      name: fullName,
+      phone: toTrimmedOrNull(row.phone),
+      representativeSalutation: toTrimmedOrNull(row.representative_salutation),
+      representative: toTrimmedOrNull(row.representative),
+      representativePhone: toTrimmedOrNull(row.representative_phone),
+      companyName: typeof row.company_name === 'string' ? row.company_name : null,
+      department: typeof row.department === 'string' ? row.department : null,
+      hasWon: Boolean(row.has_won),
+      isAbsentForfeited: isAbsentForfeited(row.custom_metadata),
+      isDrawEligible: row.is_draw_eligible !== undefined ? Boolean(row.is_draw_eligible) : true,
+   };
+};
 
 const clearRevealTimer = () => {
    if (revealTimeoutId !== null) {
@@ -438,6 +491,7 @@ export const useStoreLuckyDraw = create<Types.Store>((set, get) => {
       cleanupRealtime: () => {
          drawSequenceId += 1;
          clearAutoStopTimers();
+         clearResetReconcileTimer();
 
          if (realtimeChannel) {
             void supabase.removeChannel(realtimeChannel);
@@ -455,6 +509,7 @@ export const useStoreLuckyDraw = create<Types.Store>((set, get) => {
       loadGameData: async (gameId) => {
          drawSequenceId += 1;
          clearAutoStopTimers();
+         clearResetReconcileTimer();
 
          if (!gameId) {
             get().cleanupRealtime();
@@ -530,6 +585,57 @@ export const useStoreLuckyDraw = create<Types.Store>((set, get) => {
             realtimeChannel = null;
          }
 
+         const scheduleResetReconcile = (targetGameId: string) => {
+            clearResetReconcileTimer();
+
+            resetReconcileTimeoutId = window.setTimeout(async () => {
+               resetReconcileTimeoutId = null;
+
+               const activeState = get();
+               if (activeState.gameId !== targetGameId) {
+                  return;
+               }
+
+               // Never interrupt an in-flight draw or spinning reel animation
+               if (activeState.isSpinning || activeState.isDrawingRequest || isReconcilingReset) {
+                  scheduleResetReconcile(targetGameId);
+                  return;
+               }
+
+               isReconcilingReset = true;
+               const latestState = await useServicesGameLuckyDrawStateRead({ gameId: targetGameId });
+               isReconcilingReset = false;
+
+               if (!latestState.error && get().gameId === targetGameId) {
+                  const postFetchState = get();
+                  if (postFetchState.isSpinning || postFetchState.isDrawingRequest) {
+                     return;
+                  }
+
+                  const nextForfeitedIds = latestState.data.participants
+                     .filter((participant) => participant.isAbsentForfeited)
+                     .map((participant) => participant.id);
+                  const stillHasActiveWinner = Boolean(
+                     postFetchState.activeWinnerRecordId &&
+                        latestState.data.winners.some((winner) => winner.id === postFetchState.activeWinnerRecordId),
+                  );
+
+                  set({
+                     participants: latestState.data.participants,
+                     prizes: latestState.data.prizes,
+                     winners: latestState.data.winners,
+                     forfeitedAttendantIds: nextForfeitedIds,
+                     ...(!stillHasActiveWinner
+                        ? {
+                             activeWinnerId: null,
+                             activeWinnerRecordId: null,
+                          }
+                        : {}),
+                  });
+               }
+            }, RESET_RECONCILE_DEBOUNCE_MS);
+         };
+
          realtimeChannel = supabase
             .channel(`lucky-draw-live:${gameId}`)
             .on(
@@ -540,30 +646,95 @@ export const useStoreLuckyDraw = create<Types.Store>((set, get) => {
                   table: 'lucky_draw_attendants',
                   filter: `game_id=eq.${gameId}`,
                },
-               async () => {
-                  const latestState = await useServicesGameLuckyDrawStateRead({ gameId });
-                  if (!latestState.error && get().gameId === gameId) {
-                     const currentState = get();
-                     const nextForfeitedIds = latestState.data.participants
-                        .filter((participant) => participant.isAbsentForfeited)
-                        .map((participant) => participant.id);
-                     const stillHasActiveWinner = Boolean(
-                        currentState.activeWinnerRecordId &&
-                           latestState.data.winners.some((winner) => winner.id === currentState.activeWinnerRecordId),
-                     );
+               (payload) => {
+                  const currentState = get();
+                  if (currentState.gameId !== gameId) {
+                     return;
+                  }
+
+                  if (payload.eventType === 'DELETE') {
+                     const oldRecord = payload.old as Record<string, unknown> | undefined;
+                     const deletedId = typeof oldRecord?.id === 'string' ? oldRecord.id : '';
+
+                     if (!deletedId || !currentState.participants.some((item) => item.id === deletedId)) {
+                        return;
+                     }
 
                      set({
-                        participants: latestState.data.participants,
-                        prizes: latestState.data.prizes,
-                        winners: latestState.data.winners,
-                        forfeitedAttendantIds: nextForfeitedIds,
-                        ...(!stillHasActiveWinner && !currentState.isSpinning && !currentState.isDrawingRequest
-                           ? {
-                                activeWinnerId: null,
-                                activeWinnerRecordId: null,
-                             }
-                           : {}),
+                        participants: currentState.participants.filter((item) => item.id !== deletedId),
+                        forfeitedAttendantIds: currentState.forfeitedAttendantIds.filter((id) => id !== deletedId),
                      });
+                     return;
+                  }
+
+                  const newRecord = payload.new as Record<string, unknown> | undefined;
+                  if (!newRecord) {
+                     return;
+                  }
+
+                  const rowId = typeof newRecord.id === 'string' ? newRecord.id : '';
+                  if (!rowId) {
+                     return;
+                  }
+
+                  const existingIndex = currentState.participants.findIndex((item) => item.id === rowId);
+                  const existingParticipant = existingIndex >= 0 ? currentState.participants[existingIndex] : null;
+                  const isCheckedIn = Boolean(newRecord.is_checked_in);
+
+                  if (!isCheckedIn) {
+                     if (existingIndex === -1) {
+                        // Unchecked-in row changed (e.g., email status or pre-event edit) — zero state changes needed
+                        return;
+                     }
+
+                     const nextParticipants = currentState.participants.filter((item) => item.id !== rowId);
+                     const nextForfeitedIds = currentState.forfeitedAttendantIds.filter((id) => id !== rowId);
+
+                     set({
+                        participants: nextParticipants,
+                        forfeitedAttendantIds: nextForfeitedIds,
+                     });
+
+                     if (existingParticipant?.hasWon && !newRecord.has_won) {
+                        scheduleResetReconcile(gameId);
+                     }
+                     return;
+                  }
+
+                  const mapped = mapRealtimeRowToParticipant(newRecord);
+                  if (!mapped) {
+                     return;
+                  }
+
+                  const nextParticipants =
+                     existingIndex === -1
+                        ? [...currentState.participants, mapped]
+                        : currentState.participants.map((item, idx) => (idx === existingIndex ? mapped : item));
+
+                  const hasForfeitedEntry = currentState.forfeitedAttendantIds.includes(mapped.id);
+                  const nextForfeitedIds = mapped.isAbsentForfeited
+                     ? hasForfeitedEntry
+                        ? currentState.forfeitedAttendantIds
+                        : [...currentState.forfeitedAttendantIds, mapped.id]
+                     : hasForfeitedEntry
+                       ? currentState.forfeitedAttendantIds.filter((id) => id !== mapped.id)
+                       : currentState.forfeitedAttendantIds;
+
+                  const shouldInitPlaceholder =
+                     currentState.participants.length === 0 &&
+                     !currentState.isSpinning &&
+                     !currentState.isDrawingRequest &&
+                     !currentState.activeWinnerId;
+
+                  set({
+                     participants: nextParticipants,
+                     forfeitedAttendantIds: nextForfeitedIds,
+                     ...(shouldInitPlaceholder ? { winnerId: buildPlaceholderCode(nextParticipants) } : {}),
+                  });
+
+                  // Reconcile prizes & winners once (debounced) only if an external game-reset cleared has_won
+                  if (existingParticipant?.hasWon && !mapped.hasWon && !mapped.isAbsentForfeited) {
+                     scheduleResetReconcile(gameId);
                   }
                },
             )
