@@ -589,7 +589,7 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                            >
                               <div
                                  style={{
-                                    fontFamily: layer.fontFamily,
+                                    fontFamily: func.resolveFontFamily(layer.fontFamily),
                                     fontSize: layer.fontSize,
                                     fontWeight: layer.fontWeight,
                                     fontStyle: layer.italic ? 'italic' : 'normal',
@@ -986,12 +986,14 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                                           l.kind === 'text' ? { ...l, fontFamily: e.target.value } : l,
                                        )
                                     }
+                                    style={{ fontFamily: func.resolveFontFamily(param.selectedLayer.fontFamily) }}
                                     className={inspector.input}
                                  >
                                     {param.fontOptions.map((font) => (
                                        <option
                                           key={font.value}
                                           value={font.value}
+                                          style={{ fontFamily: func.resolveFontFamily(font.value) }}
                                        >
                                           {font.label}
                                        </option>

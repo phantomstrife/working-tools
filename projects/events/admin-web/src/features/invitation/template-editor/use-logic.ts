@@ -18,6 +18,7 @@ import {
    exportDraftThumbnailBlob,
    hasGuestVariables,
    interpolateGuestText,
+   preloadInvitationEditorFonts,
 } from './canvas-renderer';
 import {
    buildInvitationAssetUrl,
@@ -32,6 +33,7 @@ import {
    GUEST_VARIABLE_CHIPS,
    MAX_BYTES_PER_ZIP_PART,
    MAX_CARDS_PER_MEMORY_ZIP,
+   resolveRenderedFontFamily,
    SAMPLE_QR_PAYLOAD,
    SAMPLE_TICKET_CODE,
    SNAP_THRESHOLD_CANVAS_PX,
@@ -233,6 +235,10 @@ export function useLogic(properties: Types.Properties) {
       },
       [companyId],
    );
+
+   useEffect(() => {
+      void preloadInvitationEditorFonts();
+   }, []);
 
    useEffect(() => {
       const cache = localBlobUrlsRef.current;
@@ -1658,6 +1664,7 @@ export function useLogic(properties: Types.Properties) {
          updateDraft,
          updateLayerById,
          resolveAssetUrl,
+         resolveFontFamily: resolveRenderedFontFamily,
          resolveStageQrSvgUrl,
          resolveStageText,
          importImageFile,

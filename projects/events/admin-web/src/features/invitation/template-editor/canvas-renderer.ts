@@ -1,10 +1,14 @@
 import QRCode from 'qrcode';
 
 import {
+   ALL_EDITOR_WEB_FONT_TOKENS,
    buildInvitationAssetUrl,
    FONT_FAMILY_OPTIONS,
+   FONT_LOAD_SAMPLE_TEXT,
    getQrLayerTotalHeight,
+   getReferencedWebFontTokens,
    JPEG_EXPORT_QUALITY,
+   resolveRenderedFontFamily,
    SAMPLE_QR_PAYLOAD,
    SAMPLE_TICKET_CODE,
    THUMBNAIL_MAX_WIDTH,
@@ -218,6 +222,62 @@ const wrapTextLines = (ctx: CanvasRenderingContext2D, rawText: string, maxWidth:
    return lines.length > 0 ? lines : [''];
 };
 
+export const preloadInvitationEditorFonts = async (): Promise<void> => {
+   if (typeof document === 'undefined' || !document.fonts || typeof document.fonts.load !== 'function') {
+      return;
+   }
+
+   const specs: string[] = [];
+
+   for (const token of ALL_EDITOR_WEB_FONT_TOKENS) {
+      specs.push(`400 48px ${token}`);
+      specs.push(`italic 400 48px ${token}`);
+   }
+
+   await Promise.all(
+      specs.map((spec) => document.fonts.load(spec, FONT_LOAD_SAMPLE_TEXT).catch(() => undefined)),
+   );
+};
+
+export const ensureDraftFontsLoaded = async (draft: Types.DraftTemplate): Promise<void> => {
+   if (typeof document === 'undefined' || !document.fonts) {
+      return;
+   }
+
+   if (typeof document.fonts.load === 'function') {
+      const loadTasks: Array<Promise<unknown>> = [];
+      const seenSpecs = new Set<string>();
+
+      for (const layer of draft.layers) {
+         if (!layer.visible || layer.kind !== 'text') {
+            continue;
+         }
+
+         const stylePrefix = layer.italic ? 'italic ' : '';
+         const weight = layer.fontWeight || 400;
+         const sampleText = `${FONT_LOAD_SAMPLE_TEXT} ${layer.text}`;
+
+         for (const token of getReferencedWebFontTokens(layer.fontFamily)) {
+            const spec = `${stylePrefix}${weight} 48px ${token}`;
+            const dedupeKey = `${spec}::${layer.text}`;
+            if (seenSpecs.has(dedupeKey)) {
+               continue;
+            }
+            seenSpecs.add(dedupeKey);
+            loadTasks.push(document.fonts.load(spec, sampleText).catch(() => undefined));
+         }
+      }
+
+      if (loadTasks.length > 0) {
+         await Promise.all(loadTasks);
+      }
+   }
+
+   if (document.fonts.ready) {
+      await document.fonts.ready.catch(() => undefined);
+   }
+};
+
 const drawTextLayerOnCanvas = (
    ctx: CanvasRenderingContext2D,
    layer: Types.TextLayer,
@@ -227,7 +287,8 @@ const drawTextLayerOnCanvas = (
    ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
 
    const stylePrefix = layer.italic ? 'italic ' : '';
-   ctx.font = `${stylePrefix}${layer.fontWeight} ${layer.fontSize}px ${layer.fontFamily}`;
+   const resolvedFontFamily = resolveRenderedFontFamily(layer.fontFamily);
+   ctx.font = `${stylePrefix}${layer.fontWeight} ${layer.fontSize}px ${resolvedFontFamily}`;
    ctx.textBaseline = 'top';
 
    const ctxWithSpacing = ctx as CanvasRenderingContext2D & { letterSpacing?: string };
@@ -434,9 +495,7 @@ export const renderDraftToCanvas = async (params: {
 }): Promise<HTMLCanvasElement> => {
    const { companyId, draft, attendant = null, resolveUrl } = params;
 
-   if (typeof document !== 'undefined' && document.fonts?.ready) {
-      await document.fonts.ready.catch(() => undefined);
-   }
+   await ensureDraftFontsLoaded(draft);
 
    const canvas = document.createElement('canvas');
    canvas.width = Math.max(200, Math.round(draft.width));
@@ -498,9 +557,7 @@ export const createPreparedBatchRenderer = async (params: {
 }) => {
    const { companyId, draft, format, resolveUrl } = params;
 
-   if (typeof document !== 'undefined' && document.fonts?.ready) {
-      await document.fonts.ready.catch(() => undefined);
-   }
+   await ensureDraftFontsLoaded(draft);
 
    const width = Math.max(200, Math.round(draft.width));
    const height = Math.max(200, Math.round(draft.height));
