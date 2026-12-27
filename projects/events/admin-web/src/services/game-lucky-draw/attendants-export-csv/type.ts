@@ -1,5 +1,11 @@
+import type { AttendantExportColumnKey } from './constants';
+
+export type { AttendantExportColumnKey };
+
 export interface Request {
    gameId: string;
+   columns?: AttendantExportColumnKey[];
+   metadataKeys?: string[];
 }
 
 export interface Response {
@@ -17,6 +23,7 @@ export interface AttendantExportRow {
    phone: string | null;
    citizen_id: string | null;
    company_name: string | null;
+   group_name: string | null;
    department: string | null;
    sale_in_charge: string | null;
    accommodation: boolean | null;

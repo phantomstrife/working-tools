@@ -14,13 +14,17 @@ const CARD_ATTENDANT_COLUMNS = [
    'salutation',
    'full_name',
    'company_name',
+   'group_name',
    'department',
    'phone',
    'email',
+   'sale_in_charge',
+   'accommodation',
    'representative_salutation',
    'representative',
    'is_checked_in',
    'email_status',
+   'custom_metadata',
    //
 ].join(', ');
 

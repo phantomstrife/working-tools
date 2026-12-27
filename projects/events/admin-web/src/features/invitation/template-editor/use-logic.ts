@@ -21,12 +21,15 @@ import {
    preloadInvitationEditorFonts,
 } from './canvas-renderer';
 import {
+   BATCH_FOLDER_CHIPS,
    buildInvitationAssetUrl,
    CANVAS_PRESETS,
    createLayerId,
    createQrLayer,
    createStarterDraft,
    createTextLayer,
+   DEFAULT_EMPTY_FOLDER_FALLBACK,
+   DEFAULT_FOLDER_PATTERN_EXAMPLE,
    FONT_FAMILY_OPTIONS,
    FONT_WEIGHT_OPTIONS,
    getQrLayerTotalHeight,
@@ -52,6 +55,7 @@ interface FileSystemFileHandleLike {
 }
 
 interface FileSystemDirectoryHandleLike {
+   getDirectoryHandle: (name: string, options?: { create?: boolean }) => Promise<FileSystemDirectoryHandleLike>;
    getFileHandle: (name: string, options?: { create?: boolean }) => Promise<FileSystemFileHandleLike>;
 }
 
@@ -109,19 +113,262 @@ const sanitizeTicketPart = (ticketCode: string): string => {
 const buildUniqueCardFileName = (
    attendant: Types.AttendantCard,
    extension: 'jpg' | 'png',
-   usedNames: Set<string>,
+   usedPaths: Set<string>,
+   folderPrefix = '',
 ): string => {
    const base = `${sanitizeTicketPart(attendant.ticket_code)}_${slugifyFileName(attendant.full_name)}`;
    let candidate = `${base}.${extension}`;
    let suffix = 2;
 
-   while (usedNames.has(candidate.toLowerCase())) {
+   while (usedPaths.has(`${folderPrefix}${candidate}`.toLowerCase())) {
       candidate = `${base}-${suffix}.${extension}`;
       suffix += 1;
    }
 
-   usedNames.add(candidate.toLowerCase());
+   usedPaths.add(`${folderPrefix}${candidate}`.toLowerCase());
    return candidate;
+};
+
+const sanitizeFolderSegment = (rawSegment: string, fallback = DEFAULT_EMPTY_FOLDER_FALLBACK): string => {
+   const cleaned = rawSegment
+      .replace(/[<>:"/\\|?*\u0000-\u001F]+/g, '-')
+      .replace(/\s+/g, ' ')
+      .replace(/^[\s.]+|[\s.]+$/g, '')
+      .slice(0, 100)
+      .replace(/^[\s.]+|[\s.]+$/g, '');
+
+   return cleaned || fallback;
+};
+
+const getPlainMetadataObject = (
+   metadata: Types.AttendantCard['custom_metadata'],
+): Record<string, unknown> | null => {
+   if (typeof metadata !== 'object' || metadata === null || Array.isArray(metadata)) {
+      return null;
+   }
+
+   return metadata as Record<string, unknown>;
+};
+
+const formatMetadataFolderValue = (value: unknown): string => {
+   if (value === null || value === undefined) {
+      return '';
+   }
+
+   if (typeof value === 'string') {
+      return value.trim();
+   }
+
+   if (typeof value === 'number' || typeof value === 'boolean') {
+      return String(value);
+   }
+
+   return '';
+};
+
+const lookupMetadataField = (
+   attendant: Types.AttendantCard,
+   targetKey: string,
+   knownMetadataKeys: ReadonlySet<string>,
+): { matched: boolean; value: string } => {
+   const trimmedTarget = targetKey.trim();
+   const loweredTarget = trimmedTarget.toLowerCase();
+   const normalizedTarget = loweredTarget.replace(/[\s-]+/g, '_');
+
+   if (!trimmedTarget || normalizedTarget === 'is_absent_forfeited') {
+      return { matched: false, value: '' };
+   }
+
+   const meta = getPlainMetadataObject(attendant.custom_metadata);
+   if (meta) {
+      if (trimmedTarget in meta) {
+         return {
+            matched: true,
+            value: formatMetadataFolderValue(meta[trimmedTarget]),
+         };
+      }
+
+      for (const [entryKey, entryVal] of Object.entries(meta)) {
+         const entryLower = entryKey.trim().toLowerCase();
+         if (entryLower === loweredTarget || entryLower.replace(/[\s-]+/g, '_') === normalizedTarget) {
+            return {
+               matched: true,
+               value: formatMetadataFolderValue(entryVal),
+            };
+         }
+      }
+   }
+
+   for (const knownKey of knownMetadataKeys) {
+      const knownLower = knownKey.toLowerCase();
+      if (knownLower === loweredTarget || knownLower.replace(/[\s-]+/g, '_') === normalizedTarget) {
+         return {
+            matched: true,
+            value: '',
+         };
+      }
+   }
+
+   return { matched: false, value: '' };
+};
+
+const resolveAttendantFolderField = (
+   attendant: Types.AttendantCard,
+   rawKey: string,
+   knownMetadataKeys: ReadonlySet<string>,
+): { matched: boolean; value: string } => {
+   const trimmed = rawKey.trim();
+   if (!trimmed) {
+      return { matched: false, value: '' };
+   }
+
+   const metaPrefixMatch = /^(?:custom_metadata|metadata)\.(.+)$/i.exec(trimmed);
+   if (metaPrefixMatch) {
+      const subResult = lookupMetadataField(attendant, metaPrefixMatch[1], knownMetadataKeys);
+      return {
+         matched: true,
+         value: subResult.value,
+      };
+   }
+
+   const normalized = trimmed.toLowerCase().replace(/[\s-]+/g, '_');
+
+   switch (normalized) {
+      case 'company':
+      case 'company_name':
+      case 'cong_ty':
+      case 'công_ty':
+      case 'cong_ty_/_don_vi':
+      case 'công_ty_/_đơn_vị':
+         return { matched: true, value: attendant.company_name?.trim() || '' };
+
+      case 'group':
+      case 'group_name':
+      case 'khoi':
+      case 'khối':
+      case 'nhom':
+      case 'nhóm':
+      case 'khoi_/_nhom':
+      case 'khối_/_nhóm':
+         return { matched: true, value: attendant.group_name?.trim() || '' };
+
+      case 'department':
+      case 'phong_ban':
+      case 'phòng_ban':
+         return { matched: true, value: attendant.department?.trim() || '' };
+
+      case 'sale_in_charge':
+      case 'sale':
+      case 'sale_phu_trach':
+      case 'sale_phụ_trách':
+         return { matched: true, value: attendant.sale_in_charge?.trim() || '' };
+
+      case 'salutation':
+      case 'danh_xung':
+      case 'danh_xưng':
+         return { matched: true, value: attendant.salutation?.trim() || '' };
+
+      case 'accommodation':
+      case 'luu_tru':
+      case 'lưu_trú':
+         return {
+            matched: true,
+            value: attendant.accommodation ? 'VIP-Luu-tru' : 'Khong-luu-tru',
+         };
+
+      case 'ticket_code':
+      case 'ticket':
+      case 'ma_ve':
+      case 'mã_vé':
+         return { matched: true, value: attendant.ticket_code?.trim() || '' };
+
+      case 'full_name':
+      case 'ho_va_ten':
+      case 'họ_và_tên':
+         return { matched: true, value: attendant.full_name?.trim() || '' };
+
+      case 'representative':
+      case 'nguoi_dai_dien':
+      case 'người_đại_diện':
+         return { matched: true, value: attendant.representative?.trim() || '' };
+
+      default:
+         return lookupMetadataField(attendant, trimmed, knownMetadataKeys);
+   }
+};
+
+const resolveFolderSegmentsForAttendant = (
+   attendant: Types.AttendantCard,
+   folderPattern: string,
+   emptyFallbackRaw: string,
+   knownMetadataKeys: ReadonlySet<string>,
+): string[] => {
+   const trimmedPattern = folderPattern.trim();
+   if (!trimmedPattern) {
+      return [];
+   }
+
+   const safeFallback = sanitizeFolderSegment(emptyFallbackRaw.trim(), DEFAULT_EMPTY_FOLDER_FALLBACK);
+   const rawSegments = trimmedPattern
+      .split(/[\\/]+/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+
+   return rawSegments.map((segment) => {
+      if (/\{\{?\s*[^{}]+?\s*\}?\}/.test(segment)) {
+         let hasAnyResolvedValue = false;
+         const interpolated = segment
+            .replace(/\{\{?\s*([^{}]+?)\s*\}?\}/g, (_match, rawToken: string) => {
+               const resolved = resolveAttendantFolderField(attendant, rawToken, knownMetadataKeys);
+               if (resolved.value) {
+                  hasAnyResolvedValue = true;
+               }
+               return resolved.value;
+            })
+            .trim();
+
+         if (!hasAnyResolvedValue || !interpolated) {
+            return safeFallback;
+         }
+
+         return sanitizeFolderSegment(interpolated, safeFallback);
+      }
+
+      const fieldMatch = resolveAttendantFolderField(attendant, segment, knownMetadataKeys);
+      if (fieldMatch.matched) {
+         return fieldMatch.value ? sanitizeFolderSegment(fieldMatch.value, safeFallback) : safeFallback;
+      }
+
+      return sanitizeFolderSegment(segment, safeFallback);
+   });
+};
+
+const resolveSubdirectoryHandle = async (
+   rootHandle: FileSystemDirectoryHandleLike,
+   segments: string[],
+   cache: Map<string, FileSystemDirectoryHandleLike>,
+): Promise<FileSystemDirectoryHandleLike> => {
+   if (segments.length === 0) {
+      return rootHandle;
+   }
+
+   let currentHandle = rootHandle;
+   let currentPath = '';
+
+   for (const segment of segments) {
+      currentPath = currentPath ? `${currentPath}/${segment}` : segment;
+      const cached = cache.get(currentPath);
+
+      if (cached) {
+         currentHandle = cached;
+      } else {
+         const nextHandle = await currentHandle.getDirectoryHandle(segment, { create: true });
+         cache.set(currentPath, nextHandle);
+         currentHandle = nextHandle;
+      }
+   }
+
+   return currentHandle;
 };
 
 const triggerBrowserDownload = (blob: Blob, fileName: string) => {
@@ -192,6 +439,8 @@ export function useLogic(properties: Types.Properties) {
       isBatchModalOpen: false,
       exportScope: 'ALL',
       exportFormat: 'jpeg',
+      exportFolderPattern: '',
+      exportEmptyFolderFallback: DEFAULT_EMPTY_FOLDER_FALLBACK,
       batchProgress: {
          isRunning: false,
          completed: 0,
@@ -385,6 +634,97 @@ export function useLogic(properties: Types.Properties) {
    const hasQrLayer = useMemo(() => {
       return state.draft.layers.some((layer) => layer.visible && layer.kind === 'qr');
    }, [state.draft.layers]);
+
+   const availableMetadataKeys = useMemo(() => {
+      const seen = new Set<string>();
+      const keys: string[] = [];
+
+      for (const attendant of state.attendants) {
+         const meta = getPlainMetadataObject(attendant.custom_metadata);
+         if (!meta) {
+            continue;
+         }
+
+         for (const rawKey of Object.keys(meta)) {
+            const trimmed = rawKey.trim();
+            if (!trimmed || trimmed === 'is_absent_forfeited') {
+               continue;
+            }
+            if (!seen.has(trimmed)) {
+               seen.add(trimmed);
+               keys.push(trimmed);
+            }
+         }
+      }
+
+      return keys;
+   }, [state.attendants]);
+
+   const knownMetadataKeySet = useMemo(() => {
+      return new Set<string>(availableMetadataKeys);
+   }, [availableMetadataKeys]);
+
+   const hasCustomFolderPattern = state.exportFolderPattern.trim().length > 0;
+
+   const folderPreviewPath = useMemo(() => {
+      const sampleAttendant = previewAttendant ?? targetExportAttendants[0] ?? state.attendants[0] ?? null;
+      const extension: 'jpg' | 'png' = state.exportFormat === 'png' ? 'png' : 'jpg';
+      const sampleFileName = sampleAttendant
+         ? buildUniqueCardFileName(sampleAttendant, extension, new Set())
+         : `VIP-001_nguyen-van-a.${extension}`;
+
+      if (!state.exportFolderPattern.trim()) {
+         return sampleFileName;
+      }
+
+      if (!sampleAttendant) {
+         const rawParts = state.exportFolderPattern
+            .split(/[\\/]+/)
+            .map((part) => part.trim())
+            .filter(Boolean);
+         return [...rawParts, sampleFileName].join(' / ');
+      }
+
+      const resolvedSegments = resolveFolderSegmentsForAttendant(
+         sampleAttendant,
+         state.exportFolderPattern,
+         state.exportEmptyFolderFallback,
+         knownMetadataKeySet,
+      );
+
+      return [...resolvedSegments, sampleFileName].join(' / ');
+   }, [
+      knownMetadataKeySet,
+      previewAttendant,
+      state.attendants,
+      state.exportEmptyFolderFallback,
+      state.exportFolderPattern,
+      state.exportFormat,
+      targetExportAttendants,
+   ]);
+
+   const handleAppendFolderToken = useCallback(
+      (token: string) => {
+         setStateRaw((prev) => {
+            const current = prev.exportFolderPattern.trim().replace(/\/+$/g, '');
+            const nextPattern = current ? `${current}/${token}` : token;
+
+            return {
+               ...prev,
+               exportFolderPattern: nextPattern,
+            };
+         });
+      },
+      [setStateRaw],
+   );
+
+   const handleApplyExampleFolderPattern = useCallback(() => {
+      setState(DEFAULT_FOLDER_PATTERN_EXAMPLE, 'exportFolderPattern');
+   }, [setState]);
+
+   const handleClearFolderPattern = useCallback(() => {
+      setState('', 'exportFolderPattern');
+   }, [setState]);
 
    const recomputeFitScale = useCallback(() => {
       const viewport = stageViewportRef.current;
@@ -945,8 +1285,8 @@ export function useLogic(properties: Types.Properties) {
          const extension: 'jpg' | 'png' = state.exportFormat === 'png' ? 'png' : 'jpg';
          const baseSlug = slugifyFileName(state.draft.name);
 
-         // Fast path: 1 single attendant -> direct single-image download
-         if (targets.length === 1) {
+         // Fast path: 1 single attendant with no folder hierarchy -> direct single-image download
+         if (targets.length === 1 && !state.exportFolderPattern.trim()) {
             const singleGuest = targets[0];
             setState({
                batchProgress: {
@@ -1050,7 +1390,8 @@ export function useLogic(properties: Types.Properties) {
          let completedCount = 0;
          let partsDownloaded = 0;
          const startedAt = performance.now();
-         const usedNames = new Set<string>();
+         const usedPaths = new Set<string>();
+         const dirHandleCache = new Map<string, FileSystemDirectoryHandleLike>();
 
          try {
             renderer = await createPreparedBatchRenderer({
@@ -1067,9 +1408,17 @@ export function useLogic(properties: Types.Properties) {
                   }
 
                   const guest = targets[i];
-                  const fileName = buildUniqueCardFileName(guest, extension, usedNames);
+                  const folderSegments = resolveFolderSegmentsForAttendant(
+                     guest,
+                     state.exportFolderPattern,
+                     state.exportEmptyFolderFallback,
+                     knownMetadataKeySet,
+                  );
+                  const folderPrefix = folderSegments.length > 0 ? `${folderSegments.join('/')}/` : '';
+                  const fileName = buildUniqueCardFileName(guest, extension, usedPaths, folderPrefix);
                   const cardBlob = await renderer.renderCardBlob(guest);
-                  const fileHandle = await dirHandle.getFileHandle(fileName, { create: true });
+                  const targetSubdir = await resolveSubdirectoryHandle(dirHandle, folderSegments, dirHandleCache);
+                  const fileHandle = await targetSubdir.getFileHandle(fileName, { create: true });
                   const writable = await fileHandle.createWritable();
                   await writable.write(cardBlob);
                   await writable.close();
@@ -1086,7 +1435,7 @@ export function useLogic(properties: Types.Properties) {
                            isRunning: true,
                            completed: completedCount,
                            total: targets.length,
-                           currentLabel: `${guest.ticket_code} — ${guest.full_name}`,
+                           currentLabel: `${folderPrefix}${guest.ticket_code} — ${guest.full_name}`,
                            etaSeconds: Math.max(1, Math.round(avgPerCard * remainingCards)),
                            partsDownloaded: 0,
                         },
@@ -1107,10 +1456,18 @@ export function useLogic(properties: Types.Properties) {
                      }
 
                      const guest = targets[i];
-                     const fileName = buildUniqueCardFileName(guest, extension, usedNames);
+                     const folderSegments = resolveFolderSegmentsForAttendant(
+                        guest,
+                        state.exportFolderPattern,
+                        state.exportEmptyFolderFallback,
+                        knownMetadataKeySet,
+                     );
+                     const folderPrefix = folderSegments.length > 0 ? `${folderSegments.join('/')}/` : '';
+                     const fileName = buildUniqueCardFileName(guest, extension, usedPaths, folderPrefix);
+                     const zipEntryPath = `${folderPrefix}${fileName}`;
                      const cardBlob = await renderer.renderCardBlob(guest);
                      const bytes = new Uint8Array(await cardBlob.arrayBuffer());
-                     await zipWriter.addFile(fileName, bytes);
+                     await zipWriter.addFile(zipEntryPath, bytes);
 
                      completedCount = i + 1;
 
@@ -1124,7 +1481,7 @@ export function useLogic(properties: Types.Properties) {
                               isRunning: true,
                               completed: completedCount,
                               total: targets.length,
-                              currentLabel: `${guest.ticket_code} — ${guest.full_name}`,
+                              currentLabel: `${folderPrefix}${guest.ticket_code} — ${guest.full_name}`,
                               etaSeconds: Math.max(1, Math.round(avgPerCard * remainingCards)),
                               partsDownloaded: 1,
                            },
@@ -1158,10 +1515,18 @@ export function useLogic(properties: Types.Properties) {
                      }
 
                      const guest = targets[i];
-                     const fileName = buildUniqueCardFileName(guest, extension, usedNames);
+                     const folderSegments = resolveFolderSegmentsForAttendant(
+                        guest,
+                        state.exportFolderPattern,
+                        state.exportEmptyFolderFallback,
+                        knownMetadataKeySet,
+                     );
+                     const folderPrefix = folderSegments.length > 0 ? `${folderSegments.join('/')}/` : '';
+                     const fileName = buildUniqueCardFileName(guest, extension, usedPaths, folderPrefix);
+                     const zipEntryPath = `${folderPrefix}${fileName}`;
                      const cardBlob = await renderer.renderCardBlob(guest);
                      const bytes = new Uint8Array(await cardBlob.arrayBuffer());
-                     await zipWriter.addFile(fileName, bytes);
+                     await zipWriter.addFile(zipEntryPath, bytes);
 
                      completedCount = i + 1;
 
@@ -1175,7 +1540,7 @@ export function useLogic(properties: Types.Properties) {
                               isRunning: true,
                               completed: completedCount,
                               total: targets.length,
-                              currentLabel: `${guest.ticket_code} — ${guest.full_name}`,
+                              currentLabel: `${folderPrefix}${guest.ticket_code} — ${guest.full_name}`,
                               etaSeconds: Math.max(1, Math.round(avgPerCard * remainingCards)),
                               partsDownloaded,
                            },
@@ -1225,10 +1590,13 @@ export function useLogic(properties: Types.Properties) {
       },
       [
          companyId,
+         knownMetadataKeySet,
          resolveAssetUrl,
          setState,
          state.batchProgress.isRunning,
          state.draft,
+         state.exportEmptyFolderFallback,
+         state.exportFolderPattern,
          state.exportFormat,
          targetExportAttendants,
          translate,
@@ -1646,6 +2014,10 @@ export function useLogic(properties: Types.Properties) {
          targetExportCount: targetExportAttendants.length,
          hasDynamicLayers,
          hasQrLayer,
+         hasCustomFolderPattern,
+         folderPreviewPath,
+         folderFieldChips: BATCH_FOLDER_CHIPS,
+         availableMetadataKeys,
          supportsDirectoryPicker,
          formattedEventStartTime,
          displayScale,
@@ -1682,6 +2054,9 @@ export function useLogic(properties: Types.Properties) {
          handleCancelBatchExport,
          handleSelectExportGame,
          handleRefreshAttendants,
+         handleAppendFolderToken,
+         handleApplyExampleFolderPattern,
+         handleClearFolderPattern,
          handleStartBatchExport,
          handleDeleteSelectedLayer,
          handleDuplicateLayer,

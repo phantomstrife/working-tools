@@ -1,5 +1,11 @@
+import type { WinnerExportColumnKey } from './constants';
+
+export type { WinnerExportColumnKey };
+
 export interface Request {
    gameId: string;
+   columns?: WinnerExportColumnKey[];
+   metadataKeys?: string[];
 }
 
 export interface Response {
@@ -24,12 +30,14 @@ export interface JoinedAttendant {
    email: string | null;
    phone: string | null;
    company_name: string | null;
+   group_name: string | null;
    department: string | null;
    sale_in_charge: string | null;
    accommodation: boolean | null;
    representative_salutation: string | null;
    representative: string | null;
    representative_phone: string | null;
+   custom_metadata: AdminWeb.Database.GameLuckyDrawAttendant['custom_metadata'];
 }
 
 export interface WinnerQueryRow {

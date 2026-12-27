@@ -20,7 +20,7 @@ export const AttendantUpdateCsv: AdminWeb.Component<Types.Properties> = (propert
                      {func.translate('guide_prefix')} <span className={guide.code}>ticket_code</span> (
                      {func.translate('guide_optional')}:{' '}
                      <span className={guide.code}>
-                        salutation, full_name, citizen_id, email, phone, company_name, department,
+                        salutation, full_name, citizen_id, email, phone, company_name, group_name, department,
                         representative_salutation, representative, representative_phone, sale_in_charge, accommodation,
                         is_draw_eligible, is_checked_in, check_in_method, checked_in_at
                      </span>

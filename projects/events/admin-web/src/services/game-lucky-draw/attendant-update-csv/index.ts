@@ -29,6 +29,7 @@ const EXISTING_ATTENDANT_SELECT_COLUMNS = [
    'email',
    'phone',
    'company_name',
+   'group_name',
    'department',
    'representative_salutation',
    'representative',
@@ -56,6 +57,7 @@ interface ExistingAttendantRow {
    email: string | null;
    phone: string | null;
    company_name: string | null;
+   group_name: string | null;
    department: string | null;
    representative_salutation: string | null;
    representative: string | null;
@@ -198,6 +200,7 @@ export const useServicesGameLuckyDrawAttendantUpdateCsv: Types.Service = async (
          const email = normalizedRow.email ?? '';
          const phone = normalizedRow.phone ?? '';
          const companyName = normalizedRow.company_name ?? '';
+         const groupName = normalizedRow.group_name ?? '';
          const department = normalizedRow.department ?? '';
          const parsedRepresentativeSalutation = normalizeSalutation(normalizedRow.representative_salutation ?? '');
          const representative = normalizedRow.representative ?? '';
@@ -342,6 +345,7 @@ export const useServicesGameLuckyDrawAttendantUpdateCsv: Types.Service = async (
             email: nextEmail,
             phone: phone ? phone : existing.phone,
             company_name: companyName ? companyName : existing.company_name,
+            group_name: groupName ? groupName : existing.group_name,
             department: department ? department : existing.department,
             representative_salutation:
                parsedRepresentativeSalutation !== null

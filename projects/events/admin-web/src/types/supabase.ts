@@ -339,6 +339,7 @@ export type Database = {
                email_status: Database['public']['Enums']['email_status_type'] | null;
                full_name: string;
                game_id: string;
+               group_name: string | null;
                has_won: boolean | null;
                id: string;
                is_checked_in: boolean | null;
@@ -368,6 +369,7 @@ export type Database = {
                email_status?: Database['public']['Enums']['email_status_type'] | null;
                full_name: string;
                game_id: string;
+               group_name?: string | null;
                has_won?: boolean | null;
                id?: string;
                is_checked_in?: boolean | null;
@@ -397,6 +399,7 @@ export type Database = {
                email_status?: Database['public']['Enums']['email_status_type'] | null;
                full_name?: string;
                game_id?: string;
+               group_name?: string | null;
                has_won?: boolean | null;
                id?: string;
                is_checked_in?: boolean | null;

@@ -4,6 +4,8 @@ import { verifyGameAccess } from '@admin-web/services/game-lucky-draw/verify-gam
 import { stringifyCsv } from '@admin-web/utilities/csv';
 import { trycatchAsync } from '@admin-web/utilities/trycatch';
 
+import { WINNER_CSV_STANDARD_COLUMNS } from './constants';
+
 import type * as Types from './type';
 
 const unwrapRelation = <T>(relation: T | T[] | null | undefined): T | null => {
@@ -33,12 +35,118 @@ const formatDateTime = (iso: string | null): string => {
    });
 };
 
+const extractCustomMetadataCell = (
+   metadata: AdminWeb.Database.GameLuckyDrawAttendant['custom_metadata'] | undefined,
+   targetKey: string,
+): string | number | boolean => {
+   if (typeof metadata !== 'object' || metadata === null || Array.isArray(metadata)) {
+      return '';
+   }
+
+   const record = metadata as Record<string, unknown>;
+   let rawValue: unknown = targetKey in record ? record[targetKey] : undefined;
+
+   if (rawValue === undefined) {
+      const matchedEntry = Object.entries(record).find(([entryKey]) => entryKey.trim() === targetKey);
+      rawValue = matchedEntry?.[1];
+   }
+
+   if (rawValue === null || rawValue === undefined) {
+      return '';
+   }
+
+   if (typeof rawValue === 'string' || typeof rawValue === 'number' || typeof rawValue === 'boolean') {
+      return rawValue;
+   }
+
+   return JSON.stringify(rawValue);
+};
+
+const buildWinnerColumnDefinition = (
+   key: Types.WinnerExportColumnKey,
+   header: string,
+): {
+   header: string;
+   getValue: (row: Types.WinnerQueryRow) => string | number | boolean | null | undefined;
+} => {
+   switch (key) {
+      case 'prize_tier_order':
+         return { header, getValue: (row) => unwrapRelation(row.prize)?.tier_order ?? '' };
+      case 'prize_name':
+         return { header, getValue: (row) => unwrapRelation(row.prize)?.name ?? '' };
+      case 'prize_description':
+         return { header, getValue: (row) => unwrapRelation(row.prize)?.description ?? '' };
+      case 'ticket_code':
+         return { header, getValue: (row) => unwrapRelation(row.attendant)?.ticket_code ?? '' };
+      case 'citizen_id':
+         return { header, getValue: (row) => unwrapRelation(row.attendant)?.citizen_id ?? '' };
+      case 'salutation':
+         return { header, getValue: (row) => unwrapRelation(row.attendant)?.salutation ?? '' };
+      case 'full_name':
+         return { header, getValue: (row) => unwrapRelation(row.attendant)?.full_name ?? '' };
+      case 'email':
+         return { header, getValue: (row) => unwrapRelation(row.attendant)?.email ?? '' };
+      case 'phone':
+         return { header, getValue: (row) => unwrapRelation(row.attendant)?.phone ?? '' };
+      case 'representative_salutation':
+         return { header, getValue: (row) => unwrapRelation(row.attendant)?.representative_salutation ?? '' };
+      case 'representative':
+         return { header, getValue: (row) => unwrapRelation(row.attendant)?.representative ?? '' };
+      case 'representative_phone':
+         return { header, getValue: (row) => unwrapRelation(row.attendant)?.representative_phone ?? '' };
+      case 'company_name':
+         return { header, getValue: (row) => unwrapRelation(row.attendant)?.company_name ?? '' };
+      case 'group_name':
+         return { header, getValue: (row) => unwrapRelation(row.attendant)?.group_name ?? '' };
+      case 'department':
+         return { header, getValue: (row) => unwrapRelation(row.attendant)?.department ?? '' };
+      case 'sale_in_charge':
+         return { header, getValue: (row) => unwrapRelation(row.attendant)?.sale_in_charge ?? '' };
+      case 'accommodation':
+         return { header, getValue: (row) => (unwrapRelation(row.attendant)?.accommodation ? 'Có' : 'Không') };
+      case 'won_at':
+         return { header, getValue: (row) => formatDateTime(row.won_at) };
+   }
+};
+
 export const useServicesGameLuckyDrawWinnersExportCsv: Types.Service = async (request) => {
    return trycatchAsync(async () => {
       const access = await verifyGameAccess({ gameId: request.gameId });
 
       if (access.error) {
          throw new Error(access.message);
+      }
+
+      const selectedStandardSet =
+         request.columns !== undefined
+            ? new Set<Types.WinnerExportColumnKey>(request.columns)
+            : new Set<Types.WinnerExportColumnKey>(WINNER_CSV_STANDARD_COLUMNS.map((col) => col.key));
+
+      const activeStandardColumns = WINNER_CSV_STANDARD_COLUMNS.filter((col) => selectedStandardSet.has(col.key)).map(
+         (col) => buildWinnerColumnDefinition(col.key, col.header),
+      );
+
+      const seenMeta = new Set<string>();
+      const cleanMetadataKeys = (request.metadataKeys ?? [])
+         .map((key) => key.trim())
+         .filter((key) => {
+            if (!key || seenMeta.has(key)) {
+               return false;
+            }
+            seenMeta.add(key);
+            return true;
+         });
+
+      const activeMetadataColumns = cleanMetadataKeys.map((metaKey) => ({
+         header: metaKey,
+         getValue: (row: Types.WinnerQueryRow) =>
+            extractCustomMetadataCell(unwrapRelation(row.attendant)?.custom_metadata, metaKey),
+      }));
+
+      const finalColumns = [...activeStandardColumns, ...activeMetadataColumns];
+
+      if (finalColumns.length === 0) {
+         throw new Error('services.game_lucky_draw.attendant.csv_export_no_columns');
       }
 
       const { supabase, userId, game, event } = access.data;
@@ -68,12 +176,14 @@ export const useServicesGameLuckyDrawWinnersExportCsv: Types.Service = async (re
                   email,
                   phone,
                   company_name,
+                  group_name,
                   department,
                   sale_in_charge,
                   accommodation,
                   representative_salutation,
                   representative,
-                  representative_phone
+                  representative_phone,
+                  custom_metadata
                )
             `,
             )
@@ -108,76 +218,7 @@ export const useServicesGameLuckyDrawWinnersExportCsv: Types.Service = async (re
          return (rowA.won_at ?? '').localeCompare(rowB.won_at ?? '');
       });
 
-      const csvContent = stringifyCsv(allWinners, [
-         {
-            header: 'Hạng giải',
-            getValue: (row) => unwrapRelation(row.prize)?.tier_order ?? '',
-         },
-         {
-            header: 'Tên giải thưởng',
-            getValue: (row) => unwrapRelation(row.prize)?.name ?? '',
-         },
-         {
-            header: 'Mô tả giải thưởng',
-            getValue: (row) => unwrapRelation(row.prize)?.description ?? '',
-         },
-         {
-            header: 'Mã vé',
-            getValue: (row) => unwrapRelation(row.attendant)?.ticket_code ?? '',
-         },
-         {
-            header: 'CCCD / CMND',
-            getValue: (row) => unwrapRelation(row.attendant)?.citizen_id ?? '',
-         },
-         {
-            header: 'Danh xưng',
-            getValue: (row) => unwrapRelation(row.attendant)?.salutation ?? '',
-         },
-         {
-            header: 'Họ và tên',
-            getValue: (row) => unwrapRelation(row.attendant)?.full_name ?? '',
-         },
-         {
-            header: 'Email',
-            getValue: (row) => unwrapRelation(row.attendant)?.email ?? '',
-         },
-         {
-            header: 'Số điện thoại',
-            getValue: (row) => unwrapRelation(row.attendant)?.phone ?? '',
-         },
-         {
-            header: 'Danh xưng người đại diện',
-            getValue: (row) => unwrapRelation(row.attendant)?.representative_salutation ?? '',
-         },
-         {
-            header: 'Người đại diện',
-            getValue: (row) => unwrapRelation(row.attendant)?.representative ?? '',
-         },
-         {
-            header: 'SĐT người đại diện',
-            getValue: (row) => unwrapRelation(row.attendant)?.representative_phone ?? '',
-         },
-         {
-            header: 'Công ty / Đơn vị',
-            getValue: (row) => unwrapRelation(row.attendant)?.company_name ?? '',
-         },
-         {
-            header: 'Phòng ban',
-            getValue: (row) => unwrapRelation(row.attendant)?.department ?? '',
-         },
-         {
-            header: 'Sale phụ trách',
-            getValue: (row) => unwrapRelation(row.attendant)?.sale_in_charge ?? '',
-         },
-         {
-            header: 'Lưu trú',
-            getValue: (row) => (unwrapRelation(row.attendant)?.accommodation ? 'Có' : 'Không'),
-         },
-         {
-            header: 'Thời gian trúng giải',
-            getValue: (row) => formatDateTime(row.won_at),
-         },
-      ]);
+      const csvContent = stringifyCsv(allWinners, finalColumns);
 
       await supabase.from('logs').insert({
          account_id: userId,
@@ -187,6 +228,8 @@ export const useServicesGameLuckyDrawWinnersExportCsv: Types.Service = async (re
          target_entity: 'lucky_draw_winners',
          metadata: {
             exported_count: allWinners.length,
+            column_count: finalColumns.length,
+            metadata_keys: cleanMetadataKeys,
          },
       });
 

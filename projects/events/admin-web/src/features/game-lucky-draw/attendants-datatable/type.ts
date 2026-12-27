@@ -28,13 +28,14 @@ export interface State {
    filter: Filter;
    isLoading: boolean;
    targetAttendant: Attendant | null;
+   csvExportMode: CsvExportMode;
    isDeleting: boolean;
-   isExporting: boolean;
-   isExportingAttendants: boolean;
    isSendingEmails: boolean;
    isSendingAllEmails: boolean;
    togglingEligibilityIds: Record<string, boolean>;
 }
+
+export type CsvExportMode = 'attendants' | 'winners';
 
 export type Attendant = AdminWeb.Database.GameLuckyDrawAttendant;
 export type Filter = AdminWeb.Features.GameLuckyDraw.Attendant.Filter;

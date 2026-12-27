@@ -5,6 +5,7 @@ export const ATTENDANT_SEARCH_COLUMNS = [
    'salutation',
    'full_name',
    'company_name',
+   'group_name',
    'department',
    'phone',
    'email',

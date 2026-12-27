@@ -170,11 +170,46 @@ export const GUEST_VARIABLE_CHIPS: readonly Types.GuestVariableChip[] = [
       defaultLayerNameKey: 'guest_vars.company_name',
    },
    {
+      token: '{{group_name}}',
+      labelKey: 'guest_vars.group_name',
+      defaultLayerNameKey: 'guest_vars.group_name',
+   },
+   {
       token: '{{department}}',
       labelKey: 'guest_vars.department',
       defaultLayerNameKey: 'guest_vars.department',
    },
 ] as const;
+
+export const BATCH_FOLDER_CHIPS: readonly Types.FolderFieldChip[] = [
+   {
+      token: 'company',
+      labelKey: 'batch.folder_tokens.company',
+   },
+   {
+      token: 'group',
+      labelKey: 'batch.folder_tokens.group',
+   },
+   {
+      token: 'department',
+      labelKey: 'batch.folder_tokens.department',
+   },
+   {
+      token: 'sale_in_charge',
+      labelKey: 'batch.folder_tokens.sale_in_charge',
+   },
+   {
+      token: 'salutation',
+      labelKey: 'batch.folder_tokens.salutation',
+   },
+   {
+      token: 'accommodation',
+      labelKey: 'batch.folder_tokens.accommodation',
+   },
+] as const;
+
+export const DEFAULT_FOLDER_PATTERN_EXAMPLE = 'company/group/department';
+export const DEFAULT_EMPTY_FOLDER_FALLBACK = 'Chua-phan-loai';
 
 export const SNAP_THRESHOLD_CANVAS_PX = 16;
 export const THUMBNAIL_MAX_WIDTH = 480;

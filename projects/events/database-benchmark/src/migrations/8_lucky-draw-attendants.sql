@@ -21,6 +21,7 @@ CREATE TABLE public.lucky_draw_attendants (
     phone TEXT,
     ticket_code TEXT NOT NULL,
     company_name TEXT,
+    group_name TEXT,
     department TEXT,
     representative_salutation TEXT DEFAULT NULL CHECK (representative_salutation IS NULL OR representative_salutation IN ('Anh', 'Chị', 'Ông', 'Bà', 'Cô', 'Chú', 'Ngài')),
     representative TEXT,
@@ -43,6 +44,8 @@ CREATE TABLE public.lucky_draw_attendants (
         COALESCE(phone, '') || ' ' || 
         COALESCE(ticket_code, '') || ' ' || 
         COALESCE(company_name, '') || ' ' || 
+        COALESCE(group_name, '') || ' ' || 
+        COALESCE(department, '') || ' ' || 
         COALESCE(representative, '')
     ) STORED,
 
@@ -66,6 +69,7 @@ BEGIN
             NEW.phone IS DISTINCT FROM OLD.phone OR
             NEW.ticket_code IS DISTINCT FROM OLD.ticket_code OR
             NEW.company_name IS DISTINCT FROM OLD.company_name OR
+            NEW.group_name IS DISTINCT FROM OLD.group_name OR
             NEW.department IS DISTINCT FROM OLD.department OR
             NEW.custom_metadata IS DISTINCT FROM OLD.custom_metadata OR
             NEW.qr_code_payload IS DISTINCT FROM OLD.qr_code_payload OR

@@ -28,12 +28,28 @@ export const PHONE_ALIAS_KEYS = new Set(['phone', 'so_dien_thoai', 'số_điện
 
 export const COMPANY_NAME_ALIAS_KEYS = new Set([
    'company_name',
+   'company',
    'cong_ty',
    'công_ty',
    'cong_ty_/_don_vi',
    'công_ty_/_đơn_vị',
    'cong_ty_/_to_chuc',
    'công_ty_/_tổ_chức',
+]);
+
+export const GROUP_NAME_ALIAS_KEYS = new Set([
+   'group_name',
+   'group',
+   'khoi',
+   'khối',
+   'nhom',
+   'nhóm',
+   'khoi_/_nhom',
+   'khối_/_nhóm',
+   'khoi_nhom',
+   'khối_nhóm',
+   'nhom_/_khoi',
+   'nhóm_/_khối',
 ]);
 
 export const DEPARTMENT_ALIAS_KEYS = new Set(['department', 'phong_ban', 'phòng_ban']);
@@ -151,6 +167,10 @@ export const normalizeCsvHeaderKey = (header: string): string => {
 
    if (COMPANY_NAME_ALIAS_KEYS.has(normalized)) {
       return 'company_name';
+   }
+
+   if (GROUP_NAME_ALIAS_KEYS.has(normalized)) {
+      return 'group_name';
    }
 
    if (DEPARTMENT_ALIAS_KEYS.has(normalized)) {
@@ -440,6 +460,7 @@ export const STANDARD_CSV_COLUMNS = [
    'email',
    'phone',
    'company_name',
+   'group_name',
    'department',
    'representative_salutation',
    'representative',
