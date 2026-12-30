@@ -326,6 +326,82 @@ declare global {
       type Filter = '' | 'FIELD_STAFF' | 'GUARD';
    }
 
+   declare namespace AdminWeb.Features.GameFortuneSticks {
+      type ShakeMode = 'auto' | 'manual';
+      type DrawPhase = 'IDLE' | 'SHAKING' | 'FLYING_OUT' | 'REVEALED';
+      type BoxShapeId =
+         | 'traditional_cylinder'
+         | 'hexagonal_pavilion'
+         | 'imperial_urn'
+         | 'custom_model_3d'
+         | 'custom_image';
+      type StickImageFit = 'cover' | 'emblem';
+      type TicketDensity = 'hero' | 'comfortable' | 'compact';
+
+      interface BoxGeometry {
+         mouthWidthPercent: number;
+         mouthTopPercent: number;
+         stickSinkPercent: number;
+         aspectRatio: string;
+      }
+
+      interface VisualConfig {
+         backgroundImageUrl: string | null;
+         stickImageUrl: string | null;
+         stickImageFit: StickImageFit;
+         applyStickImageToTicket: boolean;
+         boxShape: BoxShapeId;
+         boxModel3dUrl: string | null;
+         boxFrontImageUrl: string | null;
+         boxBackImageUrl: string | null;
+         boxEmblemImageUrl: string | null;
+         boxTitleText: string;
+         boxGeometryOverride: Partial<BoxGeometry> | null;
+      }
+
+      interface Prize {
+         id: string;
+         name: string;
+         description: string | null;
+         imageUrl: string | null;
+         tierOrder: number;
+         totalQuantity: number;
+         remainingQuantity: number;
+      }
+
+      interface Participant {
+         id: string;
+         ticketCode: string;
+         salutation: string | null;
+         name: string;
+         phone: string | null;
+         representativeSalutation: string | null;
+         representative: string | null;
+         representativePhone: string | null;
+         companyName: string | null;
+         department: string | null;
+         hasWon: boolean;
+         isDrawEligible: boolean;
+      }
+
+      interface WinnerRecord {
+         id: string;
+         prizeId: string | null;
+         prizeName: string | null;
+         attendantId: string;
+         ticketCode: string;
+         salutation: string | null;
+         name: string;
+         phone: string | null;
+         representativeSalutation: string | null;
+         representative: string | null;
+         representativePhone: string | null;
+         companyName: string | null;
+         department: string | null;
+         wonAt: string;
+      }
+   }
+
    declare namespace AdminWeb.Store.Session {
       type Status = 'LOADING' | 'AUTHENTICATED' | 'UNAUTHENTICATED';
 

@@ -29,6 +29,8 @@ export const ROUTE = {
    },
    OPERATOR: {
       HOME: `${BASE.OPERATOR}`,
+      DUCK_RACE_PREVIEW: `${BASE.OPERATOR}/duck-race-preview`,
+      FORTUNE_STICKS_PREVIEW: `${BASE.OPERATOR}/fortune-sticks-preview`,
       GAME: (gameId: string) => `${BASE.OPERATOR}/${gameId}`,
    },
    PUBLIC: {
