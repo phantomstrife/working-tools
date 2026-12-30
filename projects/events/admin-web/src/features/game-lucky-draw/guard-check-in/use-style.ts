@@ -99,7 +99,7 @@ const themes = {
       },
    }),
    feedback_badge: tv({
-      base: 'inline-flex items-center gap-x-1.5 px-2.5 py-1 text-11 font-bold uppercase tracking-wider rounded-primary',
+      base: 'inline-flex items-center gap-x-1.5 px-2.5 py-1 text-11! font-bold uppercase tracking-wider rounded-primary',
       variants: {
          kind: {
             PREVIEW: 'bg-info-600 text-neutral-50',

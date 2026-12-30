@@ -34,6 +34,11 @@ export interface GuestVariableChip {
    defaultLayerNameKey: string;
 }
 
+export interface FolderFieldChip {
+   token: string;
+   labelKey: string;
+}
+
 export interface DraftTemplate {
    id: string;
    name: string;
@@ -87,5 +92,7 @@ export interface State {
    isBatchModalOpen: boolean;
    exportScope: ExportScope;
    exportFormat: ExportFormat;
+   exportFolderPattern: string;
+   exportEmptyFolderFallback: string;
    batchProgress: BatchExportProgress;
 }

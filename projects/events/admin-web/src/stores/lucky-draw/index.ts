@@ -71,6 +71,7 @@ const mapRealtimeRowToParticipant = (row: Record<string, unknown>): Types.Partic
       representative: toTrimmedOrNull(row.representative),
       representativePhone: toTrimmedOrNull(row.representative_phone),
       companyName: typeof row.company_name === 'string' ? row.company_name : null,
+      groupName: typeof row.group_name === 'string' ? row.group_name : null,
       department: typeof row.department === 'string' ? row.department : null,
       hasWon: Boolean(row.has_won),
       isAbsentForfeited: isAbsentForfeited(row.custom_metadata),
@@ -353,6 +354,7 @@ export const useStoreLuckyDraw = create<Types.Store>((set, get) => {
                     representative,
                     representativePhone,
                     companyName: attendant.company_name,
+                    groupName: attendant.group_name,
                     department: attendant.department,
                     hasWon: true,
                     isAbsentForfeited: false,
@@ -396,6 +398,7 @@ export const useStoreLuckyDraw = create<Types.Store>((set, get) => {
          representative,
          representativePhone,
          companyName: attendant.company_name,
+         groupName: attendant.group_name,
          department: attendant.department,
          wonAt: winner.won_at,
       };

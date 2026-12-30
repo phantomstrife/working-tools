@@ -30,6 +30,7 @@ export const ATTENDANT_COLUMNS = [
    'email',
    'phone',
    'company_name',
+   'group_name',
    'department',
    'has_won',
    'is_draw_eligible',

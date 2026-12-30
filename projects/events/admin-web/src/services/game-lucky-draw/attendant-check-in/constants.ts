@@ -12,6 +12,7 @@ export const ATTENDANT_COLUMNS = [
    'email',
    'phone',
    'company_name',
+   'group_name',
    'department',
    'sale_in_charge',
    'accommodation',

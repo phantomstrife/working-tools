@@ -4,6 +4,8 @@ import { verifyGameAccess } from '@admin-web/services/game-lucky-draw/verify-gam
 import { stringifyCsv } from '@admin-web/utilities/csv';
 import { trycatchAsync } from '@admin-web/utilities/trycatch';
 
+import { ATTENDANT_CSV_STANDARD_COLUMNS } from './constants';
+
 import type * as Types from './type';
 
 const PAGE_SIZE = 1000;
@@ -20,6 +22,7 @@ const ATTENDANT_EXPORT_COLUMNS = [
    'representative',
    'representative_phone',
    'company_name',
+   'group_name',
    'department',
    'sale_in_charge',
    'accommodation',
@@ -103,12 +106,127 @@ const isAbsentForfeited = (metadata: unknown): boolean => {
    return Boolean((metadata as Record<string, unknown>).is_absent_forfeited);
 };
 
+const extractCustomMetadataCell = (
+   metadata: AdminWeb.Database.GameLuckyDrawAttendant['custom_metadata'],
+   targetKey: string,
+): string | number | boolean => {
+   if (typeof metadata !== 'object' || metadata === null || Array.isArray(metadata)) {
+      return '';
+   }
+
+   const record = metadata as Record<string, unknown>;
+   let rawValue: unknown = targetKey in record ? record[targetKey] : undefined;
+
+   if (rawValue === undefined) {
+      const matchedEntry = Object.entries(record).find(([entryKey]) => entryKey.trim() === targetKey);
+      rawValue = matchedEntry?.[1];
+   }
+
+   if (rawValue === null || rawValue === undefined) {
+      return '';
+   }
+
+   if (typeof rawValue === 'string' || typeof rawValue === 'number' || typeof rawValue === 'boolean') {
+      return rawValue;
+   }
+
+   return JSON.stringify(rawValue);
+};
+
+const buildStandardColumnDefinition = (
+   key: Types.AttendantExportColumnKey,
+   header: string,
+): {
+   header: string;
+   getValue: (row: Types.AttendantExportRow) => string | number | boolean | null | undefined;
+} => {
+   switch (key) {
+      case 'ticket_code':
+         return { header, getValue: (row) => row.ticket_code ?? '' };
+      case 'salutation':
+         return { header, getValue: (row) => row.salutation ?? '' };
+      case 'full_name':
+         return { header, getValue: (row) => row.full_name ?? '' };
+      case 'email':
+         return { header, getValue: (row) => row.email ?? '' };
+      case 'phone':
+         return { header, getValue: (row) => row.phone ?? '' };
+      case 'citizen_id':
+         return { header, getValue: (row) => row.citizen_id ?? '' };
+      case 'representative_salutation':
+         return { header, getValue: (row) => getEffectiveRepresentativeSalutation(row) };
+      case 'representative':
+         return { header, getValue: (row) => getEffectiveRepresentative(row) };
+      case 'representative_phone':
+         return { header, getValue: (row) => getEffectiveRepresentativePhone(row) };
+      case 'company_name':
+         return { header, getValue: (row) => row.company_name ?? '' };
+      case 'group_name':
+         return { header, getValue: (row) => row.group_name ?? '' };
+      case 'department':
+         return { header, getValue: (row) => row.department ?? '' };
+      case 'sale_in_charge':
+         return { header, getValue: (row) => row.sale_in_charge ?? '' };
+      case 'accommodation':
+         return { header, getValue: (row) => (row.accommodation ? 'Có' : 'Không') };
+      case 'email_status':
+         return { header, getValue: (row) => formatEmailStatus(row.email_status) };
+      case 'email_sent_at':
+         return { header, getValue: (row) => formatDateTime(row.email_sent_at) };
+      case 'is_checked_in':
+         return { header, getValue: (row) => (row.is_checked_in ? 'Có' : 'Không') };
+      case 'checked_in_at':
+         return { header, getValue: (row) => formatDateTime(row.checked_in_at) };
+      case 'check_in_method':
+         return { header, getValue: (row) => formatCheckInMethod(row.check_in_method) };
+      case 'is_draw_eligible':
+         return { header, getValue: (row) => (row.is_draw_eligible ? 'Có' : 'Không') };
+      case 'has_won':
+         return { header, getValue: (row) => (row.has_won ? 'Có' : 'Không') };
+      case 'is_absent_forfeited':
+         return { header, getValue: (row) => (isAbsentForfeited(row.custom_metadata) ? 'Có' : 'Không') };
+      case 'created_at':
+         return { header, getValue: (row) => formatDateTime(row.created_at) };
+   }
+};
+
 export const useServicesGameLuckyDrawAttendantsExportCsv: Types.Service = async (request) => {
    return trycatchAsync(async () => {
       const access = await verifyGameAccess({ gameId: request.gameId });
 
       if (access.error) {
          throw new Error(access.message);
+      }
+
+      const selectedStandardSet =
+         request.columns !== undefined
+            ? new Set<Types.AttendantExportColumnKey>(request.columns)
+            : new Set<Types.AttendantExportColumnKey>(ATTENDANT_CSV_STANDARD_COLUMNS.map((col) => col.key));
+
+      const activeStandardColumns = ATTENDANT_CSV_STANDARD_COLUMNS.filter((col) => selectedStandardSet.has(col.key)).map(
+         (col) => buildStandardColumnDefinition(col.key, col.header),
+      );
+
+      const seenMeta = new Set<string>();
+      const cleanMetadataKeys = (request.metadataKeys ?? [])
+         .map((key) => key.trim())
+         .filter((key) => {
+            if (!key || seenMeta.has(key)) {
+               return false;
+            }
+            seenMeta.add(key);
+            return true;
+         });
+
+      const activeMetadataColumns = cleanMetadataKeys.map((metaKey) => ({
+         header: metaKey,
+         getValue: (row: Types.AttendantExportRow) => extractCustomMetadataCell(row.custom_metadata, metaKey),
+      }));
+
+      const finalColumns = [...activeStandardColumns, ...activeMetadataColumns];
+
+      if (finalColumns.length === 0) {
+         throw new Error('services.game_lucky_draw.attendant.csv_export_no_columns');
       }
 
       const { supabase, userId, game, event } = access.data;
@@ -140,96 +258,7 @@ export const useServicesGameLuckyDrawAttendantsExportCsv: Types.Service = async 
          offset += PAGE_SIZE;
       }
 
-      const csvContent = stringifyCsv(allAttendants, [
-         {
-            header: 'Mã vé',
-            getValue: (row) => row.ticket_code ?? '',
-         },
-         {
-            header: 'Danh xưng',
-            getValue: (row) => row.salutation ?? '',
-         },
-         {
-            header: 'Họ và tên',
-            getValue: (row) => row.full_name ?? '',
-         },
-         {
-            header: 'Email',
-            getValue: (row) => row.email ?? '',
-         },
-         {
-            header: 'Số điện thoại',
-            getValue: (row) => row.phone ?? '',
-         },
-         {
-            header: 'CCCD / CMND',
-            getValue: (row) => row.citizen_id ?? '',
-         },
-         {
-            header: 'Danh xưng người đại diện',
-            getValue: (row) => getEffectiveRepresentativeSalutation(row),
-         },
-         {
-            header: 'Người đại diện',
-            getValue: (row) => getEffectiveRepresentative(row),
-         },
-         {
-            header: 'SĐT người đại diện',
-            getValue: (row) => getEffectiveRepresentativePhone(row),
-         },
-         {
-            header: 'Công ty / Đơn vị',
-            getValue: (row) => row.company_name ?? '',
-         },
-         {
-            header: 'Phòng ban',
-            getValue: (row) => row.department ?? '',
-         },
-         {
-            header: 'Sale phụ trách',
-            getValue: (row) => row.sale_in_charge ?? '',
-         },
-         {
-            header: 'Lưu trú',
-            getValue: (row) => (row.accommodation ? 'Có' : 'Không'),
-         },
-         {
-            header: 'Trạng thái email',
-            getValue: (row) => formatEmailStatus(row.email_status),
-         },
-         {
-            header: 'Thời gian gửi email',
-            getValue: (row) => formatDateTime(row.email_sent_at),
-         },
-         {
-            header: 'Đã check-in',
-            getValue: (row) => (row.is_checked_in ? 'Có' : 'Không'),
-         },
-         {
-            header: 'Thời gian check-in',
-            getValue: (row) => formatDateTime(row.checked_in_at),
-         },
-         {
-            header: 'Phương thức check-in',
-            getValue: (row) => formatCheckInMethod(row.check_in_method),
-         },
-         {
-            header: 'Được quay thưởng',
-            getValue: (row) => (row.is_draw_eligible ? 'Có' : 'Không'),
-         },
-         {
-            header: 'Đã trúng giải',
-            getValue: (row) => (row.has_won ? 'Có' : 'Không'),
-         },
-         {
-            header: 'Vắng mặt (hủy giải)',
-            getValue: (row) => (isAbsentForfeited(row.custom_metadata) ? 'Có' : 'Không'),
-         },
-         {
-            header: 'Thời gian tạo',
-            getValue: (row) => formatDateTime(row.created_at),
-         },
-      ]);
+      const csvContent = stringifyCsv(allAttendants, finalColumns);
 
       await supabase.from('logs').insert({
          account_id: userId,
@@ -239,6 +268,8 @@ export const useServicesGameLuckyDrawAttendantsExportCsv: Types.Service = async 
          target_entity: 'lucky_draw_attendants',
          metadata: {
             exported_count: allAttendants.length,
+            column_count: finalColumns.length,
+            metadata_keys: cleanMetadataKeys,
          },
       });
 

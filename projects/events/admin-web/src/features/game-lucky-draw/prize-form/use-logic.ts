@@ -204,6 +204,7 @@ export function useLogic(properties: Types.Properties) {
                candidate.representative ?? '',
                formatRepresentativeName(candidate.representative_salutation, candidate.representative) ?? '',
                candidate.company_name ?? '',
+               candidate.group_name ?? '',
                candidate.phone ?? '',
             ];
 

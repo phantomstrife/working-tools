@@ -15,6 +15,7 @@ const CANDIDATE_COLUMNS = [
    'representative_salutation',
    'representative',
    'company_name',
+   'group_name',
    'phone',
    'is_checked_in',
    'is_draw_eligible',

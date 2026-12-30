@@ -9,6 +9,7 @@ import {
    FileText,
    Hash,
    History,
+   Layers,
    Loader2,
    Mail,
    Phone,
@@ -198,6 +199,20 @@ export const AttendantForm: AdminWeb.Component<Types.Properties> = (properties) 
                         type="text"
                         placeholder={func.translate('fields.company_name.placeholder')}
                         {...func.register('company_name')}
+                     />
+                  </FormField>
+
+                  <FormField
+                     id="attendant-group-name"
+                     Icon={Layers}
+                     label={func.translate('fields.group_name.label')}
+                     error={param.errors.group_name?.message}
+                  >
+                     <input
+                        id="attendant-group-name"
+                        type="text"
+                        placeholder={func.translate('fields.group_name.placeholder')}
+                        {...func.register('group_name')}
                      />
                   </FormField>
 

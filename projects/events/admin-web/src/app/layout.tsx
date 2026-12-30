@@ -1,15 +1,7 @@
-import { Inter } from 'next/font/google';
-
 import { I18nProvider } from '@admin-web/locale';
+import { fontInter, fontMontserrat, fontPlayfairDisplay } from '@admin-web/styles/fonts';
 
 import '@admin-web/styles/theme.css';
-
-const inter = Inter({
-   display: 'swap',
-   subsets: ['latin', 'vietnamese'],
-   weight: ['400', '500', '600', '700'],
-   variable: '--font-inter',
-});
 
 const RootLayout: AdminWeb.Router.Layout = (properties) => {
    const { children } = properties;
@@ -17,7 +9,7 @@ const RootLayout: AdminWeb.Router.Layout = (properties) => {
    return (
       <html
          lang="vi"
-         className={inter.variable}
+         className={`${fontInter.variable} ${fontMontserrat.variable} ${fontPlayfairDisplay.variable}`}
       >
          <body>
             <I18nProvider>{children}</I18nProvider>

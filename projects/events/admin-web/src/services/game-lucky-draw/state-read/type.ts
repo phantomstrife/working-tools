@@ -22,6 +22,7 @@ export interface Participant_Row {
    representative_phone: string | null;
    ticket_code: string;
    company_name: string | null;
+   group_name: string | null;
    department: string | null;
    has_won: boolean | null;
    is_draw_eligible: boolean;
@@ -44,6 +45,7 @@ export interface Winner_Row {
            representative_phone: string | null;
            ticket_code: string;
            company_name: string | null;
+           group_name: string | null;
            department: string | null;
         }
       | {
@@ -56,6 +58,7 @@ export interface Winner_Row {
            representative_phone: string | null;
            ticket_code: string;
            company_name: string | null;
+           group_name: string | null;
            department: string | null;
         }[]
       | null;

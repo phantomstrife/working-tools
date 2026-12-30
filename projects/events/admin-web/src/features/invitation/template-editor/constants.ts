@@ -1,3 +1,5 @@
+import { fontInter, fontMontserrat, fontPlayfairDisplay } from '@admin-web/styles/fonts';
+
 import type * as Types from './type';
 
 export const CANVAS_PRESETS: readonly Types.CanvasPreset[] = [
@@ -62,6 +64,69 @@ export const FONT_FAMILY_OPTIONS: readonly Types.FontOption[] = [
    },
 ] as const;
 
+const getPrimaryFontFaceToken = (resolvedStack: string): string => {
+   return resolvedStack.split(',')[0]?.trim() || resolvedStack;
+};
+
+const WEB_FONT_FAMILY_MAP: Readonly<Record<string, { stack: string; primaryToken: string }>> = {
+   inter: {
+      stack: fontInter.style.fontFamily,
+      primaryToken: getPrimaryFontFaceToken(fontInter.style.fontFamily),
+   },
+   montserrat: {
+      stack: fontMontserrat.style.fontFamily,
+      primaryToken: getPrimaryFontFaceToken(fontMontserrat.style.fontFamily),
+   },
+   'playfair display': {
+      stack: fontPlayfairDisplay.style.fontFamily,
+      primaryToken: getPrimaryFontFaceToken(fontPlayfairDisplay.style.fontFamily),
+   },
+};
+
+export const FONT_LOAD_SAMPLE_TEXT =
+   'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 Tiếng Việt Nguyễn Hồng Đặng Ước Lễ Hội — “•” ₫';
+
+export const ALL_EDITOR_WEB_FONT_TOKENS: readonly string[] = [
+   WEB_FONT_FAMILY_MAP.inter.primaryToken,
+   WEB_FONT_FAMILY_MAP.montserrat.primaryToken,
+   WEB_FONT_FAMILY_MAP['playfair display'].primaryToken,
+];
+
+export const resolveRenderedFontFamily = (rawFontFamily: string): string => {
+   if (!rawFontFamily) {
+      return `${fontInter.style.fontFamily}, Arial, sans-serif`;
+   }
+
+   return rawFontFamily
+      .split(',')
+      .map((part) => {
+         const trimmed = part.trim();
+         const unquotedKey = trimmed.replace(/^['"]+|['"]+$/g, '').trim().toLowerCase();
+         const mapped = WEB_FONT_FAMILY_MAP[unquotedKey];
+
+         return mapped ? mapped.stack : trimmed;
+      })
+      .join(', ');
+};
+
+export const getReferencedWebFontTokens = (rawFontFamily: string): string[] => {
+   if (!rawFontFamily) {
+      return [WEB_FONT_FAMILY_MAP.inter.primaryToken];
+   }
+
+   const tokens: string[] = [];
+
+   for (const part of rawFontFamily.split(',')) {
+      const unquotedKey = part.trim().replace(/^['"]+|['"]+$/g, '').trim().toLowerCase();
+      const mapped = WEB_FONT_FAMILY_MAP[unquotedKey];
+      if (mapped && !tokens.includes(mapped.primaryToken)) {
+         tokens.push(mapped.primaryToken);
+      }
+   }
+
+   return tokens;
+};
+
 export const FONT_WEIGHT_OPTIONS = [
    { labelKey: 'weights.regular', value: 400 },
    { labelKey: 'weights.medium', value: 500 },
@@ -105,11 +170,46 @@ export const GUEST_VARIABLE_CHIPS: readonly Types.GuestVariableChip[] = [
       defaultLayerNameKey: 'guest_vars.company_name',
    },
    {
+      token: '{{group_name}}',
+      labelKey: 'guest_vars.group_name',
+      defaultLayerNameKey: 'guest_vars.group_name',
+   },
+   {
       token: '{{department}}',
       labelKey: 'guest_vars.department',
       defaultLayerNameKey: 'guest_vars.department',
    },
 ] as const;
+
+export const BATCH_FOLDER_CHIPS: readonly Types.FolderFieldChip[] = [
+   {
+      token: 'company',
+      labelKey: 'batch.folder_tokens.company',
+   },
+   {
+      token: 'group',
+      labelKey: 'batch.folder_tokens.group',
+   },
+   {
+      token: 'department',
+      labelKey: 'batch.folder_tokens.department',
+   },
+   {
+      token: 'sale_in_charge',
+      labelKey: 'batch.folder_tokens.sale_in_charge',
+   },
+   {
+      token: 'salutation',
+      labelKey: 'batch.folder_tokens.salutation',
+   },
+   {
+      token: 'accommodation',
+      labelKey: 'batch.folder_tokens.accommodation',
+   },
+] as const;
+
+export const DEFAULT_FOLDER_PATTERN_EXAMPLE = 'company/group/department';
+export const DEFAULT_EMPTY_FOLDER_FALLBACK = 'Chua-phan-loai';
 
 export const SNAP_THRESHOLD_CANVAS_PX = 16;
 export const THUMBNAIL_MAX_WIDTH = 480;

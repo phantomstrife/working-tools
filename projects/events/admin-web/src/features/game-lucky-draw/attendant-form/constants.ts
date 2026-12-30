@@ -18,6 +18,7 @@ export const schema = z.object({
    email: z.email('Vui lòng nhập địa chỉ email hợp lệ.').trim().optional().or(z.literal('')).nullable(),
    phone: z.string().trim().optional().or(z.literal('')).nullable(),
    company_name: z.string().trim().optional().or(z.literal('')).nullable(),
+   group_name: z.string().trim().optional().or(z.literal('')).nullable(),
    department: z.string().trim().optional().or(z.literal('')).nullable(),
    representative_salutation: z
       .enum(['Anh', 'Chị', 'Ông', 'Bà', 'Cô', 'Chú', 'Ngài'], {

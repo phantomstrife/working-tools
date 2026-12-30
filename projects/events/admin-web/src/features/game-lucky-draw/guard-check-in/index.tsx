@@ -344,6 +344,14 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                               <span className={feedback.meta_value}>{state.lastResult.attendant.company_name}</span>
                            </div>
                            <div className={feedback.meta_item}>
+                              <span className={feedback.meta_label}>{func.translate('feedback.department_label')}</span>
+                              <span className={feedback.meta_value}>{state.lastResult.attendant.department}</span>
+                           </div>
+                           <div className={feedback.meta_item}>
+                              <span className={feedback.meta_label}>{func.translate('feedback.group_label')}</span>
+                              <span className={feedback.meta_value}>{state.lastResult.attendant.group_name}</span>
+                           </div>
+                           <div className={feedback.meta_item}>
                               <span className={feedback.meta_label}>{func.translate('feedback.contact_phone')}</span>
                               <span className={feedback.meta_value}>{state.lastResult.attendant.phone}</span>
                            </div>
@@ -610,7 +618,11 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                               <div className={manual.info_item}>
                                  <span className={manual.info_label}>{func.translate('manual.columns.company')}</span>
                                  <span className={manual.info_value}>{row.company_name || '—'}</span>
-                                 {row.department && <span className={manual.info_sub}>{row.department}</span>}
+                                 {(row.group_name || row.department) && (
+                                    <span className={manual.info_sub}>
+                                       {[row.group_name, row.department].filter(Boolean).join(' • ')}
+                                    </span>
+                                 )}
                               </div>
 
                               <div className={manual.rep_box({ hasValue: hasRepresentative })}>
@@ -768,9 +780,15 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                               </span>
                               <span className={edit_modal.summary_ticket}>{state.editingAttendant.ticket_code}</span>
                            </div>
-                           {(state.editingAttendant.company_name || state.editingAttendant.department) && (
+                           {(state.editingAttendant.company_name ||
+                              state.editingAttendant.group_name ||
+                              state.editingAttendant.department) && (
                               <span className={edit_modal.summary_company}>
-                                 {[state.editingAttendant.company_name, state.editingAttendant.department]
+                                 {[
+                                    state.editingAttendant.company_name,
+                                    state.editingAttendant.group_name,
+                                    state.editingAttendant.department,
+                                 ]
                                     .filter(Boolean)
                                     .join(' • ')}
                               </span>

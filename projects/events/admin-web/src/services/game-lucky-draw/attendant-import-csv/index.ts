@@ -123,6 +123,7 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
          const email = normalizedRow.email ?? '';
          const phone = normalizedRow.phone ?? '';
          const companyName = normalizedRow.company_name ?? '';
+         const groupName = normalizedRow.group_name ?? '';
          const department = normalizedRow.department ?? '';
          const parsedRepresentativeSalutation = normalizeSalutation(normalizedRow.representative_salutation ?? '');
          const representative = normalizedRow.representative ?? '';
@@ -279,6 +280,7 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
                email: nextEmail,
                phone: phone || null,
                company_name: companyName || null,
+               ...(normalizedHeaders.has('group_name') ? { group_name: groupName || null } : {}),
                department: department || null,
                ...(normalizedHeaders.has('representative_salutation')
                   ? { representative_salutation: parsedRepresentativeSalutation }
@@ -311,6 +313,7 @@ export const useServicesGameLuckyDrawAttendantImportCsv: Types.Service = async (
             email: email || null,
             phone: phone || null,
             company_name: companyName || null,
+            group_name: groupName || null,
             department: department || null,
             representative_salutation: parsedRepresentativeSalutation,
             representative: representative || null,

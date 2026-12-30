@@ -9,6 +9,7 @@ import { RowActions } from '@admin-web/components/row-actions';
 import { AttendantForm } from '@admin-web/features/game-lucky-draw/attendant-form';
 import { AttendantImport } from '@admin-web/features/game-lucky-draw/attendant-import';
 import { AttendantUpdateCsv } from '@admin-web/features/game-lucky-draw/attendant-update-csv';
+import { CsvExportModal } from '@admin-web/features/game-lucky-draw/csv-export-modal';
 
 import { MODAL_ID, isAbsentForfeited } from './constants';
 import { useLogic } from './use-logic';
@@ -62,20 +63,16 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
                },
                {
                   key: 'export-attendants',
-                  label: param.isExportingAttendants
-                     ? func.translate('actions.exporting_attendants')
-                     : func.translate('actions.export_attendants'),
+                  label: func.translate('actions.export_attendants'),
                   icon: FileSpreadsheet,
-                  disabled: param.isLoading || param.isExportingAttendants,
+                  disabled: param.isLoading,
                   onClick: func.handleExportAttendants,
                },
                {
                   key: 'export',
-                  label: param.isExporting
-                     ? func.translate('actions.exporting_winners')
-                     : func.translate('actions.export_winners'),
+                  label: func.translate('actions.export_winners'),
                   icon: Download,
-                  disabled: param.isLoading || param.isExporting,
+                  disabled: param.isLoading,
                   onClick: func.handleExportWinners,
                },
                {
@@ -171,6 +168,14 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
                {
                   key: 'company_name',
                   header: func.translate('table.headers.company_name'),
+               },
+               {
+                  key: 'department',
+                  header: func.translate('table.headers.department'),
+               },
+               {
+                  key: 'group_name',
+                  header: func.translate('table.headers.group_name'),
                },
                {
                   key: 'phone',
@@ -365,6 +370,30 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
                   gameId={param.gameId}
                   onCancel={close}
                   onSuccess={func.refreshAttendants}
+               />
+            )}
+         </Modal>
+
+         <Modal
+            id={MODAL_ID.EXPORT_CSV}
+            title={
+               param.csvExportMode === 'winners'
+                  ? func.translate('modals.export_winners_title')
+                  : func.translate('modals.export_attendants_title')
+            }
+            description={
+               param.csvExportMode === 'winners'
+                  ? func.translate('modals.export_winners_description')
+                  : func.translate('modals.export_attendants_description')
+            }
+            style={{ width: '54rem', bodyClass: 'p-0' }}
+         >
+            {(close) => (
+               <CsvExportModal
+                  key={param.csvExportMode}
+                  gameId={param.gameId}
+                  mode={param.csvExportMode}
+                  onCancel={close}
                />
             )}
          </Modal>

@@ -128,6 +128,7 @@ declare global {
          representative: string | null;
          representativePhone: string | null;
          companyName: string | null;
+         groupName: string | null;
          department: string | null;
          hasWon: boolean;
          isAbsentForfeited: boolean;
@@ -146,6 +147,7 @@ declare global {
          representative: string | null;
          representativePhone: string | null;
          companyName: string | null;
+         groupName: string | null;
          department: string | null;
          wonAt: string | null;
       }
@@ -168,6 +170,7 @@ declare global {
          | 'email'
          | 'phone'
          | 'company_name'
+         | 'group_name'
          | 'department'
          | 'sale_in_charge'
          | 'accommodation'
@@ -286,13 +289,17 @@ declare global {
          salutation: string | null;
          full_name: string;
          company_name: string | null;
+         group_name: string | null;
          department: string | null;
          phone: string | null;
          email: string | null;
+         sale_in_charge: string | null;
+         accommodation: boolean | null;
          representative_salutation: string | null;
          representative: string | null;
          is_checked_in: boolean | null;
          email_status: Database.Email_Status | null;
+         custom_metadata: Database.GameLuckyDrawAttendant['custom_metadata'];
       }
 
       interface TemplateDocument {

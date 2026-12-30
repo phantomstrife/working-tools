@@ -6,6 +6,7 @@ export interface Candidate {
    representative_salutation: string | null;
    representative: string | null;
    company_name: string | null;
+   group_name: string | null;
    phone: string | null;
    is_checked_in: boolean | null;
    is_draw_eligible: boolean;

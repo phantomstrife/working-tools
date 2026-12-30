@@ -10,8 +10,6 @@ import { useServicesGameLuckyDrawAttendantDelete } from '@admin-web/services/gam
 import { useServicesGameLuckyDrawAttendantSearch } from '@admin-web/services/game-lucky-draw/attendant-search';
 import { useServicesGameLuckyDrawAttendantSendEmails } from '@admin-web/services/game-lucky-draw/attendant-send-emails';
 import { useServicesGameLuckyDrawAttendantToggleEligibility } from '@admin-web/services/game-lucky-draw/attendant-toggle-eligibility';
-import { useServicesGameLuckyDrawWinnersExportCsv } from '@admin-web/services/game-lucky-draw/winners-export-csv';
-import { downloadCsvFile } from '@admin-web/utilities/csv';
 
 import { MODAL_ID } from './constants';
 
@@ -52,9 +50,8 @@ export function useLogic(properties: Types.Properties) {
       pageSize: PAGE_SIZE_OPTIONS[0],
       isLoading: true,
       targetAttendant: null,
+      csvExportMode: 'attendants',
       isDeleting: false,
-      isExporting: false,
-      isExportingAttendants: false,
       isSendingEmails: false,
       isSendingAllEmails: false,
       togglingEligibilityIds: {},
@@ -245,97 +242,28 @@ export function useLogic(properties: Types.Properties) {
       void handleRefreshWithCount();
    };
 
-   const handleExportAttendants = async () => {
-      if (state.isExportingAttendants || !gameId) {
+   const handleExportAttendants = () => {
+      if (!gameId) {
          return;
       }
 
       onExportAttendants?.();
-
       setState({
-         isExportingAttendants: true,
+         csvExportMode: 'attendants',
       });
-
-      try {
-         const response = await fetch(
-            `/api/game-lucky-draw/attendants-export?gameId=${encodeURIComponent(gameId)}`,
-            {
-               method: 'GET',
-               cache: 'no-store',
-            },
-         );
-
-         if (!response.ok) {
-            const payload = (await response.json().catch(() => null)) as { message?: string } | null;
-            const errorMessage = payload?.message
-               ? resolveErrorMessage(payload.message)
-               : translate('toast.export_attendants_failed');
-
-            toast.error(errorMessage);
-            return;
-         }
-
-         const totalCountHeader = response.headers.get('X-Total-Count');
-         const totalCount = totalCountHeader !== null ? Number(totalCountHeader) : null;
-
-         if (totalCount === 0) {
-            toast.info(translate('toast.export_attendants_empty'));
-            return;
-         }
-
-         const csvContent = await response.text();
-         const contentDisposition = response.headers.get('Content-Disposition') ?? '';
-         const fileNameMatch = /filename="([^"]+)"/i.exec(contentDisposition);
-         const fileName =
-            response.headers.get('X-Export-Filename') ||
-            fileNameMatch?.[1] ||
-            `attendants-${new Date().toISOString().slice(0, 10)}.csv`;
-
-         downloadCsvFile(csvContent, fileName);
-         toast.success(
-            translate('toast.export_attendants_success', {
-               count: totalCount ?? state.totalCount,
-            }),
-         );
-      } catch {
-         toast.error(translate('toast.export_attendants_failed'));
-      } finally {
-         setState({
-            isExportingAttendants: false,
-         });
-      }
+      modalActions.openModal(MODAL_ID.EXPORT_CSV);
    };
 
-   const handleExportWinners = async () => {
-      if (state.isExporting || !gameId) {
+   const handleExportWinners = () => {
+      if (!gameId) {
          return;
       }
 
       onExportWinners?.();
-
       setState({
-         isExporting: true,
+         csvExportMode: 'winners',
       });
-
-      const exportResult = await useServicesGameLuckyDrawWinnersExportCsv({
-         gameId,
-      });
-
-      setState({
-         isExporting: false,
-      });
-
-      if (exportResult.error) {
-         toast.error(resolveErrorMessage(exportResult.message));
-         return;
-      }
-
-      downloadCsvFile(exportResult.data.csvContent, exportResult.data.fileName);
-      toast.success(
-         translate('toast.export_success', {
-            count: exportResult.data.totalCount,
-         }),
-      );
+      modalActions.openModal(MODAL_ID.EXPORT_CSV);
    };
 
    const notifyEmailDispatchResult = (
@@ -543,9 +471,8 @@ export function useLogic(properties: Types.Properties) {
          pageSize: state.pageSize,
          isLoading: state.isLoading || externalLoading,
          targetAttendant: state.targetAttendant,
+         csvExportMode: state.csvExportMode,
          isDeleting: state.isDeleting,
-         isExporting: state.isExporting,
-         isExportingAttendants: state.isExportingAttendants,
          isSendingEmails: state.isSendingEmails,
          isSendingAllEmails: state.isSendingAllEmails,
          togglingEligibilityIds: state.togglingEligibilityIds,

@@ -97,6 +97,7 @@ export function useLogic(properties: Types.Properties) {
          { header: 'email', getValue: (row) => row.email },
          { header: 'phone', getValue: (row) => row.phone },
          { header: 'company_name', getValue: (row) => row.company_name },
+         { header: 'group_name', getValue: (row) => row.group_name },
          { header: 'department', getValue: (row) => row.department },
          { header: 'representative_salutation', getValue: (row) => row.representative_salutation },
          { header: 'sale_in_charge', getValue: (row) => row.sale_in_charge },

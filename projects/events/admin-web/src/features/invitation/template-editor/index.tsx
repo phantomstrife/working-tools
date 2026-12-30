@@ -589,7 +589,7 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                            >
                               <div
                                  style={{
-                                    fontFamily: layer.fontFamily,
+                                    fontFamily: func.resolveFontFamily(layer.fontFamily),
                                     fontSize: layer.fontSize,
                                     fontWeight: layer.fontWeight,
                                     fontStyle: layer.italic ? 'italic' : 'normal',
@@ -986,12 +986,14 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                                           l.kind === 'text' ? { ...l, fontFamily: e.target.value } : l,
                                        )
                                     }
+                                    style={{ fontFamily: func.resolveFontFamily(param.selectedLayer.fontFamily) }}
                                     className={inspector.input}
                                  >
                                     {param.fontOptions.map((font) => (
                                        <option
                                           key={font.value}
                                           value={font.value}
+                                          style={{ fontFamily: func.resolveFontFamily(font.value) }}
                                        >
                                           {font.label}
                                        </option>
@@ -1645,6 +1647,92 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                         </div>
                      </div>
 
+                     <div className={batch_modal.folder_box}>
+                        <div className={inspector.section_header}>
+                           <label className={inspector.label}>{func.translate('batch.folder_label')}</label>
+                           <div className={batch_modal.folder_actions}>
+                              <button
+                                 type="button"
+                                 disabled={state.batchProgress.isRunning}
+                                 onClick={func.handleApplyExampleFolderPattern}
+                                 className={inspector.chip_accent_btn}
+                              >
+                                 <span>{func.translate('batch.folder_preset_example')}</span>
+                              </button>
+                              {param.hasCustomFolderPattern && (
+                                 <button
+                                    type="button"
+                                    disabled={state.batchProgress.isRunning}
+                                    onClick={func.handleClearFolderPattern}
+                                    className={inspector.chip_btn}
+                                 >
+                                    <span>{func.translate('batch.folder_clear')}</span>
+                                 </button>
+                              )}
+                           </div>
+                        </div>
+
+                        <input
+                           type="text"
+                           disabled={state.batchProgress.isRunning}
+                           value={state.exportFolderPattern}
+                           placeholder={func.translate('batch.folder_placeholder')}
+                           onChange={(e) => func.setState(e.target.value, 'exportFolderPattern')}
+                           className={inspector.input}
+                        />
+
+                        <div className={batch_modal.folder_chips_group}>
+                           <span className={batch_modal.folder_chips_label}>
+                              {func.translate('batch.folder_insert_fields')}
+                           </span>
+                           <div className={inspector.btn_group}>
+                              {param.folderFieldChips.map((chip) => (
+                                 <button
+                                    key={chip.token}
+                                    type="button"
+                                    disabled={state.batchProgress.isRunning}
+                                    onClick={() => func.handleAppendFolderToken(chip.token)}
+                                    className={inspector.chip_btn}
+                                 >
+                                    + {func.translate(chip.labelKey)} ({chip.token})
+                                 </button>
+                              ))}
+                              {param.availableMetadataKeys.map((metaKey) => (
+                                 <button
+                                    key={`meta-${metaKey}`}
+                                    type="button"
+                                    disabled={state.batchProgress.isRunning}
+                                    onClick={() => func.handleAppendFolderToken(metaKey)}
+                                    className={inspector.chip_accent_btn}
+                                 >
+                                    + {metaKey}
+                                 </button>
+                              ))}
+                           </div>
+                        </div>
+
+                        {param.hasCustomFolderPattern && (
+                           <div className={inspector.field}>
+                              <label className={inspector.label}>{func.translate('batch.folder_fallback_label')}</label>
+                              <input
+                                 type="text"
+                                 disabled={state.batchProgress.isRunning}
+                                 value={state.exportEmptyFolderFallback}
+                                 placeholder={func.translate('batch.folder_fallback_placeholder')}
+                                 onChange={(e) => func.setState(e.target.value, 'exportEmptyFolderFallback')}
+                                 className={inspector.input}
+                              />
+                           </div>
+                        )}
+
+                        <div className={batch_modal.folder_preview_box}>
+                           <span className={batch_modal.folder_preview_label}>
+                              {func.translate('batch.folder_preview_label')}
+                           </span>
+                           <span className={batch_modal.folder_preview_path}>{param.folderPreviewPath}</span>
+                        </div>
+                     </div>
+
                      {param.targetExportCount >= 500 && (
                         <div className={batch_modal.info_box}>{func.translate('batch.large_volume_tip')}</div>
                      )}
@@ -1699,7 +1787,7 @@ export const InvitationTemplateEditor: AdminWeb.Component<Types.Properties> = (p
                      )}
 
                      <div className={batch_modal.footer_right}>
-                        {param.targetExportCount <= 1 ? (
+                        {param.targetExportCount <= 1 && !param.hasCustomFolderPattern ? (
                            <button
                               type="button"
                               disabled={

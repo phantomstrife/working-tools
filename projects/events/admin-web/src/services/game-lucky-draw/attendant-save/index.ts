@@ -62,6 +62,7 @@ export const useServicesGameLuckyDrawAttendantSave: Types.Service = async (reque
          email: request.email?.trim() || null,
          phone: request.phone?.trim() || null,
          company_name: request.company_name?.trim() || null,
+         group_name: request.group_name?.trim() || null,
          department: request.department?.trim() || null,
          representative_salutation: normalizedRepresentativeSalutation,
          representative: request.representative?.trim() || null,

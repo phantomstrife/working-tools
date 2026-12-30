@@ -21,6 +21,7 @@ export const PARTICIPANT_COLUMNS = [
    'representative_phone',
    'ticket_code',
    'company_name',
+   'group_name',
    'department',
    'has_won',
    'is_draw_eligible',
@@ -43,6 +44,7 @@ export const WINNER_COLUMNS = `
       representative_phone,
       ticket_code,
       company_name,
+      group_name,
       department
    )
 `;

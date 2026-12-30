@@ -341,6 +341,7 @@ export const vi = {
                salutation: 'Danh xưng',
                ticket_code: 'Mã vé',
                company_name: 'Công ty khách',
+               group_name: 'Khối / Nhóm',
                department: 'Phòng ban',
             },
             toolbar: {
@@ -437,8 +438,7 @@ export const vi = {
             },
             batch: {
                title: 'Xuất thiệp mời cá nhân hóa theo khách tham dự',
-               subtitle:
-                  'Tự động gắn Mã QR Check-in và thông tin riêng của từng khách lên mẫu thiết kế hiện tại.',
+               subtitle: 'Tự động gắn Mã QR Check-in và thông tin riêng của từng khách lên mẫu thiết kế hiện tại.',
                no_qr_warning:
                   'Mẫu thiệp chưa có lớp Mã QR hoặc biến khách mời. Nhấn nút bên cạnh để thêm Mã QR trước khi xuất.',
                game_label: 'Nguồn danh sách khách tham dự (Lucky Draw)',
@@ -455,10 +455,25 @@ export const vi = {
                scope_single_desc: 'Tải nhanh 1 ảnh của khách đang chọn xem thử',
                format_label: 'Định dạng tệp hình ảnh',
                format_jpeg: 'JPG Chất lượng cao (92%) — Khuyên dùng',
-               format_jpeg_desc:
-                  'Tốc độ xuất nhanh gấp 6 lần, nhẹ dung lượng (~350 KB/thiệp), quét QR sắc nét',
+               format_jpeg_desc: 'Tốc độ xuất nhanh gấp 6 lần, nhẹ dung lượng (~350 KB/thiệp), quét QR sắc nét',
                format_png: 'PNG Không nén (Lossless)',
                format_png_desc: 'Chi tiết tuyệt đối cho in ấn cao cấp (~2.5 MB/thiệp, xuất lâu hơn)',
+               folder_label: 'Cấu trúc thư mục phân loại theo dữ liệu khách (Tùy chọn)',
+               folder_preset_example: 'Mẫu: company/group/department',
+               folder_clear: 'Xóa cấu trúc',
+               folder_placeholder: 'Ví dụ: company/group/department (để trống nếu xuất chung 1 thư mục)',
+               folder_insert_fields: 'Chèn nhanh cấp thư mục (bao gồm cột chuẩn & metadata)',
+               folder_fallback_label: 'Tên thư mục mặc định khi khách để trống trường dữ liệu',
+               folder_fallback_placeholder: 'Ví dụ: Chua-phan-loai',
+               folder_preview_label: 'Xem trước đường dẫn lưu tệp',
+               folder_tokens: {
+                  company: 'Công ty',
+                  group: 'Khối / Nhóm',
+                  department: 'Phòng ban',
+                  sale_in_charge: 'Sale phụ trách',
+                  salutation: 'Danh xưng',
+                  accommodation: 'Lưu trú',
+               },
                large_volume_tip:
                   'Mẹo hiệu năng (>500 khách): Hệ thống dựng sẵn nền tĩnh 1 lần và ghi cuốn chiếu từng thiệp (~30 MB RAM cố định). Khuyên dùng "Lưu thẳng vào Thư mục" với định dạng JPG 92% để đạt tốc độ cao nhất.',
                progress_label: 'Đang tạo thiệp: {{completed}} / {{total}}',
@@ -470,8 +485,7 @@ export const vi = {
                export_to_folder: 'Lưu thẳng vào Thư mục ({{count}} thiệp)',
                folder_unsupported:
                   'Trình duyệt này không hỗ trợ ghi trực tiếp vào thư mục. Vui lòng chọn "Tải tệp .ZIP".',
-               folder_permission_denied:
-                  'Không có quyền ghi vào thư mục đã chọn. Vui lòng thử lại hoặc tải tệp .ZIP.',
+               folder_permission_denied: 'Không có quyền ghi vào thư mục đã chọn. Vui lòng thử lại hoặc tải tệp .ZIP.',
                toast_success: 'Đã xuất thành công {{count}} thiệp mời cá nhân hóa.',
                toast_cancelled: 'Đã dừng xuất (đã lưu {{count}} thiệp mời trước khi dừng).',
             },
@@ -522,6 +536,8 @@ export const vi = {
                   citizen_id: 'CCCD / CMND',
                   full_name: 'Họ và tên',
                   company_name: 'Công ty',
+                  department: 'Phòng ban',
+                  group_name: 'Khối / Nhóm',
                   salutation: 'Danh xưng',
                   representative: 'Người đại diện',
                   representative_phone: 'SĐT đại diện',
@@ -566,6 +582,12 @@ export const vi = {
                update_csv_title: 'Cập nhật người tham dự từ CSV',
                update_csv_description:
                   'Cập nhật thông tin khách hiện có theo mã vé (ticket_code). Các ô để trống và cột không có trong tệp sẽ được giữ nguyên.',
+               export_attendants_title: 'Tùy chọn xuất danh sách khách tham dự (CSV)',
+               export_attendants_description:
+                  'Chọn các cột thông tin chuẩn và các trường mở rộng trong custom_metadata muốn đưa vào tệp CSV.',
+               export_winners_title: 'Tùy chọn xuất danh sách trúng thưởng (CSV)',
+               export_winners_description:
+                  'Chọn các cột giải thưởng, thông tin khách trúng giải và các trường trong custom_metadata muốn xuất ra CSV.',
                delete_title: 'Xác nhận xóa người tham dự',
                delete_description: 'Hành động này không thể hoàn tác.',
                delete_message:
@@ -622,6 +644,10 @@ export const vi = {
                company_name: {
                   label: 'Công ty / Tổ chức',
                   placeholder: 'Ví dụ: Acme Corp',
+               },
+               group_name: {
+                  label: 'Khối / Nhóm',
+                  placeholder: 'Ví dụ: Khối Công nghệ',
                },
                department: {
                   label: 'Phòng ban',
@@ -727,8 +753,7 @@ export const vi = {
                   invalid_accommodation: 'Giá trị accommodation không hợp lệ (chỉ nhận true hoặc false)',
                   invalid_is_draw_eligible: 'Giá trị is_draw_eligible không hợp lệ (chỉ nhận true hoặc false)',
                   invalid_is_checked_in: 'Giá trị is_checked_in không hợp lệ (chỉ nhận true hoặc false)',
-                  invalid_check_in_method:
-                     'Giá trị check_in_method không hợp lệ (chỉ nhận QR_SCAN hoặc MANUAL_SEARCH)',
+                  invalid_check_in_method: 'Giá trị check_in_method không hợp lệ (chỉ nhận QR_SCAN hoặc MANUAL_SEARCH)',
                   invalid_checked_in_at:
                      'Giá trị checked_in_at không hợp lệ (định dạng YYYY-MM-DD HH:mm:ss hoặc DD/MM/YYYY HH:mm:ss)',
                   duplicate_in_file: 'Trùng mã vé trong cùng tệp CSV',
@@ -754,8 +779,7 @@ export const vi = {
                'Chỉ cập nhật người tham dự đã tồn tại theo ticket_code (hoặc Mã vé). Các ô để trống và các cột không đưa vào tệp sẽ giữ nguyên dữ liệu cũ.',
             dropzone: {
                title: 'Nhấn để chọn hoặc kéo thả tệp CSV cập nhật vào đây',
-               subtitle:
-                  'Hỗ trợ định dạng .csv (UTF-8) hoặc tệp CSV xuất từ danh sách khách. Không tạo mới mã vé lạ.',
+               subtitle: 'Hỗ trợ định dạng .csv (UTF-8) hoặc tệp CSV xuất từ danh sách khách. Không tạo mới mã vé lạ.',
             },
             file: {
                rows_detected: '{{count}} dòng dữ liệu',
@@ -777,8 +801,7 @@ export const vi = {
                   invalid_accommodation: 'Giá trị accommodation không hợp lệ (chỉ nhận true hoặc false)',
                   invalid_is_draw_eligible: 'Giá trị is_draw_eligible không hợp lệ (chỉ nhận true hoặc false)',
                   invalid_is_checked_in: 'Giá trị is_checked_in không hợp lệ (chỉ nhận true hoặc false)',
-                  invalid_check_in_method:
-                     'Giá trị check_in_method không hợp lệ (chỉ nhận QR_SCAN hoặc MANUAL_SEARCH)',
+                  invalid_check_in_method: 'Giá trị check_in_method không hợp lệ (chỉ nhận QR_SCAN hoặc MANUAL_SEARCH)',
                   invalid_checked_in_at:
                      'Giá trị checked_in_at không hợp lệ (định dạng YYYY-MM-DD HH:mm:ss hoặc DD/MM/YYYY HH:mm:ss)',
                   duplicate_in_file: 'Trùng mã vé trong cùng tệp CSV',
@@ -795,6 +818,41 @@ export const vi = {
                invalid_file_type: 'Vui lòng chọn tệp có định dạng .csv hợp lệ.',
                empty_file: 'Tệp CSV trống hoặc không có dữ liệu hợp lệ.',
                update_success: 'Cập nhật CSV hoàn tất: đã cập nhật {{updated}} người tham dự.',
+            },
+         },
+         csv_export_modal: {
+            standard: {
+               title: 'Cột dữ liệu chuẩn',
+            },
+            metadata: {
+               title: 'Trường dữ liệu mở rộng (custom_metadata)',
+               hint: 'Tự động quét các cột mở rộng đã lưu trong custom_metadata của khách tham dự để bạn tùy chọn xuất.',
+               detected_hint:
+                  'Tìm thấy {{keys}} trường mở rộng từ {{rows}} bản ghi khách tham dự có dữ liệu custom_metadata.',
+               loading: 'Đang quét các trường dữ liệu trong custom_metadata...',
+               empty: 'Chưa phát hiện trường mở rộng nào trong custom_metadata (bạn vẫn có thể thêm tên trường thủ công bên dưới).',
+               custom_key_placeholder: 'Nhập tên trường trong custom_metadata để thêm cột xuất...',
+            },
+            footer: {
+               selected_summary: 'Sẵn sàng xuất {{count}} cột dữ liệu ra tệp CSV',
+               none_selected: 'Vui lòng chọn ít nhất 1 cột dữ liệu để xuất CSV',
+            },
+            actions: {
+               select_basic: 'Thông tin cơ bản',
+               select_all: 'Chọn tất cả',
+               clear_all: 'Bỏ chọn tất cả',
+               refresh_metadata: 'Quét lại metadata',
+               add_custom_key: 'Thêm cột',
+               close: 'Đóng',
+               exporting_false: 'Xuất tệp CSV',
+               exporting_true: 'Đang xuất CSV...',
+            },
+            toast: {
+               success_attendants: 'Đã xuất {{count}} khách tham dự ({{columns}} cột).',
+               success_winners: 'Đã xuất {{count}} kết quả trúng thưởng ({{columns}} cột).',
+               empty_attendants: 'Chưa có khách tham dự nào để xuất.',
+               empty_winners: 'Chưa có kết quả trúng thưởng nào để xuất.',
+               export_failed: 'Không thể xuất tệp CSV. Vui lòng thử lại.',
             },
          },
          vip_accommodation: {
@@ -1194,7 +1252,9 @@ export const vi = {
                already_title: 'KHÁCH ĐÃ CHECK-IN TRƯỚC ĐÓ',
                error_title: 'KHÔNG THỂ CHECK-IN',
                ticket_label: 'Mã vé',
-               company_label: 'Đơn vị',
+               company_label: 'Công ty',
+               department_label: 'Phòng ban',
+               group_label: 'Nhóm',
                representative_salutation_label: 'Danh xưng người đại diện',
                representative_salutation_placeholder: '-- Không chọn --',
                representative_label: 'Người đại diện',
@@ -1595,6 +1655,7 @@ export const vi = {
             csv_missing_headers: 'Tệp CSV thiếu cột bắt buộc: full_name và ticket_code.',
             csv_update_missing_ticket_code: 'Tệp CSV cập nhật thiếu cột bắt buộc: ticket_code (Mã vé).',
             csv_update_no_updatable_columns: 'Tệp CSV cần có ít nhất 1 cột dữ liệu để cập nhật ngoài ticket_code.',
+            csv_export_no_columns: 'Vui lòng chọn ít nhất 1 cột dữ liệu để xuất tệp CSV.',
             no_selection: 'Vui lòng chọn ít nhất một người tham dự để gửi email.',
             vip_link_invalid: 'Liên kết xác nhận không hợp lệ hoặc đã bị thay đổi.',
             vip_not_eligible: 'Khách mời này không thuộc danh sách lưu trú VIP.',
