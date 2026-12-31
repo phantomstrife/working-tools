@@ -5,7 +5,7 @@ import css from './style.module.css';
 const themes = {
    control: tv({
       base: [
-         'grid grid-cols-1 px-3 h-9 text-sm text-foreground bg-card w-full min-w-0',
+         'grid grid-cols-1 px-3 h-9 text-base sm:text-sm text-foreground bg-card w-full min-w-0',
          'border border-input rounded-md transition-colors',
          'placeholder:text-muted-foreground focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/20',
          '[&_input]:w-full [&_input]:min-w-0 [&_input]:bg-transparent [&_select]:w-full [&_select]:min-w-0 [&_select]:bg-transparent',

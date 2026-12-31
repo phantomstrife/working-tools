@@ -105,6 +105,7 @@ export const PageGuardHome: AdminWeb.Router.Page = () => {
             <GuardCheckIn
                key={param.selectedGameId}
                gameId={param.selectedGameId}
+               gameConfig={param.selectedGame?.config ?? null}
             />
          )}
       </div>

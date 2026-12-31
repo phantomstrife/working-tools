@@ -18,6 +18,30 @@ export const RESOLUTION_PRESET_IDS = [
 
 export const FIT_MODE_OPTIONS = ['contain', 'stretch'] as const;
 
+export const QR_CHECK_IN_MODES = ['AUTO_CONFIRM', 'MANUAL_CONFIRM'] as const;
+
+export const DEFAULT_QR_CHECK_IN_MODE: AdminWeb.Features.GameLuckyDraw.QrCheckInMode = 'MANUAL_CONFIRM';
+
+export const isQrCheckInMode = (
+   value: unknown,
+): value is AdminWeb.Features.GameLuckyDraw.QrCheckInMode => {
+   return value === 'AUTO_CONFIRM' || value === 'MANUAL_CONFIRM';
+};
+
+export const resolveLuckyDrawQrCheckInMode = (
+   rawConfig: unknown,
+): AdminWeb.Features.GameLuckyDraw.QrCheckInMode => {
+   if (typeof rawConfig === 'object' && rawConfig !== null && !Array.isArray(rawConfig)) {
+      const candidate = (rawConfig as Record<string, unknown>).qrCheckInMode;
+
+      if (isQrCheckInMode(candidate)) {
+         return candidate;
+      }
+   }
+
+   return DEFAULT_QR_CHECK_IN_MODE;
+};
+
 export const THEME_DISPLAY_DEFAULTS: Record<
    AdminWeb.Features.GameLuckyDraw.ThemeName,
    {

@@ -10,6 +10,7 @@ import {
    Maximize,
    Monitor,
    Palette,
+   QrCode,
    RotateCcw,
    Ruler,
    Sparkles,
@@ -135,6 +136,30 @@ export const GameForm: AdminWeb.Component<Types.Properties> = (properties) => {
 
             {param.isLuckyDraw && (
                <>
+                  <FormField
+                     id="game-qr-check-in-mode"
+                     className={full_span}
+                     Icon={QrCode}
+                     label={func.translate('fields.qr_check_in_mode.label')}
+                     hint={func.translate('fields.qr_check_in_mode.hint')}
+                     required
+                     error={param.errors.qr_check_in_mode?.message}
+                  >
+                     <select
+                        id="game-qr-check-in-mode"
+                        {...func.register('qr_check_in_mode')}
+                     >
+                        {param.qrCheckInModeOptions.map((modeOption) => (
+                           <option
+                              key={modeOption}
+                              value={modeOption}
+                           >
+                              {func.translate(`qr_check_in_modes.${modeOption}`)}
+                           </option>
+                        ))}
+                     </select>
+                  </FormField>
+
                   <FormField
                      id="game-theme"
                      className={full_span}

@@ -40,6 +40,10 @@ const buildGameConfig = (
       nextConfig.backgroundImageUrl = request.backgroundImageUrl?.trim() || null;
    }
 
+   if (request.qrCheckInMode !== undefined) {
+      nextConfig.qrCheckInMode = request.qrCheckInMode;
+   }
+
    return nextConfig as AdminWeb.Database.Game['config'];
 };
 

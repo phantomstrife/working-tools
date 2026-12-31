@@ -33,7 +33,7 @@ export const useStyle = {
          wrapper:
             'flex h-10 items-center gap-2.5 w-full px-3 bg-background border border-input rounded-md transition-colors focus-within:border-primary focus-within:bg-card focus-within:ring-2 focus-within:ring-ring/20',
          icon: 'size-4 text-muted-foreground shrink-0',
-         field: 'w-full text-sm text-foreground bg-transparent placeholder:text-muted-foreground focus:outline-none',
+         field: 'w-full text-base sm:text-sm text-foreground bg-transparent placeholder:text-muted-foreground focus:outline-none',
       },
    },
    error: {

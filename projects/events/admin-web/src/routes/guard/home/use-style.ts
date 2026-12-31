@@ -39,7 +39,7 @@ export const useStyle = {
       field: 'flex items-center gap-2.5 h-9 px-3 bg-background border border-input rounded-md min-w-0 focus-within:border-primary focus-within:bg-card focus-within:ring-2 focus-within:ring-ring/20 transition-colors',
       icon: 'size-4 text-muted-foreground shrink-0',
       label: 'text-xs font-medium text-muted-foreground shrink-0',
-      select: 'flex-1 text-sm font-medium text-foreground bg-transparent cursor-pointer min-w-0 truncate',
+      select: 'flex-1 text-base sm:text-sm font-medium text-foreground bg-transparent cursor-pointer min-w-0 truncate',
       actions: 'flex items-center justify-between sm:justify-end gap-2 shrink-0',
       status: themes.game_status_badge,
       refresh_button:

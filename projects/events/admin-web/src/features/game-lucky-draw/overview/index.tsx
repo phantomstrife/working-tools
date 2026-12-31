@@ -15,7 +15,7 @@ import { useStyle } from './use-style';
 import type * as Types from './type';
 
 export const GameLuckyDrawOverview: AdminWeb.Component<Types.Properties> = (properties) => {
-   const { activeTab, onSelectTab } = properties;
+   const { activeTab, onSelectTab, onGameChange } = properties;
 
    const attendantsRef = useRef<Types.AttendantsDatatableHandle>(null);
    const liveCheckInRef = useRef<Types.LiveCheckInHandle>(null);
@@ -44,6 +44,9 @@ export const GameLuckyDrawOverview: AdminWeb.Component<Types.Properties> = (prop
                   ref={liveCheckInRef}
                   key={`live-check-in-${param.game.id}`}
                   gameId={param.game.id}
+                  gameConfig={param.game.config}
+                  canManageCheckInMode={param.canResetGame}
+                  onGameChange={onGameChange}
                   hideStats
                   isActive={isOverviewTab}
                   onStatsChange={func.handleLiveStatsChange}

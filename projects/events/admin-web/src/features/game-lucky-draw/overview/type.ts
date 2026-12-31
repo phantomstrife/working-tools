@@ -26,6 +26,7 @@ export interface Properties {
    activeTab: Workspace_Tab;
    onSelectTab: (tab: Workspace_Tab) => void;
    onMetricsChange?: (metrics: MetricsSnapshot) => void;
+   onGameChange?: (updatedGame: Game) => void;
    role?: Account_Role | null;
    isSuperAdmin?: boolean;
 }

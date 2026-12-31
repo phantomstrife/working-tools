@@ -277,8 +277,18 @@
 }
 
 input,
-select {
+select,
+textarea {
    outline: none !important;
+}
+
+/* Prevent iOS Safari from auto-zooming the viewport when focusing controls (< 16px triggers WebKit zoom) */
+@supports (-webkit-touch-callout: none) {
+   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+   select,
+   textarea {
+      font-size: max(16px, 1em) !important;
+   }
 }
 
 .modal-open {

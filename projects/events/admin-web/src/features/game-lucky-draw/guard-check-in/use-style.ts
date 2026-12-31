@@ -15,6 +15,18 @@ const themes = {
          active: false,
       },
    }),
+   qr_check_in_mode_badge: tv({
+      base: 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-11 sm:text-xs font-medium whitespace-nowrap shrink-0',
+      variants: {
+         mode: {
+            AUTO_CONFIRM: 'bg-success-soft text-success border border-success/20',
+            MANUAL_CONFIRM: 'bg-info-soft text-info border border-info/20',
+         },
+      },
+      defaultVariants: {
+         mode: 'MANUAL_CONFIRM',
+      },
+   }),
    submit_button: tv({
       base: 'w-full sm:w-auto inline-flex h-9 items-center justify-center gap-2 px-4 text-sm font-medium rounded-md transition-colors cursor-pointer shrink-0 shadow-2xs',
       variants: {
@@ -88,7 +100,7 @@ const themes = {
       },
    }),
    feedback_banner: tv({
-      base: 'flex flex-col gap-3 p-4 rounded-xl border',
+      base: 'flex flex-col gap-2 sm:gap-3 p-2.5 sm:p-4 rounded-xl border',
       variants: {
          kind: {
             PREVIEW: 'bg-info-soft/60 border-info/25 text-foreground',
@@ -99,7 +111,7 @@ const themes = {
       },
    }),
    feedback_badge: tv({
-      base: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold rounded-full',
+      base: 'inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 text-11 sm:text-xs font-semibold rounded-full',
       variants: {
          kind: {
             PREVIEW: 'bg-info text-neutral-50',
@@ -110,11 +122,15 @@ const themes = {
       },
    }),
    inline_action_btn: tv({
-      base: 'inline-flex h-9 items-center justify-center gap-1.5 px-3.5 text-sm font-medium rounded-md transition-colors cursor-pointer',
+      base: 'inline-flex h-9 items-center justify-center gap-1.5 px-3.5 text-13 sm:text-sm font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap',
       variants: {
          tone: {
             primary: 'bg-primary text-primary-foreground hover:bg-primary-700 shadow-2xs',
             secondary: 'bg-card text-foreground border border-border hover:bg-muted',
+         },
+         fullMobile: {
+            true: 'flex-1 sm:flex-initial',
+            false: 'shrink-0',
          },
          disabled: {
             true: 'opacity-50 pointer-events-none cursor-not-allowed',
@@ -123,6 +139,7 @@ const themes = {
       },
       defaultVariants: {
          tone: 'primary',
+         fullMobile: false,
          disabled: false,
       },
    }),
@@ -191,7 +208,7 @@ const themes = {
       },
    }),
    root_col_feedback: tv({
-      base: 'flex flex-col gap-5 min-w-0',
+      base: 'flex flex-col gap-5 min-w-0 scroll-mt-16',
       variants: {
          singleColumn: {
             true: '',
@@ -245,6 +262,7 @@ export const useStyle = {
       subtitle: 'text-sm text-muted-foreground',
    },
    qr: {
+      mode_badge: themes.qr_check_in_mode_badge,
       tabs: 'flex items-center gap-1 p-1 bg-muted border border-border rounded-lg',
       tab: themes.mode_tab,
       form: 'flex flex-col gap-3',
@@ -252,13 +270,13 @@ export const useStyle = {
       input_row: 'flex flex-col sm:flex-row items-stretch sm:items-center gap-2',
       input_wrapper:
          'flex-1 flex items-center gap-2.5 h-9 px-3 bg-background border border-input rounded-md focus-within:border-primary focus-within:bg-card focus-within:ring-2 focus-within:ring-ring/20 transition-colors min-w-0',
-      input: 'num w-full min-w-0 text-sm text-foreground bg-transparent placeholder:text-muted-foreground',
+      input: 'num w-full min-w-0 text-base sm:text-sm text-foreground bg-transparent placeholder:text-muted-foreground',
       hint: 'text-xs text-muted-foreground',
       submit: themes.submit_button,
       reset_button:
-         'inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs font-medium text-foreground bg-card hover:bg-muted border border-border rounded-md transition-colors cursor-pointer shrink-0',
+         'inline-flex h-7 sm:h-8 items-center justify-center gap-1.5 px-2.5 sm:px-3 text-xs font-medium text-foreground bg-card hover:bg-muted border border-border rounded-md transition-colors cursor-pointer shrink-0',
       camera: {
-         wrapper: 'flex flex-col gap-3',
+         wrapper: 'flex flex-col gap-3 scroll-mt-16',
          viewport: themes.camera_viewport,
          video: 'w-full h-full object-cover',
          hidden_canvas: 'hidden',
@@ -277,35 +295,40 @@ export const useStyle = {
       },
    },
    feedback: {
+      card_wrapper: 'flex flex-col gap-2.5 sm:gap-4 p-3 sm:p-5 bg-card border border-border rounded-xl shadow-card',
+      card_title: 'flex items-center gap-2 text-sm sm:text-base font-semibold text-foreground',
       verifying_banner:
-         'flex items-center gap-3 p-4 rounded-xl border border-primary/30 bg-accent/60 text-foreground',
+         'flex items-center gap-3 p-3 sm:p-4 rounded-xl border border-primary/30 bg-accent/60 text-foreground',
       verifying_icon_box:
-         'flex items-center justify-center size-10 rounded-lg bg-primary text-primary-foreground shrink-0',
+         'flex items-center justify-center size-9 sm:size-10 rounded-lg bg-primary text-primary-foreground shrink-0',
       verifying_content: 'flex flex-col gap-0.5 min-w-0',
       verifying_title: 'text-xs font-semibold uppercase tracking-wider text-accent-foreground',
       verifying_description: 'text-xs text-muted-foreground',
       banner: themes.feedback_banner,
       badge: themes.feedback_badge,
-      top_row: 'flex flex-wrap items-center justify-between gap-2',
-      name: 'flex items-center gap-2 text-lg sm:text-xl font-semibold text-foreground break-words',
-      meta_grid: 'grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2.5 border-t border-border text-13',
+      top_row: 'flex flex-wrap items-center justify-between gap-1.5',
+      name: 'flex flex-wrap items-center gap-x-2 gap-y-1 text-base sm:text-xl font-semibold text-foreground leading-snug break-words',
+      meta_grid: 'grid grid-cols-2 gap-x-2.5 gap-y-1.5 sm:gap-2.5 pt-2 sm:pt-2.5 border-t border-border text-12 sm:text-13',
       meta_item: 'flex flex-col min-w-0',
-      meta_label: 'text-xs text-muted-foreground',
-      meta_value: 'font-medium text-foreground truncate',
-      ticket_code: 'num inline-flex px-2.5 py-0.5 text-xs font-semibold bg-primary text-primary-foreground rounded-md w-fit',
-      inline_rep_box: 'flex flex-col gap-2.5 pt-3 border-t border-border',
-      inline_rep_grid: 'grid grid-cols-1 sm:grid-cols-2 gap-2.5',
-      inline_rep_field: 'flex flex-col gap-1 min-w-0',
-      inline_rep_field_full: 'sm:col-span-2 flex flex-col gap-1 min-w-0',
-      inline_rep_label: 'text-xs font-medium text-foreground',
-      inline_rep_row: 'flex flex-col sm:flex-row items-stretch sm:items-center gap-2',
+      meta_label: 'text-11 sm:text-xs text-muted-foreground leading-tight',
+      meta_value: 'font-medium text-foreground truncate leading-snug',
+      ticket_code:
+         'num inline-flex px-2 sm:px-2.5 py-0.5 text-11 sm:text-xs font-semibold bg-primary text-primary-foreground rounded-md w-fit shrink-0',
+      inline_rep_box: 'flex flex-col gap-1.5 sm:gap-2 pt-2 sm:pt-2.5 border-t border-border',
+      inline_rep_heading: 'text-11 sm:text-xs font-medium text-muted-foreground leading-tight',
+      inline_rep_grid:
+         'grid grid-cols-[7.25rem_minmax(0,1fr)] sm:grid-cols-[8.5rem_minmax(0,1fr)_minmax(0,1fr)] gap-1.5 sm:gap-2',
+      inline_rep_field: 'flex min-w-0',
+      inline_rep_field_phone: 'col-span-2 sm:col-span-1 flex min-w-0',
       inline_rep_input_wrapper:
-         'flex-1 flex items-center gap-2 h-9 px-3 bg-card border border-input rounded-md focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/20 transition-colors min-w-0',
-      inline_rep_input: 'w-full min-w-0 text-sm text-foreground bg-transparent placeholder:text-muted-foreground',
-      inline_rep_select: 'w-full min-w-0 text-sm text-foreground bg-transparent cursor-pointer',
-      inline_actions: 'flex flex-wrap items-center gap-2 pt-1',
+         'flex-1 flex items-center gap-1.5 sm:gap-2 h-9 px-2.5 sm:px-3 bg-card border border-input rounded-md focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/20 transition-colors min-w-0',
+      inline_rep_icon: 'size-3.5 text-muted-foreground shrink-0',
+      inline_rep_input:
+         'w-full min-w-0 text-base sm:text-sm text-foreground bg-transparent placeholder:text-muted-foreground',
+      inline_rep_select: 'w-full min-w-0 text-base sm:text-sm text-foreground bg-transparent cursor-pointer truncate',
+      inline_actions: 'flex flex-wrap items-center gap-2 pt-0.5 sm:pt-1',
       inline_action_btn: themes.inline_action_btn,
-      empty: 'flex flex-col items-center justify-center gap-2 py-8 text-center text-sm text-muted-foreground bg-muted/40 border border-dashed border-border rounded-xl',
+      empty: 'flex flex-col items-center justify-center gap-2 py-6 sm:py-8 text-center text-sm text-muted-foreground bg-muted/40 border border-dashed border-border rounded-xl',
       recent: {
          wrapper: 'flex flex-col gap-2 pt-3 border-t border-border',
          title: 'text-xs font-semibold uppercase tracking-wider text-muted-foreground',
@@ -320,7 +343,7 @@ export const useStyle = {
    manual: {
       search_bar:
          'flex items-center gap-2.5 h-10 px-3 bg-background border border-input rounded-md focus-within:border-primary focus-within:bg-card focus-within:ring-2 focus-within:ring-ring/20 transition-colors',
-      search_input: 'w-full min-w-0 text-sm text-foreground bg-transparent placeholder:text-muted-foreground',
+      search_input: 'w-full min-w-0 text-base sm:text-sm text-foreground bg-transparent placeholder:text-muted-foreground',
       clear_btn: 'text-muted-foreground hover:text-foreground cursor-pointer shrink-0',
       empty_box:
          'flex flex-col items-center justify-center gap-2 py-12 px-6 text-center text-sm text-muted-foreground bg-muted/40 border border-dashed border-border rounded-xl',

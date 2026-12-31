@@ -13,6 +13,7 @@ import {
    Volume2,
    VolumeX,
    X,
+   Zap,
 } from 'lucide-react';
 
 import { useLogic } from './use-logic';
@@ -73,6 +74,44 @@ export const LiveCheckIn: AdminWeb.Component<Types.Properties> = (properties) =>
             </div>
 
             <div className={header.actions}>
+               {param.canManageCheckInMode && (
+                  <div
+                     role="group"
+                     aria-label={func.translate('qr_mode.aria_label')}
+                     className={header.qr_mode_box}
+                  >
+                     <span className={header.qr_mode_label}>
+                        <QrCode className="size-3.5" />
+                        <span>{func.translate('qr_mode.label')}:</span>
+                     </span>
+                     {param.qrCheckInModeOptions.map((modeOption) => {
+                        const isSelected = state.qrCheckInMode === modeOption;
+
+                        return (
+                           <button
+                              key={modeOption}
+                              type="button"
+                              aria-pressed={isSelected}
+                              disabled={state.isUpdatingQrCheckInMode}
+                              title={func.translate(`qr_mode.tooltips.${modeOption}`)}
+                              onClick={() => void func.handleChangeQrCheckInMode(modeOption)}
+                              className={header.qr_mode_option({
+                                 active: isSelected,
+                                 disabled: state.isUpdatingQrCheckInMode,
+                              })}
+                           >
+                              {modeOption === 'AUTO_CONFIRM' ? (
+                                 <Zap className="size-3" />
+                              ) : (
+                                 <UserCheck className="size-3" />
+                              )}
+                              <span>{func.translate(`qr_mode.options.${modeOption}`)}</span>
+                           </button>
+                        );
+                     })}
+                  </div>
+               )}
+
                <button
                   type="button"
                   aria-pressed={state.isSoundEnabled}

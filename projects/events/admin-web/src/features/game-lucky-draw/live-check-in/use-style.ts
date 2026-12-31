@@ -40,6 +40,23 @@ const themes = {
          active: false,
       },
    }),
+   qr_mode_option: tv({
+      base: 'inline-flex h-6.5 items-center gap-1 rounded-sm px-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap',
+      variants: {
+         active: {
+            true: 'bg-primary text-primary-foreground shadow-2xs',
+            false: 'text-muted-foreground hover:text-foreground',
+         },
+         disabled: {
+            true: 'opacity-60 pointer-events-none cursor-not-allowed',
+            false: '',
+         },
+      },
+      defaultVariants: {
+         active: false,
+         disabled: false,
+      },
+   }),
    filter_chip: tv({
       base: 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs sm:text-13 font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring',
       variants: {
@@ -100,7 +117,11 @@ export const useStyle = {
       title: 'text-base font-semibold text-foreground',
       live_pill: themes.live_pill,
       live_dot: themes.live_dot,
-      actions: 'flex items-center gap-2 shrink-0',
+      actions: 'flex flex-wrap items-center gap-2 shrink-0',
+      qr_mode_box:
+         'inline-flex h-8 items-center gap-1 rounded-md border border-border bg-muted/60 px-1.5',
+      qr_mode_label: 'hidden sm:inline-flex items-center gap-1 pl-1 pr-0.5 text-xs font-medium text-muted-foreground',
+      qr_mode_option: themes.qr_mode_option,
       sound_btn: themes.sound_btn,
    },
    stats: {
@@ -118,7 +139,7 @@ export const useStyle = {
       search_box:
          'relative flex items-center h-9 rounded-md border border-input bg-card px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/20 transition-colors min-w-0',
       search_icon: 'size-4 text-muted-foreground shrink-0 mr-2',
-      search_input: 'w-full min-w-0 text-sm text-foreground bg-transparent placeholder:text-muted-foreground',
+      search_input: 'w-full min-w-0 text-base sm:text-sm text-foreground bg-transparent placeholder:text-muted-foreground',
       clear_btn: 'text-muted-foreground hover:text-foreground cursor-pointer shrink-0 ml-1',
       chips_row: 'flex flex-wrap items-center gap-1.5',
       filter_chip: themes.filter_chip,

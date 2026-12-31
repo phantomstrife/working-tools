@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 
 import {
    resolveLuckyDrawDisplayConfig,
+   resolveLuckyDrawQrCheckInMode,
    resolvePresetDimensions,
    THEME_DISPLAY_DEFAULTS,
 } from '@admin-web/features/game-lucky-draw/game-interface/constants';
@@ -15,6 +16,7 @@ import {
    GAME_STATUS_OPTIONS,
    GAME_TYPE_OPTIONS,
    LUCKY_DRAW_FIT_MODE_OPTIONS,
+   LUCKY_DRAW_QR_CHECK_IN_MODE_OPTIONS,
    LUCKY_DRAW_RESOLUTION_PRESET_OPTIONS,
    LUCKY_DRAW_THEME_OPTIONS,
    schema,
@@ -24,6 +26,7 @@ import type * as Types from './type';
 
 const getInitialValues = (game?: Types.Game | null, defaultEventId?: string): Types.FormValues => {
    const display = resolveLuckyDrawDisplayConfig(game?.config);
+   const qrCheckInMode = resolveLuckyDrawQrCheckInMode(game?.config);
    const initialBackgroundUrl =
       display.customBackgroundImageUrl ??
       (display.isLegacyTheme04 ? display.defaultBackgroundImageUrl : '');
@@ -33,6 +36,7 @@ const getInitialValues = (game?: Types.Game | null, defaultEventId?: string): Ty
       name: game?.name ?? '',
       game_type: game?.game_type ?? 'LUCKY_DRAW',
       status: game?.status ?? 'READY',
+      qr_check_in_mode: qrCheckInMode,
       theme: display.theme,
       resolution_preset: display.preset,
       resolution_width: display.width,
@@ -212,6 +216,7 @@ export function useLogic(properties: Types.Properties) {
             name: values.name,
             game_type: values.game_type,
             status: values.status,
+            qrCheckInMode: isLuckyDraw ? values.qr_check_in_mode : undefined,
             theme: isLuckyDraw ? values.theme : undefined,
             resolution: isLuckyDraw
                ? {
@@ -253,6 +258,7 @@ export function useLogic(properties: Types.Properties) {
          errors: formState.errors,
          gameTypeOptions: GAME_TYPE_OPTIONS,
          statusOptions: GAME_STATUS_OPTIONS,
+         qrCheckInModeOptions: LUCKY_DRAW_QR_CHECK_IN_MODE_OPTIONS,
          themeOptions: LUCKY_DRAW_THEME_OPTIONS,
          resolutionPresetOptions: LUCKY_DRAW_RESOLUTION_PRESET_OPTIONS,
          fitModeOptions: LUCKY_DRAW_FIT_MODE_OPTIONS,

@@ -1,11 +1,14 @@
 export type Attendant = AdminWeb.Features.GameLuckyDraw.CheckIn.Attendant;
 export type Salutation = AdminWeb.Features.GameLuckyDraw.Attendant.Salutation;
 export type Check_In_Result = AdminWeb.Features.GameLuckyDraw.CheckIn.Result;
+export type Qr_Check_In_Mode = AdminWeb.Features.GameLuckyDraw.QrCheckInMode;
+export type Game_Config = AdminWeb.Database.Game['config'];
 export type Qr_Mode = 'SCANNER' | 'CAMERA';
 export type Camera_Hud_Status = 'IDLE' | 'VERIFYING' | 'PREVIEW' | 'SUCCESS' | 'ALREADY' | 'ERROR';
 
 export interface Properties {
    gameId: string;
+   gameConfig?: Game_Config;
 }
 
 export interface Recent_Entry {

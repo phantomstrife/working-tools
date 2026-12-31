@@ -3,6 +3,7 @@ import jsQR from 'jsqr';
 import { toast } from 'sonner';
 
 import { useStoreModal } from '@admin-web/components/modal';
+import { resolveLuckyDrawQrCheckInMode } from '@admin-web/features/game-lucky-draw/game-interface/constants';
 import { useDeepState } from '@admin-web/hooks/deep-state';
 import { useTranslate } from '@admin-web/locale';
 import { useServicesGameLuckyDrawAttendantCheckInBrowser } from '@admin-web/services/game-lucky-draw/attendant-check-in/browser';
@@ -91,7 +92,7 @@ export function useLogic(
    videoRef: React.RefObject<HTMLVideoElement | null>,
    canvasRef: React.RefObject<HTMLCanvasElement | null>,
 ) {
-   const { gameId } = properties;
+   const { gameId, gameConfig } = properties;
 
    const modalActions = useStoreModal((store) => store.actions);
 
@@ -102,6 +103,8 @@ export function useLogic(
    const { translate: translateRoot } = useTranslate({
       prefix: '',
    });
+
+   const qrCheckInMode = resolveLuckyDrawQrCheckInMode(gameConfig);
 
    const [state, setState] = useDeepState<Types.State>({
       totalCount: 0,
@@ -259,16 +262,14 @@ export function useLogic(
             ...state.recentHistory.filter((entry) => entry.attendant.id !== response.attendant.id),
          ].slice(0, RECENT_HISTORY_LIMIT);
 
-         if (shouldResetAfterConfirm) {
-            if (mediaStreamRef.current && qrCodePayload) {
-               lastScannedRef.current = qrCodePayload;
-               awaitClearCameraPayloadRef.current = true;
-               emptyFramesSinceConfirmRef.current = 0;
-            } else {
-               lastScannedRef.current = '';
-               awaitClearCameraPayloadRef.current = false;
-               emptyFramesSinceConfirmRef.current = 0;
-            }
+         if (mediaStreamRef.current && qrCodePayload) {
+            lastScannedRef.current = qrCodePayload;
+            awaitClearCameraPayloadRef.current = true;
+            emptyFramesSinceConfirmRef.current = 0;
+         } else if (shouldResetAfterConfirm) {
+            lastScannedRef.current = '';
+            awaitClearCameraPayloadRef.current = false;
+            emptyFramesSinceConfirmRef.current = 0;
          }
 
          setState({
@@ -332,10 +333,12 @@ export function useLogic(
             lastScannedPayload: payload,
          });
 
+         const isAutoConfirmMode = qrCheckInMode === 'AUTO_CONFIRM';
+
          const serviceCheckIn = await useServicesGameLuckyDrawAttendantCheckInBrowser({
             gameId,
             method: 'QR_SCAN',
-            action: 'LOOKUP',
+            action: isAutoConfirmMode ? 'CONFIRM' : 'LOOKUP',
             qrCodePayload: payload,
          });
 
@@ -343,6 +346,12 @@ export function useLogic(
 
          if (serviceCheckIn.error) {
             const errorMessage = localizeError(serviceCheckIn.message);
+
+            if (mediaStreamRef.current) {
+               lastScannedRef.current = payload;
+               awaitClearCameraPayloadRef.current = true;
+               emptyFramesSinceConfirmRef.current = 0;
+            }
 
             setState({
                isQrSubmitting: false,
@@ -359,9 +368,15 @@ export function useLogic(
 
             playFeedbackTone('ERROR');
             toast.error(errorMessage);
-            if (SHOW_QR_SCANNER_BLOCK) {
-               scannerInputRef.current?.focus();
+            if (SHOW_QR_SCANNER_BLOCK && state.qrMode === 'SCANNER') {
+               scannerInputRef.current?.focus({ preventScroll: true });
             }
+            window.requestAnimationFrame(() => {
+               feedbackSectionRef.current?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'start',
+               });
+            });
             return;
          }
 
@@ -371,7 +386,7 @@ export function useLogic(
          });
 
          applyCheckInOutcome(serviceCheckIn.data, payload);
-         if (SHOW_QR_SCANNER_BLOCK) {
+         if (SHOW_QR_SCANNER_BLOCK && state.qrMode === 'SCANNER') {
             scannerInputRef.current?.focus({ preventScroll: true });
          }
          window.requestAnimationFrame(() => {
@@ -381,7 +396,7 @@ export function useLogic(
             });
          });
       },
-      [applyCheckInOutcome, feedbackSectionRef, gameId, localizeError, scannerInputRef, setState],
+      [applyCheckInOutcome, feedbackSectionRef, gameId, localizeError, qrCheckInMode, scannerInputRef, setState, state.qrMode],
    );
 
    useEffect(() => {
@@ -397,9 +412,15 @@ export function useLogic(
    };
 
    const handleResetScan = useCallback(() => {
-      lastScannedRef.current = '';
-      awaitClearCameraPayloadRef.current = false;
-      emptyFramesSinceConfirmRef.current = 0;
+      if (mediaStreamRef.current && lastScannedRef.current) {
+         awaitClearCameraPayloadRef.current = true;
+         emptyFramesSinceConfirmRef.current = 0;
+      } else {
+         lastScannedRef.current = '';
+         awaitClearCameraPayloadRef.current = false;
+         emptyFramesSinceConfirmRef.current = 0;
+      }
+
       setState({
          lastScannedPayload: '',
          lastResult: null,
@@ -409,10 +430,19 @@ export function useLogic(
          previewRepresentativePhoneInput: '',
       });
 
-      if (SHOW_QR_SCANNER_BLOCK && state.qrMode === 'SCANNER') {
-         scannerInputRef.current?.focus();
+      if (SHOW_QR_SCANNER_BLOCK) {
+         if (state.qrMode === 'CAMERA' && cameraSectionRef.current) {
+            window.requestAnimationFrame(() => {
+               cameraSectionRef.current?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'center',
+               });
+            });
+         } else if (state.qrMode === 'SCANNER') {
+            scannerInputRef.current?.focus();
+         }
       }
-   }, [scannerInputRef, setState, state.qrMode]);
+   }, [cameraSectionRef, scannerInputRef, setState, state.qrMode]);
 
    const handleConfirmQrCheckIn = useCallback(async () => {
       if (
@@ -966,6 +996,7 @@ export function useLogic(
    return {
       state,
       param: {
+         qrCheckInMode,
          remainingCount,
          attendanceRate,
          salutationOptions: SALUTATION_OPTIONS,

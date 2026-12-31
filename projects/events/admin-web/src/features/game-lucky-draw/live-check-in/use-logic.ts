@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { toast } from 'sonner';
 
 import { supabase } from '@admin-web/adapters/supabase/browser';
+import {
+   QR_CHECK_IN_MODES,
+   resolveLuckyDrawQrCheckInMode,
+} from '@admin-web/features/game-lucky-draw/game-interface/constants';
 import { useDeepState } from '@admin-web/hooks/deep-state';
 import { useTranslate } from '@admin-web/locale';
 import { useServicesGameLuckyDrawCheckInStats } from '@admin-web/services/game-lucky-draw/check-in-stats';
 import { useServicesGameLuckyDrawRecentCheckIns } from '@admin-web/services/game-lucky-draw/recent-check-ins';
-import { playCheckInSound } from '@admin-web/utilities/check-in-sound';
+import { useServicesGameUpdateCheckInMode } from '@admin-web/services/game/update-check-in-mode';
+import { playCheckInSound, unlockCheckInSound } from '@admin-web/utilities/check-in-sound';
 
 import {
    getVirtualRowSlotHeight,
@@ -107,10 +113,23 @@ export function useLogic(
    properties: Types.Properties,
    viewportRef: React.RefObject<HTMLDivElement | null>,
 ) {
-   const { ref, gameId, isActive = true, onStatsChange, className } = properties;
+   const {
+      ref,
+      gameId,
+      gameConfig,
+      canManageCheckInMode = false,
+      onGameChange,
+      isActive = true,
+      onStatsChange,
+      className,
+   } = properties;
 
    const { translate } = useTranslate({
       prefix: 'features.game_luck_draw.live_check_in',
+   });
+
+   const { translate: translateRoot } = useTranslate({
+      prefix: '',
    });
 
    const [state, setState, setStateRaw] = useDeepState<Types.State>({
@@ -122,6 +141,8 @@ export function useLogic(
       isLoadingMore: false,
       isRealtimeConnected: false,
       isSoundEnabled: false,
+      qrCheckInMode: resolveLuckyDrawQrCheckInMode(gameConfig),
+      isUpdatingQrCheckInMode: false,
       searchKeyword: '',
       methodFilter: 'ALL',
       onlyHasRepresentative: false,
@@ -135,12 +156,20 @@ export function useLogic(
    });
 
    const isSoundEnabledRef = useRef(false);
+   const knownCheckedInIdsRef = useRef<Set<string>>(new Set());
+   const newestCheckedInEpochRef = useRef(0);
+   const oldestCheckedInEpochRef = useRef(0);
+   const hasMoreRef = useRef(false);
    const statsDebounceRef = useRef<number | null>(null);
    const latestSeenUpdatedAtRef = useRef<string | null>(null);
    const serverClockOffsetMsRef = useRef(0);
    const isDeltaSyncingRef = useRef(false);
    const matchesActiveFilterRef = useRef<(attendant: Types.Attendant) => boolean>(() => true);
    const onStatsChangeRef = useRef(onStatsChange);
+
+   useEffect(() => {
+      setState(resolveLuckyDrawQrCheckInMode(gameConfig), 'qrCheckInMode');
+   }, [gameConfig, setState]);
 
    useEffect(() => {
       isSoundEnabledRef.current = state.isSoundEnabled;
@@ -208,9 +237,56 @@ export function useLogic(
 
          advanceUpdatedAtCursor(incomingRows);
 
+         // Compute fresh arrivals synchronously via refs BEFORE setStateRaw so notifications fire immediately
+         // even when React 19 defers state updater callbacks while the browser tab is hidden / unfocused.
+         let immediateFreshArrivalsCount = 0;
+         let immediateHasOlderInsertion = false;
+
+         for (const mapped of incomingRows) {
+            if (knownCheckedInIdsRef.current.has(mapped.id)) {
+               continue;
+            }
+
+            const checkedInDbEpoch = mapped.checked_in_at ? Date.parse(mapped.checked_in_at) : 0;
+            const isNewerThanTop =
+               knownCheckedInIdsRef.current.size === 0 ||
+               newestCheckedInEpochRef.current === 0 ||
+               checkedInDbEpoch >= newestCheckedInEpochRef.current - 5_000;
+
+            if (
+               !isNewerThanTop &&
+               hasMoreRef.current &&
+               oldestCheckedInEpochRef.current > 0 &&
+               checkedInDbEpoch < oldestCheckedInEpochRef.current
+            ) {
+               continue;
+            }
+
+            knownCheckedInIdsRef.current.add(mapped.id);
+
+            if (checkedInDbEpoch > newestCheckedInEpochRef.current) {
+               newestCheckedInEpochRef.current = checkedInDbEpoch;
+            }
+            if (
+               checkedInDbEpoch > 0 &&
+               (oldestCheckedInEpochRef.current === 0 || checkedInDbEpoch < oldestCheckedInEpochRef.current)
+            ) {
+               oldestCheckedInEpochRef.current = checkedInDbEpoch;
+            }
+
+            if (isNewerThanTop) {
+               immediateFreshArrivalsCount += 1;
+            } else {
+               immediateHasOlderInsertion = true;
+            }
+         }
+
+         if (immediateFreshArrivalsCount > 0 && isSoundEnabledRef.current) {
+            playCheckInSound();
+         }
+
          const clientNow = Date.now();
-         let freshArrivalsCount = 0;
-         let hasOlderInsertion = false;
+         let hasOlderInsertion = immediateHasOlderInsertion;
          let scrollCompensationPx = 0;
 
          setStateRaw((prev) => {
@@ -276,7 +352,6 @@ export function useLogic(
                return prev;
             }
 
-            freshArrivalsCount = addedFreshCount;
             const nextItems = Array.from(itemsMap.values()).sort(compareCheckedInDesc);
 
             return {
@@ -297,10 +372,6 @@ export function useLogic(
                   viewportRef.current.scrollTop += delta;
                }
             });
-         }
-
-         if (freshArrivalsCount > 0 && isSoundEnabledRef.current) {
-            playCheckInSound();
          }
 
          if (hasOlderInsertion) {
@@ -324,8 +395,19 @@ export function useLogic(
       ]);
 
       if (!serviceRecent.error) {
+         const initialRows = serviceRecent.data.attendants;
+         knownCheckedInIdsRef.current = new Set(initialRows.map((row) => row.id));
+         newestCheckedInEpochRef.current = initialRows[0]?.checked_in_at
+            ? Date.parse(initialRows[0].checked_in_at)
+            : 0;
+         const lastInitialRow = initialRows[initialRows.length - 1];
+         oldestCheckedInEpochRef.current = lastInitialRow?.checked_in_at
+            ? Date.parse(lastInitialRow.checked_in_at)
+            : 0;
+         hasMoreRef.current = serviceRecent.data.hasMore;
+
          latestSeenUpdatedAtRef.current = EPOCH_ZERO_ISO;
-         advanceUpdatedAtCursor(serviceRecent.data.attendants);
+         advanceUpdatedAtCursor(initialRows);
       }
 
       setStateRaw((prev) => ({
@@ -516,6 +598,7 @@ export function useLogic(
                         return;
                      }
 
+                     knownCheckedInIdsRef.current.delete(deletedId);
                      setStateRaw((prev) => ({
                         ...prev,
                         items: prev.items.filter((item) => item.id !== deletedId),
@@ -545,6 +628,7 @@ export function useLogic(
                         return;
                      }
 
+                     knownCheckedInIdsRef.current.delete(rowId);
                      setStateRaw((prev) => {
                         if (!prev.items.some((item) => item.id === rowId)) {
                            return prev;
@@ -582,8 +666,15 @@ export function useLogic(
 
       void connectRealtime();
 
+      const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+         if (session?.access_token) {
+            supabase.realtime.setAuth(session.access_token);
+         }
+      });
+
       return () => {
          isCancelled = true;
+         authListener.subscription.unsubscribe();
          if (statsDebounceRef.current !== null) {
             window.clearTimeout(statsDebounceRef.current);
             statsDebounceRef.current = null;
@@ -602,10 +693,11 @@ export function useLogic(
       }
 
       const runDeltaSync = async () => {
-         if (
-            isDeltaSyncingRef.current ||
-            (typeof document !== 'undefined' && document.visibilityState === 'hidden')
-         ) {
+         const isTabHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+
+         // Keep background delta sync active whenever audio notifications are turned ON so check-in alerts
+         // still ring promptly while the user is in another browser tab or another application.
+         if (isDeltaSyncingRef.current || (isTabHidden && !isSoundEnabledRef.current)) {
             return;
          }
 
@@ -640,6 +732,10 @@ export function useLogic(
                      statsResult.data.checkedIn === 0 && prev.items.length > 0;
 
                   if (statsResetDetected) {
+                     knownCheckedInIdsRef.current = new Set();
+                     newestCheckedInEpochRef.current = 0;
+                     oldestCheckedInEpochRef.current = 0;
+                     hasMoreRef.current = false;
                      latestSeenUpdatedAtRef.current = EPOCH_ZERO_ISO;
                      return {
                         ...prev,
@@ -709,6 +805,18 @@ export function useLogic(
          return;
       }
 
+      for (const item of serviceMore.data.attendants) {
+         knownCheckedInIdsRef.current.add(item.id);
+         const itemEpoch = item.checked_in_at ? Date.parse(item.checked_in_at) : 0;
+         if (
+            itemEpoch > 0 &&
+            (oldestCheckedInEpochRef.current === 0 || itemEpoch < oldestCheckedInEpochRef.current)
+         ) {
+            oldestCheckedInEpochRef.current = itemEpoch;
+         }
+      }
+      hasMoreRef.current = serviceMore.data.hasMore;
+
       setStateRaw((prev) => {
          const existingIds = new Set(prev.items.map((item) => item.id));
          const appended = serviceMore.data.attendants.filter((item) => !existingIds.has(item.id));
@@ -744,17 +852,16 @@ export function useLogic(
    }, [setState, viewportRef]);
 
    const handleToggleSound = useCallback(() => {
-      setStateRaw((prev) => {
-         const nextEnabled = !prev.isSoundEnabled;
-         if (nextEnabled) {
-            playCheckInSound();
-         }
-         return {
-            ...prev,
-            isSoundEnabled: nextEnabled,
-         };
-      });
-   }, [setStateRaw]);
+      const nextEnabled = !isSoundEnabledRef.current;
+      isSoundEnabledRef.current = nextEnabled;
+
+      if (nextEnabled) {
+         unlockCheckInSound();
+         playCheckInSound();
+      }
+
+      setState(nextEnabled, 'isSoundEnabled');
+   }, [setState]);
 
    const handleResetFilters = useCallback(() => {
       setState({
@@ -876,6 +983,65 @@ export function useLogic(
       [state.freshArrivalMap, state.nowTick, translate],
    );
 
+   const handleChangeQrCheckInMode = useCallback(
+      async (nextMode: Types.Qr_Check_In_Mode) => {
+         if (
+            !canManageCheckInMode ||
+            !gameId ||
+            state.isUpdatingQrCheckInMode ||
+            nextMode === state.qrCheckInMode
+         ) {
+            return;
+         }
+
+         const previousMode = state.qrCheckInMode;
+         setState({
+            qrCheckInMode: nextMode,
+            isUpdatingQrCheckInMode: true,
+         });
+
+         const serviceUpdate = await useServicesGameUpdateCheckInMode({
+            gameId,
+            qrCheckInMode: nextMode,
+         });
+
+         if (serviceUpdate.error) {
+            const localizedError = serviceUpdate.message.startsWith('services.')
+               ? translateRoot(serviceUpdate.message)
+               : serviceUpdate.message;
+
+            setState({
+               qrCheckInMode: previousMode,
+               isUpdatingQrCheckInMode: false,
+            });
+            toast.error(localizedError);
+            return;
+         }
+
+         const resolvedMode = resolveLuckyDrawQrCheckInMode(serviceUpdate.data.game.config);
+         setState({
+            qrCheckInMode: resolvedMode,
+            isUpdatingQrCheckInMode: false,
+         });
+         onGameChange?.(serviceUpdate.data.game);
+         toast.success(
+            translate('toast.qr_mode_updated', {
+               mode: translate(`qr_mode.options.${resolvedMode}`),
+            }),
+         );
+      },
+      [
+         canManageCheckInMode,
+         gameId,
+         onGameChange,
+         setState,
+         state.isUpdatingQrCheckInMode,
+         state.qrCheckInMode,
+         translate,
+         translateRoot,
+      ],
+   );
+
    const remainingCount = Math.max(0, state.totalCount - state.checkedInCount);
    const attendanceRate =
       state.totalCount > 0
@@ -886,6 +1052,8 @@ export function useLogic(
       state,
       param: {
          className,
+         canManageCheckInMode,
+         qrCheckInModeOptions: QR_CHECK_IN_MODES,
          remainingCount,
          attendanceRate,
          filteredCount: filteredItems.length,
@@ -901,6 +1069,7 @@ export function useLogic(
          handleViewportScroll,
          handleScrollToTop,
          handleToggleSound,
+         handleChangeQrCheckInMode,
          handleResetFilters,
          formatRelativeTime,
       },

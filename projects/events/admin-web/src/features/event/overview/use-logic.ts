@@ -413,18 +413,21 @@ export function useLogic(properties: Types.Properties) {
 
    const handleGameSaved = (savedGame: Types.Game) => {
       const updatedEvents = state.events.map((eventItem) => {
-         const filteredGames = (eventItem.games || []).filter((item) => item.id !== savedGame.id);
+         const existingGames = eventItem.games || [];
+         const hasGameInThisEvent = existingGames.some((item) => item.id === savedGame.id);
 
          if (eventItem.id === savedGame.event_id) {
             return {
                ...eventItem,
-               games: [...filteredGames, savedGame],
+               games: hasGameInThisEvent
+                  ? existingGames.map((item) => (item.id === savedGame.id ? savedGame : item))
+                  : [...existingGames, savedGame],
             };
          }
 
          return {
             ...eventItem,
-            games: filteredGames,
+            games: existingGames.filter((item) => item.id !== savedGame.id),
          };
       });
 

@@ -8,6 +8,7 @@ export interface Request {
    theme?: AdminWeb.Features.GameLuckyDraw.ThemeName;
    resolution?: AdminWeb.Features.GameLuckyDraw.ResolutionConfig;
    backgroundImageUrl?: string | null;
+   qrCheckInMode?: AdminWeb.Features.GameLuckyDraw.QrCheckInMode;
 }
 
 export interface Response {

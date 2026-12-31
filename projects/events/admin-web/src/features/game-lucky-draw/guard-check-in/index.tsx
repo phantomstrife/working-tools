@@ -19,6 +19,7 @@ import {
    Users,
    X,
    XCircle,
+   Zap,
 } from 'lucide-react';
 
 import { FormField } from '@admin-web/components/form-field';
@@ -88,6 +89,14 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                               <QrCode size={18} />
                               {func.translate('qr.title')}
                            </h3>
+                           <span className={qr.mode_badge({ mode: param.qrCheckInMode })}>
+                              {param.qrCheckInMode === 'AUTO_CONFIRM' ? (
+                                 <Zap size={12} />
+                              ) : (
+                                 <UserCheck size={12} />
+                              )}
+                              {func.translate(`qr.check_in_modes.${param.qrCheckInMode}`)}
+                           </span>
                         </div>
                         <p className={card.subtitle}>{func.translate('qr.subtitle')}</p>
                      </div>
@@ -280,17 +289,17 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                ref={feedbackSectionRef}
                className={root.right_col({ singleColumn: isSingleColumn })}
             >
-               <div className={card.wrapper}>
+               <div className={feedback.card_wrapper}>
                   <div className={card.header}>
                      <div className={card.title_row}>
-                        <h3 className={card.title}>{func.translate('feedback.title')}</h3>
+                        <h3 className={feedback.card_title}>{func.translate('feedback.title')}</h3>
                         {param.canResetScan && (
                            <button
                               type="button"
                               onClick={func.handleResetScan}
                               className={qr.reset_button}
                            >
-                              <RotateCcw size={14} />
+                              <RotateCcw size={13} />
                               {func.translate('qr.reset_scan')}
                            </button>
                         )}
@@ -317,23 +326,36 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                      <div className={feedback.banner({ kind: 'ERROR' })}>
                         <div className={feedback.top_row}>
                            <span className={feedback.badge({ kind: 'ERROR' })}>
-                              <XCircle size={14} />
+                              <XCircle size={13} />
                               {func.translate('feedback.error_title')}
                            </span>
                            <span className={feedback.recent.time}>{formatDateTime(state.lastResult.at)}</span>
                         </div>
                         <p className={feedback.meta_value}>{state.lastResult.message}</p>
+                        <div className={feedback.inline_actions}>
+                           <button
+                              type="button"
+                              onClick={func.handleResetScan}
+                              className={feedback.inline_action_btn({
+                                 tone: 'secondary',
+                                 fullMobile: true,
+                              })}
+                           >
+                              <QrCode size={14} />
+                              {func.translate('feedback.continue_scan_btn')}
+                           </button>
+                        </div>
                      </div>
                   ) : (
                      <div className={feedback.banner({ kind: state.lastResult.kind })}>
                         <div className={feedback.top_row}>
                            <span className={feedback.badge({ kind: state.lastResult.kind })}>
                               {state.lastResult.kind === 'PREVIEW' ? (
-                                 <UserCheck size={14} />
+                                 <UserCheck size={13} />
                               ) : state.lastResult.kind === 'SUCCESS' ? (
-                                 <CheckCircle2 size={14} />
+                                 <CheckCircle2 size={13} />
                               ) : (
-                                 <AlertTriangle size={14} />
+                                 <AlertTriangle size={13} />
                               )}
                               {state.lastResult.kind === 'PREVIEW'
                                  ? func.translate('feedback.preview_title')
@@ -349,46 +371,36 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                         </div>
 
                         <span className={feedback.name}>
-                           {formatAttendantName(state.lastResult.attendant)}
+                           <span>{formatAttendantName(state.lastResult.attendant)}</span>
                            <span className={feedback.ticket_code}>{state.lastResult.attendant.ticket_code}</span>
                         </span>
 
                         <div className={feedback.meta_grid}>
                            <div className={feedback.meta_item}>
                               <span className={feedback.meta_label}>{func.translate('feedback.company_label')}</span>
-                              <span className={feedback.meta_value}>{state.lastResult.attendant.company_name}</span>
+                              <span
+                                 title={state.lastResult.attendant.company_name || undefined}
+                                 className={feedback.meta_value}
+                              >
+                                 {state.lastResult.attendant.company_name || '—'}
+                              </span>
                            </div>
                            <div className={feedback.meta_item}>
                               <span className={feedback.meta_label}>{func.translate('feedback.department_label')}</span>
-                              <span className={feedback.meta_value}>{state.lastResult.attendant.department}</span>
+                              <span
+                                 title={state.lastResult.attendant.department || undefined}
+                                 className={feedback.meta_value}
+                              >
+                                 {state.lastResult.attendant.department || '—'}
+                              </span>
                            </div>
                            <div className={feedback.meta_item}>
                               <span className={feedback.meta_label}>{func.translate('feedback.group_label')}</span>
-                              <span className={feedback.meta_value}>{state.lastResult.attendant.group_name}</span>
-                           </div>
-                           <div className={feedback.meta_item}>
-                              <span className={feedback.meta_label}>{func.translate('feedback.contact_phone')}</span>
-                              <span className={feedback.meta_value}>{state.lastResult.attendant.phone}</span>
-                           </div>
-                           <div className={feedback.meta_item}>
-                              <span className={feedback.meta_label}>{func.translate('feedback.contact_email')}</span>
-                              <span className={feedback.meta_value}>{state.lastResult.attendant.email}</span>
-                           </div>
-                           <div className={feedback.meta_item}>
-                              <span className={feedback.meta_label}>{func.translate('feedback.time_label')}</span>
-                              <span className={feedback.meta_value}>
-                                 {formatDateTime(state.lastResult.attendant.checked_in_at)}
-                                 {state.lastResult.attendant.check_in_method
-                                    ? ` (${func.translate(`feedback.method_${state.lastResult.attendant.check_in_method}`)})`
-                                    : ''}
-                              </span>
-                           </div>
-                           <div className={feedback.meta_item}>
-                              <span className={feedback.meta_label}>
-                                 {func.translate('feedback.sale_in_charge_label')}
-                              </span>
-                              <span className={feedback.meta_value}>
-                                 {state.lastResult.attendant.sale_in_charge || '—'}
+                              <span
+                                 title={state.lastResult.attendant.group_name || undefined}
+                                 className={feedback.meta_value}
+                              >
+                                 {state.lastResult.attendant.group_name || '—'}
                               </span>
                            </div>
                            <div className={feedback.meta_item}>
@@ -401,21 +413,52 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                                     : func.translate('feedback.accommodation_false')}
                               </span>
                            </div>
+                           <div className={feedback.meta_item}>
+                              <span className={feedback.meta_label}>{func.translate('feedback.contact_phone')}</span>
+                              <span className={feedback.meta_value}>{state.lastResult.attendant.phone || '—'}</span>
+                           </div>
+                           <div className={feedback.meta_item}>
+                              <span className={feedback.meta_label}>
+                                 {func.translate('feedback.sale_in_charge_label')}
+                              </span>
+                              <span
+                                 title={state.lastResult.attendant.sale_in_charge || undefined}
+                                 className={feedback.meta_value}
+                              >
+                                 {state.lastResult.attendant.sale_in_charge || '—'}
+                              </span>
+                           </div>
+                           <div className={feedback.meta_item}>
+                              <span className={feedback.meta_label}>{func.translate('feedback.contact_email')}</span>
+                              <span
+                                 title={state.lastResult.attendant.email || undefined}
+                                 className={feedback.meta_value}
+                              >
+                                 {state.lastResult.attendant.email || '—'}
+                              </span>
+                           </div>
+                           <div className={feedback.meta_item}>
+                              <span className={feedback.meta_label}>{func.translate('feedback.time_label')}</span>
+                              <span className={feedback.meta_value}>
+                                 {formatDateTime(state.lastResult.attendant.checked_in_at)}
+                                 {state.lastResult.attendant.check_in_method
+                                    ? ` (${func.translate(`feedback.method_${state.lastResult.attendant.check_in_method}`)})`
+                                    : ''}
+                              </span>
+                           </div>
                         </div>
 
                         <div className={feedback.inline_rep_box}>
+                           <span className={feedback.inline_rep_heading}>
+                              {func.translate('feedback.representative_section_label')}
+                           </span>
+
                            <div className={feedback.inline_rep_grid}>
                               <div className={feedback.inline_rep_field}>
-                                 <label
-                                    htmlFor="guard-inline-representative-salutation"
-                                    className={feedback.inline_rep_label}
-                                 >
-                                    {func.translate('feedback.representative_salutation_label')}
-                                 </label>
                                  <div className={feedback.inline_rep_input_wrapper}>
-                                    <User size={15} />
                                     <select
                                        id="guard-inline-representative-salutation"
+                                       aria-label={func.translate('feedback.representative_salutation_label')}
                                        value={state.previewRepresentativeSalutationInput}
                                        onChange={(event) =>
                                           func.setState(event.target.value, 'previewRepresentativeSalutationInput')
@@ -423,7 +466,7 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                                        className={feedback.inline_rep_select}
                                     >
                                        <option value="">
-                                          {func.translate('feedback.representative_salutation_placeholder')}
+                                          {func.translate('feedback.representative_salutation_short_placeholder')}
                                        </option>
                                        {param.salutationOptions.map((option) => (
                                           <option
@@ -438,16 +481,11 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                               </div>
 
                               <div className={feedback.inline_rep_field}>
-                                 <label
-                                    htmlFor="guard-inline-representative"
-                                    className={feedback.inline_rep_label}
-                                 >
-                                    {func.translate('feedback.representative_label')}
-                                 </label>
                                  <div className={feedback.inline_rep_input_wrapper}>
-                                    <User size={15} />
+                                    <User className={feedback.inline_rep_icon} />
                                     <input
                                        id="guard-inline-representative"
+                                       aria-label={func.translate('feedback.representative_label')}
                                        type="text"
                                        value={state.previewRepresentativeInput}
                                        placeholder={func.translate('feedback.representative_placeholder')}
@@ -459,17 +497,12 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                                  </div>
                               </div>
 
-                              <div className={feedback.inline_rep_field_full}>
-                                 <label
-                                    htmlFor="guard-inline-representative-phone"
-                                    className={feedback.inline_rep_label}
-                                 >
-                                    {func.translate('feedback.representative_phone_label')}
-                                 </label>
+                              <div className={feedback.inline_rep_field_phone}>
                                  <div className={feedback.inline_rep_input_wrapper}>
-                                    <Phone size={15} />
+                                    <Phone className={feedback.inline_rep_icon} />
                                     <input
                                        id="guard-inline-representative-phone"
+                                       aria-label={func.translate('feedback.representative_phone_label')}
                                        type="tel"
                                        value={state.previewRepresentativePhoneInput}
                                        placeholder={func.translate('feedback.representative_phone_placeholder')}
@@ -481,27 +514,9 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                                  </div>
                               </div>
                            </div>
-
-                           {state.lastResult.kind !== 'PREVIEW' && (
-                              <div className={feedback.inline_actions}>
-                                 <button
-                                    type="button"
-                                    disabled={param.isSaveInlineRepresentativeDisabled}
-                                    onClick={func.handleSaveInlineRepresentative}
-                                    className={feedback.inline_action_btn({
-                                       tone: 'primary',
-                                       disabled: param.isSaveInlineRepresentativeDisabled,
-                                    })}
-                                 >
-                                    {state.isSavingInlineRepresentative
-                                       ? func.translate('feedback.saving_representative_btn')
-                                       : func.translate('feedback.save_representative_btn')}
-                                 </button>
-                              </div>
-                           )}
                         </div>
 
-                        {state.lastResult.kind === 'PREVIEW' && (
+                        {state.lastResult.kind === 'PREVIEW' ? (
                            <div className={feedback.inline_actions}>
                               <button
                                  type="button"
@@ -509,6 +524,7 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                                  onClick={func.handleConfirmQrCheckIn}
                                  className={feedback.inline_action_btn({
                                     tone: 'primary',
+                                    fullMobile: true,
                                     disabled: state.isConfirmingCheckIn,
                                  })}
                               >
@@ -516,6 +532,45 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                                  {state.isConfirmingCheckIn
                                     ? func.translate('feedback.confirming_btn')
                                     : func.translate('feedback.confirm_btn')}
+                              </button>
+                              <button
+                                 type="button"
+                                 disabled={state.isConfirmingCheckIn}
+                                 onClick={func.handleResetScan}
+                                 className={feedback.inline_action_btn({
+                                    tone: 'secondary',
+                                    disabled: state.isConfirmingCheckIn,
+                                 })}
+                              >
+                                 <RotateCcw size={14} />
+                                 {func.translate('feedback.skip_btn')}
+                              </button>
+                           </div>
+                        ) : (
+                           <div className={feedback.inline_actions}>
+                              <button
+                                 type="button"
+                                 onClick={func.handleResetScan}
+                                 className={feedback.inline_action_btn({
+                                    tone: 'primary',
+                                    fullMobile: true,
+                                 })}
+                              >
+                                 <QrCode size={15} />
+                                 {func.translate('feedback.continue_scan_btn')}
+                              </button>
+                              <button
+                                 type="button"
+                                 disabled={param.isSaveInlineRepresentativeDisabled}
+                                 onClick={func.handleSaveInlineRepresentative}
+                                 className={feedback.inline_action_btn({
+                                    tone: 'secondary',
+                                    disabled: param.isSaveInlineRepresentativeDisabled,
+                                 })}
+                              >
+                                 {state.isSavingInlineRepresentative
+                                    ? func.translate('feedback.saving_representative_btn')
+                                    : func.translate('feedback.save_representative_btn')}
                               </button>
                            </div>
                         )}

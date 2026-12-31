@@ -130,12 +130,12 @@ export const useStyle = {
       search: {
          wrapper: 'relative flex-1 min-w-52',
          icon: 'pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground',
-         input: 'h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-primary focus:bg-card focus:ring-2 focus:ring-ring/20',
+         input: 'h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-base sm:text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-primary focus:bg-card focus:ring-2 focus:ring-ring/20',
       },
       filter: {
          wrapper: 'flex flex-wrap items-center gap-2 w-full sm:w-auto',
          select:
-            'h-9 w-full sm:w-auto rounded-md border border-input bg-card px-3 text-13 font-medium text-foreground transition-colors hover:bg-muted/40 focus:border-primary cursor-pointer',
+            'h-9 w-full sm:w-auto rounded-md border border-input bg-card px-3 text-base sm:text-13 font-medium text-foreground transition-colors hover:bg-muted/40 focus:border-primary cursor-pointer',
       },
       columns: {
          wrapper: 'relative shrink-0',

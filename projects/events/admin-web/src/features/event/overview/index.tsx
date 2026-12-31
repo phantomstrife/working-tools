@@ -480,6 +480,7 @@ export const EventGameOverview: AdminWeb.Component<Types.Properties> = (properti
                   activeTab={state.activeTab}
                   onSelectTab={func.handleSelectTab}
                   onMetricsChange={func.handleMetricsChange}
+                  onGameChange={func.handleGameSaved}
                   role={param.role}
                   isSuperAdmin={param.isSuperAdmin}
                />

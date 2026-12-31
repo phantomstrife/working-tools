@@ -246,6 +246,10 @@ export const vi = {
                status: {
                   label: 'Trạng thái trò chơi',
                },
+               qr_check_in_mode: {
+                  label: 'Chế độ quét mã QR Check-in',
+                  hint: 'Điều khiển thao tác trên cổng Guard sau khi quét mã QR của khách tham dự.',
+               },
                theme: {
                   label: 'Giao diện bố cục (Theme)',
                },
@@ -273,6 +277,10 @@ export const vi = {
             },
             game_types: {
                LUCKY_DRAW: 'Quay số trúng thưởng (LUCKY DRAW)',
+            },
+            qr_check_in_modes: {
+               AUTO_CONFIRM: 'Tự động xác nhận Check-in ngay sau khi quét QR',
+               MANUAL_CONFIRM: 'Quét QR xem thông tin & bấm nút Xác nhận Check-in',
             },
             themes: {
                'theme-02': 'Giao diện 02 — Khung quay cổ điển (Slot Reel)',
@@ -421,6 +429,21 @@ export const vi = {
                sound_label_off: 'Âm báo: Tắt',
                load_more: 'Tải thêm lượt check-in cũ hơn',
                loading_more: 'Đang tải thêm...',
+            },
+            qr_mode: {
+               label: 'Quét QR',
+               aria_label: 'Chế độ quét mã QR Check-in',
+               options: {
+                  AUTO_CONFIRM: 'Tự động',
+                  MANUAL_CONFIRM: 'Bấm xác nhận',
+               },
+               tooltips: {
+                  AUTO_CONFIRM: 'Tùy chọn 1: Khi Guard quét QR xong sẽ tự động xác nhận Check-in ngay lập tức',
+                  MANUAL_CONFIRM: 'Tùy chọn 2: Khi Guard quét QR xong sẽ hiện thông tin và cần bấm nút Xác nhận',
+               },
+            },
+            toast: {
+               qr_mode_updated: 'Đã chuyển chế độ quét QR sang: {{mode}}.',
             },
             stats: {
                checked_in: 'Đã check-in',
@@ -1339,6 +1362,10 @@ export const vi = {
             qr: {
                title: 'Quét mã QR Check-in',
                subtitle: 'Sử dụng máy quét cầm tay (USB) hoặc bật camera để quét vé mời QR của khách tham dự.',
+               check_in_modes: {
+                  AUTO_CONFIRM: 'Tự động check-in',
+                  MANUAL_CONFIRM: 'Bấm nút xác nhận',
+               },
                modes: {
                   scanner: 'Máy quét',
                   camera: 'Camera',
@@ -1413,12 +1440,14 @@ export const vi = {
                company_label: 'Công ty',
                department_label: 'Phòng ban',
                group_label: 'Nhóm',
+               representative_section_label: 'Người đại diện (nếu đi thay)',
                representative_salutation_label: 'Danh xưng người đại diện',
+               representative_salutation_short_placeholder: 'Danh xưng',
                representative_salutation_placeholder: '-- Không chọn --',
                representative_label: 'Người đại diện',
-               representative_placeholder: 'Nhập họ tên người đại diện (nếu có)...',
+               representative_placeholder: 'Họ tên người đại diện...',
                representative_phone_label: 'SĐT người đại diện',
-               representative_phone_placeholder: 'Nhập SĐT người đại diện (nếu có)...',
+               representative_phone_placeholder: 'SĐT người đại diện...',
                sale_in_charge_label: 'Sale phụ trách',
                accommodation_label: 'Lưu trú',
                accommodation_true: 'Có lưu trú',
@@ -1430,8 +1459,10 @@ export const vi = {
                method_MANUAL_SEARCH: 'Tra cứu thủ công',
                confirm_btn: 'Xác nhận Check-in',
                confirming_btn: 'Đang xác nhận...',
+               skip_btn: 'Bỏ qua',
+               continue_scan_btn: 'Tiếp tục quét',
                cancel_btn: 'Hủy',
-               save_representative_btn: 'Lưu người đại diện',
+               save_representative_btn: 'Lưu đại diện',
                saving_representative_btn: 'Đang lưu...',
                recent_title: 'Lịch sử Check-in',
             },

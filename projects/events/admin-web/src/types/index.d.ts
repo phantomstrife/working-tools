@@ -71,6 +71,7 @@ declare global {
 
    declare namespace AdminWeb.Features.GameLuckyDraw {
       type DrawMode = 'auto' | 'manual' | 'instant';
+      type QrCheckInMode = 'AUTO_CONFIRM' | 'MANUAL_CONFIRM';
       type ThemeName = 'theme-02' | 'theme-03';
       type LegacyThemeName = ThemeName | 'theme-04';
       type FitMode = 'contain' | 'stretch';
