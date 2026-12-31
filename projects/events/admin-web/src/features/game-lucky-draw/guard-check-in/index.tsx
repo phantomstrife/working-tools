@@ -32,10 +32,11 @@ import type * as Types from './type';
 
 export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) => {
    const scannerInputRef = useRef<HTMLInputElement>(null);
+   const cameraSectionRef = useRef<HTMLDivElement>(null);
    const videoRef = useRef<HTMLVideoElement>(null);
    const canvasRef = useRef<HTMLCanvasElement>(null);
 
-   const { state, param, func } = useLogic(properties, scannerInputRef, videoRef, canvasRef);
+   const { state, param, func } = useLogic(properties, scannerInputRef, cameraSectionRef, videoRef, canvasRef);
    const { root, stats, card, qr, feedback, manual, edit_modal } = useStyle;
 
    const formatDateTime = (isoOrEpoch: string | number | null) => {
@@ -145,7 +146,10 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                            <span className={qr.hint}>{func.translate('qr.scanner_hint')}</span>
                         </form>
                      ) : (
-                        <div className={qr.camera.wrapper}>
+                        <div
+                           ref={cameraSectionRef}
+                           className={qr.camera.wrapper}
+                        >
                            <div className={qr.camera.viewport({ status: param.cameraStatus })}>
                               <video
                                  ref={videoRef}

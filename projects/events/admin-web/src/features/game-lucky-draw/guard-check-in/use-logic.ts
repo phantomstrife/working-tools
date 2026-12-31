@@ -84,6 +84,7 @@ function playFeedbackTone(kind: 'SUCCESS' | 'ALREADY' | 'ERROR') {
 export function useLogic(
    properties: Types.Properties,
    scannerInputRef: React.RefObject<HTMLInputElement | null>,
+   cameraSectionRef: React.RefObject<HTMLDivElement | null>,
    videoRef: React.RefObject<HTMLVideoElement | null>,
    canvasRef: React.RefObject<HTMLCanvasElement | null>,
 ) {
@@ -458,10 +459,20 @@ export function useLogic(
          resetAfterSuccess: true,
       });
       if (SHOW_QR_SCANNER_BLOCK) {
-         scannerInputRef.current?.focus();
+         if (serviceCheckIn.data.status === 'CHECKED_IN' && cameraSectionRef.current) {
+            window.requestAnimationFrame(() => {
+               cameraSectionRef.current?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'center',
+               });
+            });
+         } else {
+            scannerInputRef.current?.focus();
+         }
       }
    }, [
       applyCheckInOutcome,
+      cameraSectionRef,
       gameId,
       localizeError,
       scannerInputRef,
