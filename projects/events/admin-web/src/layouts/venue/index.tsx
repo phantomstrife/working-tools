@@ -1,14 +1,9 @@
 'use client';
 
 import { useRef } from 'react';
-import {
-   LayoutDashboard,
-   LogOut,
-   ShieldCheck,
-   Sparkles,
-} from 'lucide-react';
+import { Gamepad2, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react';
 
-import defaultAvatar from '@admin-web/assets/svg/default-avatar.svg';
+import { getAccountInitials } from '@admin-web/layouts/admin/constants';
 import { ROUTE } from '@admin-web/routes/constants';
 
 import { useLogic } from './use-logic';
@@ -21,12 +16,14 @@ export const LayoutVenue: AdminWeb.Router.Layout = (properties) => {
    const { param, func } = useLogic(userMenuRef);
    const { root, header } = useStyle;
 
+   const initials = getAccountInitials(param.account?.full_name, param.account?.email);
+
    return (
       <div className={root.wrapper}>
          <header className={header.wrapper}>
             <div className={header.brand.wrapper}>
                <div className={header.brand.logo}>
-                  <ShieldCheck size={18} />
+                  <ShieldCheck className="size-4.5" />
                </div>
                <div className={header.brand.title_group}>
                   <span className={header.brand.title}>{func.translate('app_title')}</span>
@@ -47,7 +44,7 @@ export const LayoutVenue: AdminWeb.Router.Layout = (properties) => {
                            className={header.modes.button({ active: false })}
                            onClick={() => func.handleNavigateMode(param.dashboardPath)}
                         >
-                           <LayoutDashboard size={14} />
+                           <LayoutDashboard className="size-3.5" />
                            {func.translate('modes.dashboard')}
                         </button>
                      )}
@@ -58,7 +55,7 @@ export const LayoutVenue: AdminWeb.Router.Layout = (properties) => {
                         })}
                         onClick={() => func.handleNavigateMode(ROUTE.GUARD.HOME)}
                      >
-                        <ShieldCheck size={14} />
+                        <ShieldCheck className="size-3.5" />
                         {func.translate('modes.guard')}
                      </button>
                      <button
@@ -68,7 +65,7 @@ export const LayoutVenue: AdminWeb.Router.Layout = (properties) => {
                         })}
                         onClick={() => func.handleNavigateMode(ROUTE.OPERATOR.HOME)}
                      >
-                        <Sparkles size={14} />
+                        <Gamepad2 className="size-3.5" />
                         {func.translate('modes.operator')}
                      </button>
                   </div>
@@ -84,13 +81,10 @@ export const LayoutVenue: AdminWeb.Router.Layout = (properties) => {
                         onClick={func.handleToggleUserMenu}
                         aria-expanded={param.isUserMenuOpen}
                         aria-haspopup="menu"
+                        aria-label="Tài khoản"
                         className={header.user.trigger({ isOpen: param.isUserMenuOpen })}
                      >
-                        <img
-                           src={defaultAvatar.src}
-                           className={header.user.avatar}
-                           alt="Profile"
-                        />
+                        <span className={header.user.initials}>{initials}</span>
                      </button>
 
                      {param.isUserMenuOpen && (
@@ -119,7 +113,7 @@ export const LayoutVenue: AdminWeb.Router.Layout = (properties) => {
                                        className={header.user.dropdown_mode_btn({ active: false })}
                                        onClick={() => func.handleNavigateMode(param.dashboardPath)}
                                     >
-                                       <LayoutDashboard size={15} />
+                                       <LayoutDashboard className="size-4" />
                                        {func.translate('modes.dashboard')}
                                     </button>
                                  )}
@@ -131,7 +125,7 @@ export const LayoutVenue: AdminWeb.Router.Layout = (properties) => {
                                     })}
                                     onClick={() => func.handleNavigateMode(ROUTE.GUARD.HOME)}
                                  >
-                                    <ShieldCheck size={15} />
+                                    <ShieldCheck className="size-4" />
                                     {func.translate('modes.guard')}
                                  </button>
                                  <button
@@ -142,7 +136,7 @@ export const LayoutVenue: AdminWeb.Router.Layout = (properties) => {
                                     })}
                                     onClick={() => func.handleNavigateMode(ROUTE.OPERATOR.HOME)}
                                  >
-                                    <Sparkles size={15} />
+                                    <Gamepad2 className="size-4" />
                                     {func.translate('modes.operator')}
                                  </button>
                               </div>
@@ -170,4 +164,3 @@ export const LayoutVenue: AdminWeb.Router.Layout = (properties) => {
       </div>
    );
 };
-

@@ -24,6 +24,7 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
    return (
       <>
          <DataTable
+            columnStorageKey="lucky-draw-attendants"
             title={func.translate('title')}
             totalCount={param.totalCount}
             isLoading={param.isLoading}
@@ -154,16 +155,35 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
             data={param.attendants}
             columns={[
                {
-                  key: 'citizen_id',
-                  header: func.translate('table.headers.citizen_id'),
+                  key: 'is_checked_in',
+                  header: func.translate('table.headers.checked_in'),
+                  render: (row) => (
+                     <span
+                        className={cell.status_badge({
+                           variant: row.is_checked_in ? 'checkedIn' : 'notCheckedIn',
+                        })}
+                     >
+                        {row.is_checked_in
+                           ? func.translate('table.badges.checked_in')
+                           : func.translate('table.badges.pending')}
+                     </span>
+                  ),
                },
                {
-                  key: 'salutation',
-                  header: func.translate('table.headers.salutation'),
+                  key: 'ticket_code',
+                  header: func.translate('table.headers.ticket_code'),
+                  hideable: false,
+                  render: (row) => <span className={cell.ticket_badge}>{row.ticket_code}</span>,
                },
                {
                   key: 'full_name',
                   header: func.translate('table.headers.full_name'),
+                  emphasis: true,
+                  hideable: false,
+                  render: (row) =>
+                     row.full_name?.trim()
+                        ? [row.salutation?.trim(), row.full_name.trim()].filter(Boolean).join(' ')
+                        : '—',
                },
                {
                   key: 'company_name',
@@ -184,6 +204,10 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
                {
                   key: 'email',
                   header: func.translate('table.headers.email'),
+               },
+               {
+                  key: 'citizen_id',
+                  header: func.translate('table.headers.citizen_id'),
                },
                {
                   key: 'representative',
@@ -221,11 +245,6 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
                   },
                },
                {
-                  key: 'ticket_code',
-                  header: func.translate('table.headers.ticket_code'),
-                  render: (row) => <span className={cell.ticket_badge}>{row.ticket_code}</span>,
-               },
-               {
                   key: 'email_status',
                   header: func.translate('table.headers.email_status'),
                   render: (row) => {
@@ -241,21 +260,6 @@ export const AttendantsDatatable: AdminWeb.Component<Types.Properties> = (proper
                         </span>
                      );
                   },
-               },
-               {
-                  key: 'is_checked_in',
-                  header: func.translate('table.headers.checked_in'),
-                  render: (row) => (
-                     <span
-                        className={cell.status_badge({
-                           variant: row.is_checked_in ? 'checkedIn' : 'notCheckedIn',
-                        })}
-                     >
-                        {row.is_checked_in
-                           ? func.translate('table.badges.checked_in')
-                           : func.translate('table.badges.pending')}
-                     </span>
-                  ),
                },
                {
                   key: 'is_draw_eligible',

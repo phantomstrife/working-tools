@@ -2,11 +2,11 @@ import { tv } from 'tailwind-variants';
 
 const themes = {
    mode_button: tv({
-      base: 'flex items-center gap-x-1.5 px-3 py-1.5 text-12 font-semibold rounded-primary transition-colors cursor-pointer',
+      base: 'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs sm:text-13 font-medium transition-colors cursor-pointer whitespace-nowrap',
       variants: {
          active: {
-            true: 'bg-neutral-900 text-neutral-50 shadow-xs',
-            false: 'text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200/70',
+            true: 'bg-primary text-primary-foreground shadow-2xs',
+            false: 'text-muted-foreground hover:text-foreground hover:bg-muted',
          },
       },
       defaultVariants: {
@@ -14,14 +14,14 @@ const themes = {
       },
    }),
    role_badge: tv({
-      base: 'mt-1 inline-flex w-fit items-center px-2 py-0.5 text-10 font-bold uppercase tracking-wider rounded-primary border',
+      base: 'mt-1.5 inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[11px] font-medium',
       variants: {
          role: {
-            SUPER_ADMIN: 'bg-primary-100 text-primary-800 border-primary-200',
-            ADMIN: 'bg-info-100 text-info-800 border-info-200',
-            FIELD_STAFF: 'bg-info-50 text-info-700 border-info-200',
-            GUARD: 'bg-success-50 text-success-700 border-success-200',
-            NOT_ASSIGNED: 'bg-neutral-100 text-neutral-600 border-utility-300',
+            SUPER_ADMIN: 'bg-accent text-accent-foreground',
+            ADMIN: 'bg-info-soft text-info',
+            FIELD_STAFF: 'bg-info-soft text-info',
+            GUARD: 'bg-success-soft text-success',
+            NOT_ASSIGNED: 'bg-muted text-muted-foreground',
          },
       },
       defaultVariants: {
@@ -29,11 +29,11 @@ const themes = {
       },
    }),
    user_trigger: tv({
-      base: 'flex items-center justify-center p-1 rounded-full border transition-colors cursor-pointer',
+      base: 'flex items-center justify-center rounded-full p-0.5 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring',
       variants: {
          isOpen: {
-            true: 'bg-neutral-100 border-utility-300 ring-2 ring-primary-500/20',
-            false: 'bg-transparent border-transparent hover:bg-neutral-100 hover:border-utility-200',
+            true: 'ring-2 ring-ring/40',
+            false: 'hover:opacity-90',
          },
       },
       defaultVariants: {
@@ -44,41 +44,42 @@ const themes = {
 
 export const useStyle = {
    root: {
-      wrapper: 'flex flex-col min-h-screen bg-neutral-100 text-neutral-950',
-      main: 'flex-1 w-full max-w-360 mx-auto p-primary sm:p-secondary',
+      wrapper: 'flex flex-col min-h-screen bg-background text-foreground',
+      main: 'flex-1 w-full max-w-[1440px] mx-auto px-3 py-5 sm:px-4 lg:px-6 lg:py-6',
    },
    header: {
       wrapper:
-         'sticky top-0 z-30 flex items-center justify-between gap-2 sm:gap-primary px-primary sm:px-secondary h-16 bg-neutral-50 border-b border-utility-200 shadow-2xs',
+         'sticky top-0 z-30 flex items-center justify-between gap-2 px-3 sm:px-4 lg:px-6 h-14 bg-card/90 backdrop-blur-sm border-b border-border',
       brand: {
-         wrapper: 'flex items-center gap-x-2.5 sm:gap-x-3 min-w-0',
-         logo: 'flex items-center justify-center w-9 h-9 bg-neutral-900 text-neutral-50 rounded-primary shadow-xs shrink-0',
+         wrapper: 'flex items-center gap-2.5 min-w-0',
+         logo: 'flex items-center justify-center size-8 bg-primary text-primary-foreground rounded-lg shadow-2xs shrink-0',
          title_group: 'flex flex-col min-w-0',
-         title: 'text-14 sm:text-15 font-bold text-neutral-950 leading-tight truncate',
-         subtitle: 'text-11 sm:text-12 text-neutral-500 truncate',
+         title: 'text-sm sm:text-base font-semibold tracking-tight text-foreground leading-tight truncate',
+         subtitle: 'text-[11px] text-muted-foreground truncate',
       },
       right: 'flex items-center gap-2 sm:gap-3 shrink-0',
       modes: {
-         wrapper: 'hidden md:flex items-center gap-1 p-1 bg-neutral-100 border border-utility-200 rounded-primary',
+         wrapper: 'hidden md:flex items-center gap-1 p-1 bg-muted border border-border rounded-lg',
          button: themes.mode_button,
       },
       user: {
          wrapper: 'relative',
          trigger: themes.user_trigger,
-         avatar: 'size-8 rounded-full object-cover border border-utility-300 shrink-0',
+         initials:
+            'flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground border border-border',
          dropdown:
-            'absolute right-0 top-full mt-2 w-60 bg-neutral-50 border border-utility-200 rounded-secondary shadow-xl overflow-hidden z-40',
-         dropdown_header: 'flex flex-col gap-0.5 px-primary py-3 bg-neutral-100/60 border-b border-utility-200',
-         dropdown_name: 'text-13 font-bold text-neutral-950 truncate',
-         dropdown_email: 'text-12 text-neutral-500 truncate',
+            'absolute right-0 top-full mt-2 w-64 bg-popover border border-border rounded-xl shadow-lg overflow-hidden z-40',
+         dropdown_header: 'flex flex-col gap-0.5 px-3.5 py-3 bg-muted/50 border-b border-border',
+         dropdown_name: 'text-sm font-semibold text-foreground truncate',
+         dropdown_email: 'text-xs text-muted-foreground truncate',
          dropdown_role: themes.role_badge,
-         dropdown_modes: 'flex md:hidden flex-col gap-0.5 p-1.5 border-b border-utility-200',
+         dropdown_modes: 'flex md:hidden flex-col gap-0.5 p-1.5 border-b border-border',
          dropdown_mode_btn: tv({
-            base: 'flex w-full items-center gap-x-2 px-3 py-2 text-13 font-semibold rounded-primary transition-colors cursor-pointer',
+            base: 'flex w-full items-center gap-2 px-3 py-2 text-sm font-medium rounded-md transition-colors cursor-pointer',
             variants: {
                active: {
-                  true: 'bg-neutral-900 text-neutral-50',
-                  false: 'text-neutral-700 hover:bg-neutral-100',
+                  true: 'bg-accent text-accent-foreground font-semibold',
+                  false: 'text-foreground hover:bg-muted',
                },
             },
             defaultVariants: {
@@ -87,9 +88,8 @@ export const useStyle = {
          }),
          dropdown_body: 'p-1.5',
          logout_button:
-            'flex w-full items-center gap-x-2 px-3 py-2 text-13 font-semibold text-error-700 rounded-primary transition-colors cursor-pointer hover:bg-error-50',
+            'flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-destructive rounded-md transition-colors cursor-pointer hover:bg-destructive-soft',
          logout_icon: 'size-4 shrink-0',
       },
    },
 };
-

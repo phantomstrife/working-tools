@@ -1,5 +1,7 @@
 export interface Properties {
    className?: string;
+   triggerLabel?: string;
+   variant?: 'outline' | 'primary';
    company: Company;
    onUpdate?: (company: Company) => void;
 }

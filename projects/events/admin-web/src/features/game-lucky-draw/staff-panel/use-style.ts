@@ -2,14 +2,14 @@ import { tv } from 'tailwind-variants';
 
 const themes = {
    role_badge: tv({
-      base: 'inline-flex items-center px-[calc(var(--spacing-primary)/2)] py-[2px] rounded-primary text-11 font-bold uppercase border',
+      base: 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
       variants: {
          role: {
-            FIELD_STAFF: 'bg-info-50 text-info-700 border-info-200',
-            GUARD: 'bg-warning-50 text-warning-700 border-warning-200',
-            ADMIN: 'bg-primary-100 text-primary-800 border-primary-300',
-            SUPER_ADMIN: 'bg-neutral-100 text-neutral-700 border-neutral-300',
-            NOT_ASSIGNED: 'bg-neutral-100 text-neutral-600 border-utility-300',
+            FIELD_STAFF: 'bg-info-soft text-info',
+            GUARD: 'bg-warning-soft text-warning',
+            ADMIN: 'bg-accent text-accent-foreground',
+            SUPER_ADMIN: 'bg-secondary text-secondary-foreground',
+            NOT_ASSIGNED: 'bg-muted text-muted-foreground',
          },
       },
       defaultVariants: {
@@ -20,13 +20,13 @@ const themes = {
 
 export const useStyle = {
    member: {
-      wrapper: 'flex items-center gap-[calc(var(--spacing-primary)*3/4)]',
-      avatar: 'size-8 rounded-full bg-neutral-900 text-neutral-50 flex items-center justify-center text-11 font-bold shrink-0 uppercase',
+      wrapper: 'flex items-center gap-3',
+      avatar:
+         'flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold text-secondary-foreground uppercase',
       info: 'min-w-0',
-      name_row: 'flex items-center gap-1.5 text-13 font-bold text-neutral-900',
-      inactive_dot: 'size-2 rounded-full bg-error-600 shrink-0',
-      email: 'text-12 text-neutral-500 truncate max-w-36 sm:max-w-45',
+      name_row: 'flex items-center gap-1.5 text-sm font-medium text-foreground',
+      inactive_dot: 'size-2 rounded-full bg-destructive shrink-0',
+      email: 'text-xs text-muted-foreground truncate max-w-64 sm:max-w-md',
    },
    role_badge: themes.role_badge,
 };
-

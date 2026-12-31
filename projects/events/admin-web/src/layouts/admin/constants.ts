@@ -1,9 +1,16 @@
-import { LayoutDashboard, ShieldCheck, Sparkles } from 'lucide-react';
+export function getAccountInitials(fullName?: string | null, email?: string | null): string {
+   const trimmedName = fullName?.trim();
+   if (trimmedName) {
+      const parts = trimmedName.split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) {
+         return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+      }
+      return trimmedName.slice(0, 2).toUpperCase();
+   }
 
-import { ROUTE } from '@admin-web/routes/constants';
+   if (email?.trim()) {
+      return email.trim().slice(0, 2).toUpperCase();
+   }
 
-export const navItems = [
-   { name: 'dashboard', icon: LayoutDashboard, href: '#', active: true },
-   { name: 'guard', icon: ShieldCheck, href: ROUTE.GUARD.HOME, active: false },
-   { name: 'operator', icon: Sparkles, href: ROUTE.OPERATOR.HOME, active: false },
-];
+   return 'AD';
+}

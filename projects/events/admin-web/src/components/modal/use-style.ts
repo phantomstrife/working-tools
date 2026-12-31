@@ -6,7 +6,7 @@ import type * as Types from './type';
 
 const themes = {
    container: tv({
-      base: 'fixed inset-0 flex items-center justify-center p-3 sm:p-primary bg-neutral-950/60 backdrop-blur-xs overflow-y-auto ',
+      base: 'fixed inset-0 flex items-center justify-center p-3 sm:p-primary bg-foreground/45 backdrop-blur-[2px] overflow-y-auto',
       variants: {
          isOpen: {
             true: 'z-50 opacity-100 pointer-events-auto',
@@ -15,7 +15,7 @@ const themes = {
       },
    }),
    wrapper: tv({
-      base: 'relative flex flex-col max-w-full max-h-[92dvh] bg-neutral-50 border border-utility-200 shadow-xl overflow-hidden transition-all duration-300',
+      base: 'relative flex flex-col max-w-full max-h-[92dvh] bg-card border border-border shadow-xl overflow-hidden transition-all duration-200',
       variants: {
          isOpen: {
             true: 'scale-100 opacity-100',
@@ -24,10 +24,10 @@ const themes = {
       },
    }),
    header: tv({
-      base: 'flex items-start justify-between gap-primary px-primary sm:px-secondary py-primary bg-neutral-50 border-b border-utility-200',
+      base: 'flex items-start justify-between gap-primary px-5 py-4 bg-card border-b border-border',
    }),
    close: tv({
-      base: 'shrink-0 p-[calc(var(--spacing-primary)*3/8)] text-neutral-500 rounded-primary transition-colors cursor-pointer hover:text-neutral-900 hover:bg-neutral-100',
+      base: 'shrink-0 inline-flex size-8 items-center justify-center text-muted-foreground rounded-md transition-colors cursor-pointer hover:text-foreground hover:bg-muted',
    }),
    body: tv({
       base: 'flex-1 overflow-y-auto',
@@ -39,7 +39,7 @@ const themes = {
       },
    }),
    footer: tv({
-      base: 'flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 px-primary sm:px-secondary py-primary bg-neutral-100/50 border-t border-utility-200',
+      base: 'flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 px-5 py-3.5 bg-muted/40 border-t border-border',
    }),
 };
 
@@ -48,11 +48,11 @@ export function useStyle(properties: Types.Properties, state: Types.State) {
 
    const {
       className,
-      bodyClass = 'p-primary sm:p-secondary',
+      bodyClass = 'p-5',
       closeButtonClass,
       headerClass,
       footerClass,
-      radius = 'rounded-secondary',
+      radius = 'rounded-xl',
       width = '40rem',
    } = style;
 
@@ -70,9 +70,9 @@ export function useStyle(properties: Types.Properties, state: Types.State) {
          modal: {
             header: {
                wrapper: themes.header({ className: headerClass }),
-               content: 'flex flex-col gap-[calc(var(--spacing-primary)/4)] min-w-0',
-               title: 'flex items-center gap-x-primary text-neutral-950 text-18 font-semibold empty:hidden',
-               description: 'text-neutral-500 text-13',
+               content: 'flex flex-col gap-1 min-w-0',
+               title: 'flex items-center gap-x-2 text-foreground text-lg font-semibold empty:hidden',
+               description: 'text-muted-foreground text-sm',
                close: themes.close({ className: closeButtonClass }),
                close_icon: 'size-4',
             },

@@ -16,9 +16,9 @@ const themes = {
       base: 'h-full rounded-full transition-all',
       variants: {
          status: {
-            IN_STOCK: 'bg-success-500',
+            IN_STOCK: 'bg-primary',
             LOW_STOCK: 'bg-warning-500',
-            DEPLETED: 'bg-error-600',
+            DEPLETED: 'bg-destructive',
          },
       },
       defaultVariants: {
@@ -26,12 +26,12 @@ const themes = {
       },
    }),
    status_badge: tv({
-      base: 'inline-flex items-center px-[calc(var(--spacing-primary)*5/8)] h-6 rounded-primary text-11 font-bold border',
+      base: 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
       variants: {
          status: {
-            IN_STOCK: 'bg-success-50 text-success-700 border-success-200',
-            LOW_STOCK: 'bg-warning-50 text-warning-700 border-warning-200',
-            DEPLETED: 'bg-error-50 text-error-700 border-error-200',
+            IN_STOCK: 'bg-success-soft text-success',
+            LOW_STOCK: 'bg-warning-soft text-warning',
+            DEPLETED: 'bg-destructive-soft text-destructive',
          },
       },
       defaultVariants: {
@@ -41,25 +41,25 @@ const themes = {
 };
 
 export const useStyle = {
-   tier_badge: `inline-flex items-center px-[calc(var(--spacing-primary)*5/8)] py-[2px] rounded-primary text-12 font-bold uppercase border bg-primary-100 text-primary-800 border-primary-300`,
+   tier_badge:
+      'num inline-flex items-center rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-foreground',
    prize: {
-      wrapper: 'flex items-center gap-[calc(var(--spacing-primary)*3/4)]',
-      thumb: 'relative size-10 rounded-primary border border-utility-300 bg-neutral-100 flex items-center justify-center shrink-0 text-neutral-500 shadow-xs overflow-hidden',
+      wrapper: 'flex items-center gap-3',
+      thumb: 'relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted text-muted-foreground',
       image: themes.prize_image,
-      icon: 'size-5',
+      icon: 'size-4.5',
       info: 'min-w-0',
-      name: 'text-14 font-bold text-neutral-900 truncate max-w-36 sm:max-w-50',
-      description: 'text-12 text-neutral-500 truncate max-w-36 sm:max-w-50',
+      name: 'text-sm font-medium text-foreground truncate max-w-64 sm:max-w-md',
+      description: 'text-xs text-muted-foreground truncate max-w-64 sm:max-w-md',
       designated_badge:
-         'inline-flex items-center gap-x-1 mt-1 px-2 py-0.5 rounded-primary text-11 font-semibold bg-info-50 text-info-700 border border-info-200',
+         'mt-1 inline-flex items-center gap-1 rounded-full bg-info-soft px-2 py-0.5 text-[11px] font-medium text-info',
    },
    stock: {
       wrapper: 'flex flex-col gap-1',
-      text: 'text-13 font-bold text-neutral-900',
-      total: 'text-neutral-400 font-medium',
-      track: 'w-16 h-1.5 bg-neutral-200 rounded-full overflow-hidden',
+      text: 'num text-13 font-semibold text-foreground',
+      total: 'text-muted-foreground font-normal',
+      track: 'w-20 h-1.5 bg-muted rounded-full overflow-hidden',
       fill: themes.stock_bar_fill,
    },
    status_badge: themes.status_badge,
 };
-

@@ -21,7 +21,10 @@ export const useServicesCompanySearch: Types.Service = async () => {
       }
 
       const supabase = await getServerClient();
-      const companies = await supabase.from('companies').select('id, name').order('name', { ascending: true });
+      const companies = await supabase
+         .from('companies')
+         .select('id, name, industry, tax_code, status, logo_url')
+         .order('name', { ascending: true });
 
       if (companies.error) {
          throw new Error(companies.error.message);

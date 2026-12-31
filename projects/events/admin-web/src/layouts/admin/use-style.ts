@@ -1,37 +1,36 @@
-import { tv, cx } from 'tailwind-variants';
-
-import css from './style.module.css';
+import { tv } from 'tailwind-variants';
 
 const themes = {
-   sidebar_panel: tv({
+   mobile_drawer: tv({
       base: [
-         'fixed inset-0 right-auto flex flex-col w-72 bg-neutral-50 border-r border-utility-200 z-30',
-         'transform transition-transform duration-300 ease-in-out',
-         'lg:static lg:translate-x-0',
+         'fixed inset-y-0 left-0 z-40 flex w-64 flex-col justify-between border-r border-sidebar-border bg-sidebar px-3 py-4 shadow-xl',
+         'transform transition-transform duration-200 ease-out lg:hidden',
       ],
       variants: {
          isOpen: {
             true: 'translate-x-0',
-            false: '-translate-x-full',
+            false: '-translate-x-full pointer-events-none',
          },
       },
       defaultVariants: {
          isOpen: false,
       },
    }),
-   navigation_items: tv({
+   nav_item: tv({
       slots: {
-         wrapper: `group flex items-center px-primary py-[calc(var(--spacing-primary)/2)] text-14! font-medium rounded-lg transition-colors`,
-         icon: 'mr-primary size-5',
+         wrapper:
+            'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+         icon: 'size-4 shrink-0',
       },
       variants: {
          active: {
             true: {
-               wrapper: 'bg-utility-200',
+               wrapper: 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold',
+               icon: 'text-sidebar-accent-foreground',
             },
             false: {
-               wrapper: 'text-neutral-600 hover:bg-utility-200 hover:text-neutral-900',
-               icon: 'text-neutral-400 group-hover:text-neutral-600',
+               wrapper: 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+               icon: 'text-muted-foreground',
             },
          },
       },
@@ -39,88 +38,78 @@ const themes = {
          active: false,
       },
    }),
+   user_trigger: tv({
+      base: 'flex items-center gap-2 rounded-full p-0.5 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-ring',
+      variants: {
+         isOpen: {
+            true: 'ring-2 ring-ring/40',
+            false: 'hover:opacity-90',
+         },
+      },
+      defaultVariants: {
+         isOpen: false,
+      },
+   }),
+   logout_button: tv({
+      base: 'flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-destructive transition-colors cursor-pointer hover:bg-destructive-soft',
+      variants: {
+         loading: {
+            true: 'opacity-50 pointer-events-none',
+         },
+      },
+   }),
 };
 
 export const useStyle = {
    root: {
-      wrapper: cx('grid h-screen text-neutral-950 bg-neutral-100 overflow-hidden', css.root_wrapper),
+      wrapper: 'min-h-screen bg-background text-foreground',
+      body_column: 'flex min-h-screen flex-col lg:pl-60',
    },
    sidebar: {
-      wrapper: tv({
-         base: [themes.sidebar_panel.base, css.sidebar_wrapper],
-         variants: themes.sidebar_panel.variants,
-         defaultVariants: themes.sidebar_panel.defaultVariants,
-      }),
-      header: {
-         wrapper: 'flex shrink-0 items-center justify-between px-primary h-16 border-b border-utility-200',
-      },
-      logo: {
-         wrapper: 'flex items-center gap-primary text-neutral-950 text-20 font-bold',
-         text: 'flex size-8 items-center justify-center text-neutral-50 bg-neutral-950 rounded-lg',
-      },
-      navigation: {
-         wrapper: 'flex flex-col gap-y-1 p-primary overflow-y-auto',
-         title: 'mb-primary text-neutral-600 text-12 font-semibold uppercase',
-         items: themes.navigation_items,
-      },
+      desktop:
+         'fixed inset-y-0 left-0 z-30 hidden w-60 flex-col justify-between border-r border-sidebar-border bg-sidebar px-3 py-4 lg:flex',
+      mobile: themes.mobile_drawer,
+      top: 'flex flex-col gap-6',
+      brand_row: 'flex items-center justify-between px-2',
+      brand_link: 'flex items-center gap-2.5',
+      brand_mark:
+         'flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground shadow-2xs',
+      brand_title: 'text-base font-semibold tracking-tight text-sidebar-foreground',
+      nav: 'flex flex-col gap-1',
+      nav_label: 'px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase',
+      nav_item: themes.nav_item,
+      footer: 'border-t border-sidebar-border pt-3 px-2',
    },
-   fixed_header: {
-      wrapper: cx(
-         'sticky top-0 z-20 flex items-center justify-between gap-2 sm:gap-primary px-primary w-full h-16 border-b border-utility-200 bg-neutral-50',
-         css.fixed_header_wrapper,
-      ),
-      left: 'flex flex-1 items-center gap-2 sm:gap-3 min-w-0',
-      search: {
-         wrapper: 'relative flex items-center flex-1 min-w-0 max-w-xs sm:max-w-md',
-         icon: 'absolute left-3 w-4 h-4 text-neutral-500 pointer-events-none',
-         input: 'py-2 pl-9 pr-3 w-full min-w-0 h-10 text-neutral-950 text-13 sm:text-14! bg-neutral-100 border border-utility-300 rounded-primary placeholder:text-neutral-400 focus:bg-neutral-50 focus:border-primary-500 transition-colors',
-      },
-      tool: {
-         wrapper: 'flex items-center justify-end gap-1.5 sm:gap-2.5 shrink-0',
-         divider: 'hidden sm:block h-6 w-px bg-utility-200',
-         notify_wrapper: `relative flex items-center justify-center size-10 text-neutral-600 bg-neutral-50 rounded-full transition-colors cursor-pointer hover:text-neutral-950 hover:bg-neutral-100`,
-         notify_dot: 'absolute top-2 right-2 size-2 rounded-full bg-error-600',
-      },
+   header: {
+      wrapper:
+         'sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-border bg-card/95 px-2.5 backdrop-blur-sm sm:px-4 lg:px-6',
+      context_slot: 'flex min-w-0 flex-1 items-center',
+      tools: 'flex shrink-0 items-center gap-1.5 sm:gap-2',
       user: {
          wrapper: 'relative',
-         trigger: tv({
-            base: 'flex items-center justify-center p-1 rounded-full border transition-colors cursor-pointer',
-            variants: {
-               isOpen: {
-                  true: 'bg-neutral-100 border-utility-300 ring-2 ring-primary-500/20',
-                  false: 'bg-transparent border-transparent hover:bg-neutral-100 hover:border-utility-200',
-               },
-            },
-            defaultVariants: {
-               isOpen: false,
-            },
-         }),
-         avatar: 'size-8 rounded-full object-cover border border-utility-300 shrink-0',
+         trigger: themes.user_trigger,
+         initials:
+            'flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground border border-border',
          dropdown:
-            'absolute right-0 top-full mt-2 w-60 bg-neutral-50 border border-utility-200 rounded-secondary shadow-xl overflow-hidden z-40',
-         dropdown_header: 'flex flex-col gap-0.5 px-primary py-3 bg-neutral-100/60 border-b border-utility-200',
-         dropdown_name: 'text-13 font-bold text-neutral-950 truncate',
-         dropdown_email: 'text-12 text-neutral-500 truncate',
+            'absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-xl border border-border bg-popover shadow-lg',
+         dropdown_header: 'flex flex-col gap-0.5 border-b border-border bg-muted/50 px-3.5 py-3',
+         dropdown_name: 'truncate text-sm font-semibold text-foreground',
+         dropdown_email: 'truncate text-xs text-muted-foreground',
          dropdown_role:
-            'mt-1 inline-flex w-fit items-center px-2 py-0.5 text-10 font-bold uppercase tracking-wider text-primary-700 bg-primary-100 border border-primary-200 rounded-primary',
+            'mt-1.5 inline-flex w-fit items-center rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground',
          dropdown_body: 'p-1.5',
-         logout_button: tv({
-            base: 'flex w-full items-center gap-x-2 px-3 py-2 text-13 font-semibold text-error-700 rounded-primary transition-colors cursor-pointer hover:bg-error-50',
-            variants: {
-               loading: {
-                  true: 'opacity-50 pointer-events-none',
-               },
-            },
-         }),
+         logout_button: themes.logout_button,
          logout_icon: 'size-4 shrink-0',
       },
    },
-   main_content: {
-      wrapper: cx('flex-1 p-primary overflow-y-auto focus:outline-none', css.main_content_wrapper),
+   main: {
+      wrapper: 'mx-auto w-full max-w-[1440px] flex-1 px-3 py-5 sm:px-4 lg:px-6 lg:py-6',
    },
    mobile: {
-      overlay: 'fixed inset-0 bg-neutral-950/25 transition-opacity z-20 lg:hidden',
-      open_menu: `flex items-center justify-center size-10 text-neutral-950 rounded-primary hover:bg-neutral-100 transition-colors cursor-pointer shrink-0 lg:hidden`,
-      close_menu: 'text-neutral-950 lg:hidden cursor-pointer',
+      overlay: 'fixed inset-0 z-30 bg-foreground/25 backdrop-blur-[1px] transition-opacity lg:hidden',
+      open_btn:
+         'inline-flex size-9 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted cursor-pointer lg:hidden',
+      close_btn:
+         'inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer lg:hidden',
    },
 };

@@ -1,61 +1,6 @@
-import { cx, tv } from 'tailwind-variants';
-
-import css from './style.module.css';
+import { tv } from 'tailwind-variants';
 
 const themes = {
-   badge: tv({
-      base: [
-         'flex items-center gap-1 px-primary py-1 text-13! font-medium text-neutral-800 w-fit',
-         'bg-neutral-100 border border-utility-200 rounded-primary',
-      ],
-   }),
-   icon: tv({
-      base: 'text-primary-600',
-      variants: {
-         loading: {
-            true: 'animate-spin',
-         },
-      },
-      defaultVariants: {
-         loading: false,
-      },
-   }),
-   nav_tab: tv({
-      base: 'inline-flex items-center gap-2 px-4 py-2 text-13 font-semibold rounded-primary transition-colors cursor-pointer whitespace-nowrap',
-      variants: {
-         active: {
-            true: 'bg-neutral-900 text-neutral-50 shadow-xs',
-            false: 'text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200/60',
-         },
-      },
-      defaultVariants: {
-         active: false,
-      },
-   }),
-   nav_live_dot: tv({
-      base: 'size-2 rounded-full shrink-0',
-      variants: {
-         connected: {
-            true: 'bg-success-500 animate-pulse',
-            false: 'bg-warning-500',
-         },
-      },
-      defaultVariants: {
-         connected: false,
-      },
-   }),
-   nav_tab_badge: tv({
-      base: 'inline-flex items-center px-2 py-0.5 text-11 font-bold rounded-full shrink-0',
-      variants: {
-         active: {
-            true: 'bg-neutral-50/20 text-neutral-50',
-            false: 'bg-success-50 text-success-700 border border-success-200',
-         },
-      },
-      defaultVariants: {
-         active: false,
-      },
-   }),
    tab_panel: tv({
       base: 'min-w-0',
       variants: {
@@ -68,41 +13,59 @@ const themes = {
          active: true,
       },
    }),
+   role_pill: tv({
+      base: 'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap shrink-0',
+      variants: {
+         role: {
+            FIELD_STAFF: 'bg-info-soft text-info',
+            GUARD: 'bg-warning-soft text-warning',
+            ADMIN: 'bg-accent text-accent-foreground',
+            SUPER_ADMIN: 'bg-secondary text-secondary-foreground',
+            NOT_ASSIGNED: 'bg-muted text-muted-foreground',
+         },
+      },
+      defaultVariants: {
+         role: 'FIELD_STAFF',
+      },
+   }),
 };
 
 export const useStyle = {
    root: {
-      wrapper: 'flex flex-col gap-y-primary',
-      tabs_section: 'flex flex-col gap-y-3 min-w-0',
-      tabs_bar:
-         'inline-flex flex-wrap items-center gap-1 p-1 w-fit bg-neutral-100 border border-utility-300 rounded-primary',
-      tab_btn: themes.nav_tab,
-      tab_live_dot: themes.nav_live_dot,
-      tab_badge: themes.nav_tab_badge,
+      wrapper: 'min-w-0',
       tab_panel: themes.tab_panel,
-      panels_grid: 'grid grid-cols-1 xl:grid-cols-12 gap-primary items-start',
-      prize_col: 'xl:col-span-7',
-      staff_col: 'xl:col-span-5',
+      overview_grid: 'grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+      right_stack: 'flex flex-col gap-5 min-w-0',
    },
-   statistic: {
-      wrapper: cx(
-         'grid items-center justify-start gap-2.5 sm:gap-3 p-primary bg-neutral-50 border border-utility-300 rounded-primary shadow-xl',
-         css.statistic_wrapper,
-      ),
-      name: cx('text-16 font-bold text-neutral-950 min-w-0 truncate', css.statistic_name),
-      status: cx(css.statistic_status),
-      prize: themes.badge({ className: css.statistic_prize }),
-      staff: themes.badge({ className: css.statistic_staff }),
-      tools_group: cx('flex items-center gap-2 justify-self-end', css.statistic_tool),
-      tool: themes.badge({ className: 'cursor-pointer hover:bg-neutral-200/70 transition-colors' }),
-      invitation_btn: [
-         'inline-flex items-center gap-x-1.5 px-primary py-1 text-13 font-semibold text-neutral-800',
-         'bg-neutral-50 hover:bg-neutral-100 border border-utility-300 rounded-primary transition-colors cursor-pointer whitespace-nowrap',
-      ].join(' '),
-      reset_btn: [
-         'inline-flex items-center gap-x-1.5 px-primary py-1 text-13 font-semibold text-error-700',
-         'bg-error-50 hover:bg-error-100 border border-error-200 rounded-primary transition-colors cursor-pointer whitespace-nowrap',
-      ].join(' '),
-      icon: themes.icon,
+   summary_panel: {
+      card: 'rounded-xl border border-border bg-card shadow-card overflow-hidden',
+      header: 'flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-3 sm:px-5',
+      title: 'flex min-w-0 items-center gap-2 text-base font-semibold text-foreground',
+      count: 'num rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground',
+      view_all_btn:
+         'inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-xs sm:text-13 font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer',
+      list: 'divide-y divide-border',
+      prize_item: 'flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5',
+      prize_left: 'flex min-w-0 items-center gap-3',
+      prize_thumb:
+         'flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted text-muted-foreground',
+      prize_name: 'truncate text-sm font-medium text-foreground',
+      prize_rank: 'truncate text-xs text-muted-foreground',
+      prize_qty: 'num shrink-0 text-sm font-medium text-muted-foreground',
+      staff_item: 'flex items-center gap-3 px-4 py-2.5 sm:px-5',
+      staff_initials:
+         'flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold text-secondary-foreground uppercase',
+      staff_info: 'min-w-0 flex-1',
+      staff_name: 'truncate text-sm font-medium text-foreground',
+      staff_email: 'truncate text-xs text-muted-foreground',
+      role_pill: themes.role_pill,
+      more_footer: 'border-t border-border px-4 py-2.5 text-xs text-muted-foreground sm:px-5',
+      empty: 'flex flex-col items-center gap-3 px-6 py-9 text-center',
+      empty_icon:
+         'flex size-11 items-center justify-center rounded-full bg-accent text-accent-foreground [&_svg]:size-5',
+      empty_title: 'text-sm font-semibold text-foreground',
+      empty_desc: 'mx-auto mt-1 max-w-xs text-sm text-muted-foreground',
+      create_btn:
+         'inline-flex h-8.5 items-center gap-1.5 rounded-md bg-primary px-3 text-xs sm:text-13 font-medium text-primary-foreground shadow-2xs transition-colors hover:bg-primary-700 cursor-pointer',
    },
 };

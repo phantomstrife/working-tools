@@ -9,6 +9,7 @@ import { useServicesGameLuckyDrawAttendantCheckInBrowser } from '@admin-web/serv
 import { useServicesGameLuckyDrawCheckInStats } from '@admin-web/services/game-lucky-draw/check-in-stats';
 import { useServicesGameLuckyDrawGuardAttendantSearch } from '@admin-web/services/game-lucky-draw/guard-attendant-search';
 import { useServicesGameLuckyDrawGuardAttendantUpdateRepresentative } from '@admin-web/services/game-lucky-draw/guard-attendant-update-representative';
+import { playCheckInSound } from '@admin-web/utilities/check-in-sound';
 
 import {
    CAMERA_RESCAN_EMPTY_FRAMES,
@@ -24,6 +25,11 @@ import {
 import type * as Types from './type';
 
 function playFeedbackTone(kind: 'SUCCESS' | 'ALREADY' | 'ERROR') {
+   if (kind === 'SUCCESS') {
+      playCheckInSound();
+      return;
+   }
+
    try {
       if (typeof window === 'undefined') {
          return;
@@ -64,11 +70,7 @@ function playFeedbackTone(kind: 'SUCCESS' | 'ALREADY' | 'ERROR') {
          osc.stop(now + startOffset + duration);
       };
 
-      if (kind === 'SUCCESS') {
-         scheduleTone(880, 0, 0.08, 'sine', 0.18);
-         scheduleTone(1320, 0.08, 0.08, 'sine', 0.2);
-         window.setTimeout(() => void ctx.close().catch(() => undefined), 250);
-      } else if (kind === 'ALREADY') {
+      if (kind === 'ALREADY') {
          scheduleTone(440, 0, 0.08, 'square', 0.12);
          scheduleTone(440, 0.12, 0.08, 'square', 0.12);
          window.setTimeout(() => void ctx.close().catch(() => undefined), 300);

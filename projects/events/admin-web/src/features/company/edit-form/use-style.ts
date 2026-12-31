@@ -1,8 +1,20 @@
 import { tv } from 'tailwind-variants';
 
 const themes = {
+   trigger: tv({
+      base: 'inline-flex h-8.5 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-xs sm:text-13 font-medium transition-colors cursor-pointer whitespace-nowrap',
+      variants: {
+         variant: {
+            outline: 'border border-border bg-card text-foreground hover:bg-muted',
+            primary: 'bg-primary text-primary-foreground shadow-2xs hover:bg-primary-700',
+         },
+      },
+      defaultVariants: {
+         variant: 'outline',
+      },
+   }),
    modal: tv({
-      base: 'fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-primary bg-neutral-950/50 backdrop-blur-xs',
+      base: 'fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-primary bg-foreground/45 backdrop-blur-[2px]',
       variants: {
          isOpen: {
             true: '',
@@ -12,8 +24,8 @@ const themes = {
    }),
    button: tv({
       base: [
-         'px-primary py-[calc(var(--spacing-primary)/2)] text-center text-14! font-medium text-neutral-50',
-         'bg-neutral-900 rounded-primary hover:bg-neutral-950 transition-colors cursor-pointer',
+         'inline-flex h-9 items-center justify-center rounded-md px-4 text-sm font-medium text-primary-foreground',
+         'bg-primary hover:bg-primary-700 transition-colors cursor-pointer shadow-2xs',
       ],
       variants: {
          disabled: {
@@ -29,25 +41,27 @@ const themes = {
 
 export const useStyle = {
    root: {
-      wrapper: tv({
-         base: 'inline-flex shrink-0 items-center justify-center p-[calc(var(--spacing-primary)/2)] text-neutral-600 bg-neutral-50 border border-utility-200 rounded-primary transition-colors cursor-pointer hover:text-neutral-950 hover:bg-neutral-100',
-      }),
+      wrapper: themes.trigger,
    },
    modal: {
       wrapper: themes.modal,
-      form: 'flex flex-col w-full max-w-2xl max-h-[92dvh] bg-neutral-50 border border-utility-200 rounded-secondary shadow-xl overflow-y-auto',
+      form: 'flex flex-col w-full max-w-2xl max-h-[92dvh] bg-card border border-border rounded-xl shadow-xl overflow-y-auto',
       header: {
-         wrapper: `sticky top-0 z-10 flex items-center justify-between gap-2 px-primary sm:px-secondary py-primary bg-neutral-50 border-b border-utility-200`,
-         title: 'flex flex-wrap items-center gap-2 sm:gap-x-primary text-neutral-950 text-16 sm:text-18 font-semibold',
-         close_button: `shrink-0 p-[calc(var(--spacing-primary)*3/8)] text-neutral-500 rounded-primary transition-colors cursor-pointer hover:text-neutral-900 hover:bg-neutral-100`,
+         wrapper:
+            'sticky top-0 z-10 flex items-center justify-between gap-2 px-5 py-4 bg-card border-b border-border',
+         title: 'flex flex-wrap items-center gap-2 text-foreground text-base sm:text-lg font-semibold',
+         close_button:
+            'shrink-0 inline-flex size-8 items-center justify-center text-muted-foreground rounded-md transition-colors cursor-pointer hover:text-foreground hover:bg-muted',
          close_icon: 'size-4',
       },
       body: {
-         wrapper: 'grid grid-cols-1 sm:grid-cols-2 gap-primary p-primary sm:p-secondary',
+         wrapper: 'grid grid-cols-1 sm:grid-cols-2 gap-4 p-5',
       },
       footer: {
-         wrapper: `flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 px-primary sm:px-secondary py-primary bg-neutral-100/50 border-t border-utility-200`,
-         cancel_button: `px-primary py-[calc(var(--spacing-primary)/2)] text-center text-neutral-700 text-13 font-medium bg-neutral-50 border border-utility-300 rounded-primary transition-colors cursor-pointer hover:bg-neutral-100`,
+         wrapper:
+            'flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 px-5 py-3.5 bg-muted/40 border-t border-border',
+         cancel_button:
+            'inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors cursor-pointer hover:bg-muted',
          save_button: themes.button,
       },
    },

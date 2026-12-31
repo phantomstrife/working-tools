@@ -2,7 +2,7 @@ import { tv } from 'tailwind-variants';
 
 const themes = {
    confirm_button: tv({
-      base: 'px-primary py-[calc(var(--spacing-primary)/2)] text-center text-13 font-semibold text-neutral-50 bg-error-600 rounded-primary hover:bg-error-700 transition-colors cursor-pointer',
+      base: 'inline-flex h-9 items-center justify-center rounded-md px-4 text-sm font-medium text-destructive-foreground bg-destructive hover:opacity-90 transition-opacity cursor-pointer shadow-2xs',
       variants: {
          disabled: {
             true: 'opacity-50 pointer-events-none cursor-not-allowed',
@@ -16,8 +16,8 @@ const themes = {
 };
 
 export const useStyle = {
-   message: 'text-neutral-700 text-14 leading-relaxed',
-   cancel_button: `px-primary py-[calc(var(--spacing-primary)/2)] text-center text-neutral-700 text-13 font-medium bg-neutral-50 border border-utility-300 rounded-primary transition-colors cursor-pointer hover:bg-neutral-100`,
+   message: 'text-foreground/85 text-sm leading-relaxed',
+   cancel_button:
+      'inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors cursor-pointer hover:bg-muted',
    confirm_button: themes.confirm_button,
 };
-

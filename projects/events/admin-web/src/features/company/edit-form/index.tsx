@@ -11,7 +11,7 @@ import { useStyle } from './use-style';
 import type * as Types from './type';
 
 export const CompanyEditForm: AdminWeb.Component<Types.Properties> = (properties) => {
-   const { className } = properties;
+   const { className, triggerLabel, variant = 'outline' } = properties;
 
    const { state, param, func } = useLogic(properties);
    const { root, modal } = useStyle;
@@ -20,10 +20,11 @@ export const CompanyEditForm: AdminWeb.Component<Types.Properties> = (properties
       <>
          <button
             type="button"
-            className={root.wrapper({ className })}
+            className={root.wrapper({ variant, className })}
             onClick={() => func.toggleModal(true)}
          >
-            <Pencil size={18} />
+            <Pencil className="size-3.5 shrink-0" />
+            <span>{triggerLabel ?? func.translate('trigger_label')}</span>
          </button>
          <div
             className={modal.wrapper({ isOpen: state.isModalOpen })}

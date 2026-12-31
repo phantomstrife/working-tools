@@ -1,12 +1,15 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 import { useController } from './use-controller';
 import { useStyle } from './use-style';
 
 import type * as Types from './type';
+
+const emptySubscribe = () => () => {};
 
 const resolveRenderProp = (prop: Types.RenderProp | undefined, close: () => void): Types.ReactNode => {
    if (typeof prop === 'function') {
@@ -20,15 +23,24 @@ export const Modal: AdminWeb.Component<Types.Properties> = (properties) => {
    const { hideCloseButton = false, title, description, footer, children } = properties;
 
    const contentRef = useRef<HTMLDivElement>(null);
+   const isClient = useSyncExternalStore(
+      emptySubscribe,
+      () => true,
+      () => false,
+   );
 
    const { state, func } = useController(properties, contentRef);
    const { style, variable } = useStyle(properties, state);
+
+   if (!isClient) {
+      return null;
+   }
 
    const resolvedTitle = resolveRenderProp(title, func.close);
    const resolvedFooter = resolveRenderProp(footer, func.close);
    const resolvedChildren = resolveRenderProp(children, func.close);
 
-   return (
+   return createPortal(
       <div
          className={style.main.container}
          style={variable}
@@ -67,7 +79,8 @@ export const Modal: AdminWeb.Component<Types.Properties> = (properties) => {
 
             {state.status !== 'init' && resolvedFooter && <div className={style.modal.footer}>{resolvedFooter}</div>}
          </div>
-      </div>
+      </div>,
+      document.body,
    );
 };
 

@@ -3,8 +3,8 @@ import { tv } from 'tailwind-variants';
 const themes = {
    submit_button: tv({
       base: [
-         'px-primary py-[calc(var(--spacing-primary)/2)] text-13 font-semibold text-neutral-50',
-         'bg-neutral-900 rounded-primary hover:bg-neutral-950 transition-colors cursor-pointer',
+         'inline-flex h-9 items-center justify-center rounded-md px-4 text-sm font-medium text-primary-foreground',
+         'bg-primary hover:bg-primary-700 transition-colors cursor-pointer shadow-2xs',
       ],
       variants: {
          disabled: {
@@ -20,12 +20,13 @@ const themes = {
 
 export const modalFormStyle = {
    form: 'flex flex-col',
-   grid: 'grid grid-cols-1 sm:grid-cols-2 gap-primary p-primary sm:p-secondary',
+   grid: 'grid grid-cols-1 sm:grid-cols-2 gap-4 p-5',
    full_span: 'sm:col-span-2',
    footer: {
-      wrapper: `flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 px-primary sm:px-secondary py-primary bg-neutral-100/50 border-t border-utility-200`,
-      cancel_button: `px-primary py-[calc(var(--spacing-primary)/2)] text-center text-neutral-700 text-13 font-medium bg-neutral-50 border border-utility-300 rounded-primary transition-colors cursor-pointer hover:bg-neutral-100`,
+      wrapper:
+         'flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 px-5 py-3.5 bg-muted/40 border-t border-border',
+      cancel_button:
+         'inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors cursor-pointer hover:bg-muted',
       submit_button: themes.submit_button,
    },
 };
-

@@ -2,14 +2,14 @@ import { tv } from 'tailwind-variants';
 
 const themes = {
    root_wrapper: tv({
-      base: 'flex flex-col bg-neutral-50 border border-utility-300 rounded-secondary shadow-sm overflow-hidden min-w-0',
+      base: 'flex flex-col rounded-xl border border-border bg-card shadow-card overflow-hidden min-w-0',
    }),
    live_dot: tv({
-      base: 'size-2 rounded-full shrink-0',
+      base: 'mr-1 shrink-0',
       variants: {
          connected: {
-            true: 'bg-success-500 animate-pulse',
-            false: 'bg-warning-500',
+            true: 'live-dot',
+            false: 'size-2 rounded-full bg-warning animate-pulse',
          },
       },
       defaultVariants: {
@@ -17,11 +17,11 @@ const themes = {
       },
    }),
    live_pill: tv({
-      base: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 text-11 font-semibold rounded-full border shrink-0',
+      base: 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap shrink-0',
       variants: {
          connected: {
-            true: 'bg-success-50 text-success-700 border-success-200',
-            false: 'bg-warning-50 text-warning-700 border-warning-200',
+            true: 'bg-success-soft text-success',
+            false: 'bg-warning-soft text-warning',
          },
       },
       defaultVariants: {
@@ -29,11 +29,11 @@ const themes = {
       },
    }),
    sound_btn: tv({
-      base: 'inline-flex items-center gap-1.5 px-3 py-1.5 text-12 font-semibold rounded-primary border transition-colors cursor-pointer shrink-0',
+      base: 'inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs sm:text-13 font-medium transition-colors cursor-pointer shrink-0',
       variants: {
          active: {
-            true: 'bg-primary-100/60 text-primary-800 border-primary-300 hover:bg-primary-100',
-            false: 'bg-neutral-50 text-neutral-700 border-utility-300 hover:bg-neutral-100 hover:text-neutral-950',
+            true: 'border-primary/40 bg-accent text-accent-foreground hover:bg-accent/80',
+            false: 'border-border bg-card text-foreground hover:bg-muted',
          },
       },
       defaultVariants: {
@@ -41,11 +41,11 @@ const themes = {
       },
    }),
    filter_chip: tv({
-      base: 'inline-flex items-center gap-1.5 px-3 h-9 text-12 font-semibold rounded-primary border transition-colors cursor-pointer whitespace-nowrap',
+      base: 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs sm:text-13 font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring',
       variants: {
          active: {
-            true: 'bg-neutral-900 text-neutral-50 border-neutral-900',
-            false: 'bg-neutral-50 text-neutral-700 border-utility-300 hover:bg-neutral-100 hover:text-neutral-950',
+            true: 'border-primary bg-primary text-primary-foreground',
+            false: 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground',
          },
       },
       defaultVariants: {
@@ -53,11 +53,11 @@ const themes = {
       },
    }),
    row_card: tv({
-      base: 'absolute inset-x-0 flex flex-col justify-between px-3.5 py-2.5 rounded-primary border transition-colors overflow-hidden',
+      base: 'absolute inset-x-0 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-border px-4 py-2.5 sm:px-5 transition-colors overflow-hidden',
       variants: {
          fresh: {
-            true: 'bg-success-50/80 border-success-300 shadow-2xs',
-            false: 'bg-neutral-50 border-utility-200 hover:border-utility-300',
+            true: 'bg-success-soft/55',
+            false: 'bg-card hover:bg-muted/35',
          },
       },
       defaultVariants: {
@@ -65,11 +65,11 @@ const themes = {
       },
    }),
    method_badge: tv({
-      base: 'inline-flex items-center gap-1 px-2 py-0.5 text-11 font-semibold rounded-primary border shrink-0',
+      base: 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap shrink-0',
       variants: {
          method: {
-            QR_SCAN: 'bg-primary-100/50 text-primary-800 border-primary-200',
-            MANUAL_SEARCH: 'bg-neutral-100 text-neutral-700 border-utility-300',
+            QR_SCAN: 'bg-success-soft text-success',
+            MANUAL_SEARCH: 'bg-muted text-muted-foreground',
          },
       },
       defaultVariants: {
@@ -77,7 +77,7 @@ const themes = {
       },
    }),
    load_more_btn: tv({
-      base: 'inline-flex items-center justify-center gap-1.5 px-4 py-2 text-12 font-semibold rounded-primary border border-utility-300 bg-neutral-50 text-neutral-800 hover:bg-neutral-100 transition-colors cursor-pointer',
+      base: 'inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer',
       variants: {
          disabled: {
             true: 'opacity-50 pointer-events-none cursor-not-allowed',
@@ -95,78 +95,74 @@ export const useStyle = {
       wrapper: themes.root_wrapper,
    },
    header: {
-      wrapper:
-         'flex flex-wrap items-center justify-between gap-3 px-primary sm:px-[calc(var(--spacing-primary)*5/4)] py-primary bg-neutral-100/30 border-b border-utility-300',
-      title_group: 'flex flex-wrap items-center gap-2.5 min-w-0',
-      title: 'text-16 font-bold text-neutral-900',
+      wrapper: 'flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-3 sm:px-5',
+      title_group: 'flex min-w-0 items-center gap-2',
+      title: 'text-base font-semibold text-foreground',
       live_pill: themes.live_pill,
       live_dot: themes.live_dot,
       actions: 'flex items-center gap-2 shrink-0',
       sound_btn: themes.sound_btn,
    },
    stats: {
-      wrapper:
-         'grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 px-primary sm:px-[calc(var(--spacing-primary)*5/4)] py-3 bg-neutral-50 border-b border-utility-200',
-      item: 'flex flex-col gap-1 px-3 py-2.5 bg-neutral-100/60 border border-utility-200 rounded-primary min-w-0',
-      label: 'text-11 font-semibold uppercase tracking-wider text-neutral-500 truncate',
-      value: 'text-20 font-bold text-neutral-950 leading-none',
-      value_success: 'text-20 font-bold text-success-600 leading-none',
+      wrapper: 'grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 px-4 sm:px-5 py-3 bg-card border-b border-border',
+      item: 'flex flex-col gap-1 px-3 py-2.5 bg-muted/50 border border-border rounded-lg min-w-0',
+      label: 'text-xs font-medium text-muted-foreground truncate',
+      value: 'num text-xl font-semibold text-foreground leading-none',
+      value_success: 'num text-xl font-semibold text-primary leading-none',
       rate_row: 'flex items-center justify-between gap-2',
-      progress_track: 'w-full h-1.5 bg-neutral-200 rounded-full overflow-hidden mt-1',
-      progress_fill: 'h-full bg-success-500 transition-all duration-300',
+      progress_track: 'w-full h-1.5 bg-muted rounded-full overflow-hidden mt-1',
+      progress_fill: 'h-full bg-primary transition-all duration-300',
    },
    controls: {
-      wrapper:
-         'flex flex-col gap-2.5 px-primary sm:px-[calc(var(--spacing-primary)*5/4)] py-3 bg-neutral-50 border-b border-utility-300',
-      top_row: 'flex flex-col lg:flex-row lg:items-center gap-2.5',
+      wrapper: 'flex flex-col gap-3 border-b border-border px-4 py-3 sm:px-5',
       search_box:
-         'flex-1 flex items-center gap-2.5 px-3 h-10 bg-neutral-100 border border-utility-300 rounded-primary focus-within:border-primary-500 focus-within:bg-neutral-50 transition-colors min-w-0',
-      search_icon: 'size-4 text-neutral-400 shrink-0',
-      search_input: 'w-full min-w-0 text-13 text-neutral-950 bg-transparent placeholder:text-neutral-400',
-      clear_btn: 'text-neutral-400 hover:text-neutral-700 cursor-pointer shrink-0',
+         'relative flex items-center h-9 rounded-md border border-input bg-card px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/20 transition-colors min-w-0',
+      search_icon: 'size-4 text-muted-foreground shrink-0 mr-2',
+      search_input: 'w-full min-w-0 text-sm text-foreground bg-transparent placeholder:text-muted-foreground',
+      clear_btn: 'text-muted-foreground hover:text-foreground cursor-pointer shrink-0 ml-1',
       chips_row: 'flex flex-wrap items-center gap-1.5',
       filter_chip: themes.filter_chip,
-      filter_summary: 'flex items-center justify-between gap-2 text-12 text-neutral-500',
-      reset_filters_btn: 'text-12 font-semibold text-primary-600 hover:text-primary-800 cursor-pointer',
+      filter_summary: 'flex items-center justify-between gap-2 text-xs text-muted-foreground',
+      reset_filters_btn: 'text-xs font-medium text-primary hover:underline cursor-pointer',
    },
    feed: {
-      outer: 'relative flex flex-col bg-neutral-100/40',
+      outer: 'relative flex flex-col bg-card',
       unread_pill: [
          'absolute top-3 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1.5 px-3.5 py-1.5',
-         'text-12 font-bold text-neutral-50 bg-primary-600 hover:bg-primary-700 rounded-full shadow-md cursor-pointer transition-colors',
+         'text-xs font-semibold text-primary-foreground bg-primary hover:bg-primary-700 rounded-full shadow-md cursor-pointer transition-colors',
       ].join(' '),
-      viewport: 'overflow-y-auto px-primary sm:px-[calc(var(--spacing-primary)*5/4)] py-3 h-135',
+      viewport: 'overflow-y-auto h-135',
       runway: 'relative w-full',
       empty_state:
-         'flex flex-col items-center justify-center gap-2 h-80 px-primary text-center text-14 font-medium text-neutral-500',
-      loading_spinner: 'size-5 text-primary-600 animate-spin',
+         'flex flex-col items-center justify-center gap-3 px-6 py-12 text-center text-sm text-muted-foreground',
+      empty_icon_circle:
+         'flex size-11 items-center justify-center rounded-full bg-accent text-accent-foreground [&_svg]:size-5',
+      empty_title: 'text-sm font-semibold text-foreground',
+      empty_desc: 'mx-auto mt-0.5 max-w-sm text-sm text-muted-foreground',
+      loading_spinner: 'size-5 text-primary animate-spin',
       row_card: themes.row_card,
-      row_top: 'flex items-center justify-between gap-3 min-w-0',
-      row_name_group: 'flex items-center gap-2 min-w-0',
-      row_name: 'text-14 font-bold text-neutral-950 truncate',
+      col_time: 'col-span-2 flex items-baseline gap-2 sm:col-span-1 sm:block',
+      time_exact: 'num text-sm font-semibold text-foreground',
+      time_relative: 'text-xs text-muted-foreground truncate',
+      col_main: 'min-w-0',
+      name_row: 'flex items-center gap-1.5 min-w-0',
+      row_name: 'truncate text-sm font-semibold text-foreground',
       fresh_badge:
-         'inline-flex items-center px-1.5 py-0.5 text-10 font-bold uppercase bg-success-600 text-neutral-50 rounded-primary shrink-0',
-      ticket_badge:
-         'inline-flex px-2 py-0.5 font-mono text-12 font-bold text-neutral-800 bg-neutral-100 border border-utility-300 rounded-primary shrink-0',
-      row_time_line: 'flex items-center justify-between gap-3 min-w-0 text-12 text-neutral-500',
-      time_left: 'flex items-center gap-1.5 min-w-0 truncate',
-      time_exact: 'font-mono font-semibold text-neutral-700 shrink-0',
-      time_relative: 'text-neutral-500 truncate',
-      badges_right: 'flex items-center gap-1.5 shrink-0',
-      method_badge: themes.method_badge,
-      accommodation_badge:
-         'inline-flex items-center gap-1 px-2 py-0.5 text-11 font-semibold bg-warning-50 text-warning-800 border border-warning-200 rounded-primary shrink-0',
-      row_org_line: 'flex items-center gap-1.5 min-w-0 text-12 text-neutral-600',
-      org_icon: 'size-3.5 text-neutral-400 shrink-0',
-      org_text: 'truncate',
-      row_extra_line: 'flex items-center gap-2 min-w-0 pt-0.5',
+         'inline-flex items-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary-foreground shrink-0',
+      org_text: 'truncate text-xs sm:text-sm text-muted-foreground',
+      pills_row: 'mt-1.5 flex flex-wrap gap-1',
       rep_pill:
-         'inline-flex items-center gap-1 px-2 py-0.5 text-11 font-medium text-info-800 bg-info-50 border border-info-200 rounded-primary truncate max-w-full',
+         'inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning truncate max-w-60',
+      accommodation_pill:
+         'inline-flex items-center gap-1 rounded-full bg-info-soft px-2 py-0.5 text-xs font-medium text-info shrink-0',
       sale_pill:
-         'inline-flex items-center gap-1 px-2 py-0.5 text-11 font-medium text-question-800 bg-question-50 border border-question-200 rounded-primary truncate shrink-0 max-w-64',
+         'inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground truncate max-w-48',
+      col_right: 'flex shrink-0 flex-col items-end gap-1',
+      ticket_text: 'num text-sm font-medium text-foreground',
+      method_badge: themes.method_badge,
       footer:
-         'flex flex-col sm:flex-row items-center justify-between gap-2.5 px-primary sm:px-[calc(var(--spacing-primary)*5/4)] py-3 bg-neutral-100/60 border-t border-utility-300',
-      footer_meta: 'text-13 text-neutral-500',
+         'flex flex-wrap items-center justify-between gap-2.5 border-t border-border px-4 py-2.5 sm:px-5 text-sm text-muted-foreground',
+      footer_meta: 'text-sm text-muted-foreground',
       load_more_btn: themes.load_more_btn,
    },
 };

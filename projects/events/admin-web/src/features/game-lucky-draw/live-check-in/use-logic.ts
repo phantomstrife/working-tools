@@ -5,6 +5,7 @@ import { useDeepState } from '@admin-web/hooks/deep-state';
 import { useTranslate } from '@admin-web/locale';
 import { useServicesGameLuckyDrawCheckInStats } from '@admin-web/services/game-lucky-draw/check-in-stats';
 import { useServicesGameLuckyDrawRecentCheckIns } from '@admin-web/services/game-lucky-draw/recent-check-ins';
+import { playCheckInSound } from '@admin-web/utilities/check-in-sound';
 
 import {
    getVirtualRowSlotHeight,
@@ -26,49 +27,6 @@ import type * as Types from './type';
 const EPOCH_ZERO_ISO = '1970-01-01T00:00:00.000Z';
 
 let liveChannelInstanceSeq = 0;
-
-function playLiveArrivalChime() {
-   try {
-      if (typeof window === 'undefined') {
-         return;
-      }
-
-      const AudioContextClass =
-         window.AudioContext ||
-         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-
-      if (!AudioContextClass) {
-         return;
-      }
-
-      const ctx = new AudioContextClass();
-      const now = ctx.currentTime;
-
-      const playNote = (frequency: number, offset: number, duration: number) => {
-         const osc = ctx.createOscillator();
-         const gain = ctx.createGain();
-
-         osc.type = 'sine';
-         osc.frequency.setValueAtTime(frequency, now + offset);
-
-         gain.gain.setValueAtTime(0.0001, now + offset);
-         gain.gain.exponentialRampToValueAtTime(0.1, now + offset + 0.015);
-         gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + duration);
-
-         osc.connect(gain);
-         gain.connect(ctx.destination);
-
-         osc.start(now + offset);
-         osc.stop(now + offset + duration);
-      };
-
-      playNote(784, 0, 0.07);
-      playNote(1046.5, 0.07, 0.09);
-      window.setTimeout(() => void ctx.close().catch(() => undefined), 260);
-   } catch {
-      // Ignore Web Audio errors when autoplay is restricted
-   }
-}
 
 function compareCheckedInDesc(a: Types.Attendant, b: Types.Attendant): number {
    const timeA = a.checked_in_at ? Date.parse(a.checked_in_at) : 0;
@@ -342,7 +300,7 @@ export function useLogic(
          }
 
          if (freshArrivalsCount > 0 && isSoundEnabledRef.current) {
-            playLiveArrivalChime();
+            playCheckInSound();
          }
 
          if (hasOlderInsertion) {
@@ -789,7 +747,7 @@ export function useLogic(
       setStateRaw((prev) => {
          const nextEnabled = !prev.isSoundEnabled;
          if (nextEnabled) {
-            playLiveArrivalChime();
+            playCheckInSound();
          }
          return {
             ...prev,

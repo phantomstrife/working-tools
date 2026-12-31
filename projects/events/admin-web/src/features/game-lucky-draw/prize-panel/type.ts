@@ -2,6 +2,7 @@ import type { Ref } from 'react';
 
 export interface ImperativeHandle {
    manualRefresh: () => Promise<void>;
+   openCreateModal: () => void;
 }
 
 export interface Properties {

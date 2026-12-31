@@ -2,9 +2,9 @@ import type * as Types from './type';
 
 export const LIVE_CHECK_IN_PAGE_SIZE = 50;
 
-export const VIRTUAL_ROW_GAP_PX = 8;
-export const VIRTUAL_ROW_BASE_HEIGHT_PX = 98;
-export const VIRTUAL_ROW_EXTENDED_HEIGHT_PX = 124;
+export const VIRTUAL_ROW_GAP_PX = 0;
+export const VIRTUAL_ROW_BASE_HEIGHT_PX = 76;
+export const VIRTUAL_ROW_EXTENDED_HEIGHT_PX = 104;
 export const VIRTUAL_OVERSCAN_COUNT = 5;
 export const VIRTUAL_DEFAULT_VIEWPORT_HEIGHT_PX = 520;
 
@@ -17,7 +17,8 @@ export const TOP_STICKY_SCROLL_THRESHOLD_PX = 24;
 
 export const hasExtendedAttendantRow = (attendant: Types.Attendant): boolean => {
    return Boolean(
-      attendant.representative?.trim() ||
+      attendant.accommodation ||
+         attendant.representative?.trim() ||
          attendant.representative_phone?.trim() ||
          attendant.sale_in_charge?.trim(),
    );

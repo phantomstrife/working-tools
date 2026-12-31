@@ -3,22 +3,22 @@ import { tv } from 'tailwind-variants';
 const themes = {
    status: tv({
       slots: {
-         wrapper: 'flex items-center gap-[calc(var(--spacing-primary)/2)] px-primary py-1 rounded-full',
-         dot: 'size-1.5 rounded-full',
+         wrapper: 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 whitespace-nowrap',
+         dot: 'size-1.5 rounded-full shrink-0',
       },
       variants: {
          status: {
             ACTIVE: {
-               wrapper: 'bg-success-100 text-success-700',
-               dot: 'bg-success-500 animate-pulse',
+               wrapper: 'bg-success-soft text-success',
+               dot: 'bg-live',
             },
             INACTIVE: {
-               wrapper: 'bg-error-100 text-error-700',
-               dot: 'bg-error-500',
+               wrapper: 'bg-destructive-soft text-destructive',
+               dot: 'bg-destructive',
             },
             SUSPENDED: {
-               wrapper: 'bg-neutral-200 text-neutral-950',
-               dot: 'bg-neutral-500',
+               wrapper: 'bg-muted text-muted-foreground',
+               dot: 'bg-muted-foreground',
             },
          },
       },
@@ -31,6 +31,6 @@ const themes = {
 export const useStyle = {
    root: themes.status,
    info: {
-      text: 'text-11 font-semibold capitalize',
+      text: 'text-xs font-medium capitalize',
    },
 };

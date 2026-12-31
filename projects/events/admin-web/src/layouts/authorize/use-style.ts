@@ -3,15 +3,15 @@ import { tv } from 'tailwind-variants';
 export const useStyle = {
    root: {
       wrapper: tv({
-         base: 'flex items-center justify-center min-h-screen px-primary py-secondary',
+         base: 'relative flex items-center justify-center min-h-screen px-4 py-8 bg-background',
       }),
    },
    content: {
       wrapper: tv({
          base: [
-            'w-full max-w-130 p-primary sm:p-[calc(var(--spacing-primary)*2)] shadow-xl',
-            'bg-neutral-50 bg-linear-to-b from-info-50 to-neutral-50',
-            'border border-utility-300 rounded-[calc(var(--radius-primary)*4)]',
+            'relative z-10 w-full max-w-md p-6 sm:p-8 shadow-xl',
+            'bg-card/95 backdrop-blur-md',
+            'border border-border rounded-2xl',
          ],
       }),
    },

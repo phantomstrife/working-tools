@@ -79,12 +79,20 @@ export function useLogic(properties: Types.Properties) {
       });
    }, [gameId, state.page, state.pageSize, state.debouncedSearch, state.filter, setState]);
 
+   const handleAssign = useCallback(() => {
+      setState({
+         targetStaff: null,
+      });
+      modalActions.openModal(MODAL_ID.STAFF_FORM);
+   }, [modalActions, setState]);
+
    useImperativeHandle(
       ref,
       () => ({
          manualRefresh: handleSearch,
+         openAssignModal: handleAssign,
       }),
-      [handleSearch],
+      [handleAssign, handleSearch],
    );
 
    useEffect(() => {
@@ -131,13 +139,6 @@ export function useLogic(properties: Types.Properties) {
          page: 1,
          pageSize: nextPageSize,
       });
-   };
-
-   const handleAssign = () => {
-      setState({
-         targetStaff: null,
-      });
-      modalActions.openModal(MODAL_ID.STAFF_FORM);
    };
 
    const handleEdit = (member: Types.StaffMember) => {

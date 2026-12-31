@@ -4,7 +4,7 @@ import { ROUTE, IS_ROUTE } from '@admin-web/routes/constants';
 import { useServicesUserRead } from '@admin-web/services/user/read/server';
 
 export const config = {
-   matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+   matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|wav|mp3|ogg)$).*)'],
 };
 
 export async function proxy(request: AdminWeb.Router.Proxy_Request) {

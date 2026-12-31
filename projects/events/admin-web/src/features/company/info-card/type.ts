@@ -1,7 +1,6 @@
-import type { LucideIcon } from 'lucide-react';
-
 export interface Properties {
    company: Company;
+   onCompanyChange?: (company: Company) => void;
 }
 
 export interface State {
@@ -10,10 +9,10 @@ export interface State {
 
 export type Company = AdminWeb.Database.Company;
 
-export interface Contact {
-   Icon: LucideIcon;
+export interface ProfileField {
+   key: 'industry' | 'tax_code' | 'contact_person' | 'contact_email' | 'contact_phone' | 'address';
    label: string;
    value: string | null;
-   tone: 'primary' | 'info' | 'success' | 'warning';
    copyable?: boolean;
+   spanFull?: boolean;
 }

@@ -2,11 +2,11 @@ import { tv } from 'tailwind-variants';
 
 const themes = {
    submit_btn: tv({
-      base: 'w-full inline-flex items-center justify-center gap-x-2 px-secondary py-2.5 text-14 font-semibold rounded-primary transition-colors cursor-pointer',
+      base: 'w-full inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors cursor-pointer shadow-2xs',
       variants: {
          disabled: {
-            true: 'bg-neutral-300 text-neutral-500 cursor-not-allowed pointer-events-none',
-            false: 'bg-neutral-900 text-neutral-50 hover:bg-neutral-950',
+            true: 'bg-muted text-muted-foreground cursor-not-allowed pointer-events-none',
+            false: 'bg-primary text-primary-foreground hover:bg-primary-700',
          },
       },
       defaultVariants: {
@@ -17,21 +17,21 @@ const themes = {
 
 export const useStyle = {
    root: {
-      wrapper: 'flex items-center justify-center min-h-[calc(100dvh-10rem)] py-secondary',
-      card: 'w-full max-w-120 flex flex-col gap-y-secondary p-secondary bg-neutral-50 border border-utility-200 rounded-secondary shadow-xs',
-      header: 'flex flex-col gap-y-1',
-      title: 'text-20 font-bold text-neutral-950',
-      description: 'text-13 text-neutral-500',
-      form: 'flex flex-col gap-y-primary',
-      field: 'flex flex-col gap-y-1.5',
-      label: 'flex items-center gap-x-1.5 text-12 font-semibold text-neutral-700',
+      wrapper: 'flex items-center justify-center min-h-[calc(100dvh-10rem)] py-6',
+      card: 'w-full max-w-md flex flex-col gap-5 p-6 bg-card border border-border rounded-xl shadow-card',
+      header: 'flex flex-col gap-1',
+      title: 'text-xl font-semibold tracking-tight text-foreground',
+      description: 'text-sm text-muted-foreground',
+      form: 'flex flex-col gap-4',
+      field: 'flex flex-col gap-1.5',
+      label: 'flex items-center gap-1.5 text-xs font-medium text-foreground',
       select:
-         'w-full px-3 py-2.5 text-14 text-neutral-950 bg-neutral-100 border border-utility-300 rounded-primary focus:outline-none focus:border-primary-500 focus:bg-neutral-50 transition-colors cursor-pointer',
+         'w-full h-10 px-3 text-sm text-foreground bg-card border border-input rounded-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-ring/20 transition-colors cursor-pointer',
       submit: themes.submit_btn,
-      empty: 'flex flex-col items-center justify-center gap-y-3 py-8 text-center',
-      empty_icon: 'flex items-center justify-center w-12 h-12 bg-neutral-100 text-neutral-600 rounded-secondary',
+      empty: 'flex flex-col items-center justify-center gap-3 py-8 text-center',
+      empty_icon: 'flex items-center justify-center size-11 bg-accent text-accent-foreground rounded-full',
       loading_icon: 'animate-spin',
-      empty_title: 'text-16 font-bold text-neutral-950',
-      empty_description: 'text-13 text-neutral-500',
+      empty_title: 'text-base font-semibold text-foreground',
+      empty_description: 'text-sm text-muted-foreground',
    },
 };

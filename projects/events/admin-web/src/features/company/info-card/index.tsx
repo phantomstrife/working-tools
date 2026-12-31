@@ -1,12 +1,10 @@
 'use client';
 
-import { Briefcase, Building2, Hash, Mail, MapPin, Phone, User } from 'lucide-react';
-
-import { CompanyEditForm } from '@admin-web/features/company/edit-form';
+import { Building2, CircleAlert } from 'lucide-react';
 
 import { CopyButton } from '@admin-web/components/copy-button';
 import { StatusBadge } from '@admin-web/components/status-badge';
-import { MetaPill } from '@admin-web/components/meta-pill';
+import { CompanyEditForm } from '@admin-web/features/company/edit-form';
 
 import { useLogic } from './use-logic';
 import { useStyle } from './use-style';
@@ -15,102 +13,135 @@ import type * as Types from './type';
 
 export const CompanyInfoCard: AdminWeb.Component<Types.Properties> = (properties) => {
    const { state, func } = useLogic(properties);
-   const { root, header, body } = useStyle;
+   const { root, header, completeness, fields } = useStyle;
 
-   const contacts: Types.Contact[] = [
+   const profileFields: Types.ProfileField[] = [
       {
-         Icon: User,
+         key: 'industry',
+         label: func.translate('industry'),
+         value: state.company.industry,
+      },
+      {
+         key: 'tax_code',
+         label: func.translate('tax_code'),
+         value: state.company.tax_code,
+         copyable: true,
+      },
+      {
+         key: 'contact_person',
          label: func.translate('contact_person'),
          value: state.company.contact_person,
-         tone: 'primary',
       },
       {
-         Icon: Mail,
+         key: 'contact_email',
          label: func.translate('contact_email'),
          value: state.company.contact_email,
-         tone: 'info',
          copyable: true,
       },
       {
-         Icon: Phone,
+         key: 'contact_phone',
          label: func.translate('contact_phone'),
          value: state.company.contact_phone,
-         tone: 'success',
          copyable: true,
       },
       {
-         Icon: MapPin,
+         key: 'address',
          label: func.translate('contact_address'),
          value: state.company.address,
-         tone: 'warning',
       },
    ];
 
+   const missingFields = profileFields.filter((field) => !field.value?.trim());
+   const filledCount = profileFields.length - missingFields.length;
+
    return (
-      <div className={root.wrapper}>
-         <div className={root.accent_bar({ status: state.company.status ?? 'SUSPENDED' })} />
+      <section className={root.wrapper}>
          <div className={header.wrapper}>
-            <div className={header.logo.wrapper}>
-               {state.company.logo_url ? (
-                  <img
-                     src={state.company.logo_url}
-                     className={header.logo.image}
-                     width={120}
-                     height={120}
-                     alt={state.company.name}
-                  />
-               ) : (
-                  <Building2 className={header.logo.icon} />
-               )}
+            <div className={header.left}>
+               <span className={header.logo_box}>
+                  {state.company.logo_url ? (
+                     <img
+                        src={state.company.logo_url}
+                        className={header.logo_img}
+                        width={48}
+                        height={48}
+                        alt={state.company.name}
+                     />
+                  ) : (
+                     <Building2
+                        className={header.logo_icon}
+                        aria-hidden
+                     />
+                  )}
+               </span>
+               <div className={header.title_group}>
+                  <h2 className={header.name}>{state.company.name}</h2>
+                  <StatusBadge
+                     className="w-fit"
+                     status={state.company.status ?? 'SUSPENDED'}
+                  >
+                     {func.translate(`statuses.${state.company.status ?? 'SUSPENDED'}`)}
+                  </StatusBadge>
+               </div>
             </div>
-            <h2 className={header.name}>{state.company.name}</h2>
-            <StatusBadge
-               className={header.badge}
-               status={state.company.status ?? 'SUSPENDED'}
-            />
-            <MetaPill
-               className={header.industry}
-               Icon={Briefcase}
-               label={func.translate('industry')}
-               value={state.company.industry || func.translate('not_specified')}
-            />
-            <MetaPill
-               className={header.tax}
-               Icon={Hash}
-               label={func.translate('tax_code')}
-               value={state.company.tax_code || func.translate('not_specified')}
-               copyable
-            />
+
             <CompanyEditForm
-               className={header.action}
                company={state.company}
-               onUpdate={(updatedCompany) => func.setState({ company: updatedCompany })}
+               triggerLabel={func.translate('update')}
+               onUpdate={func.handleCompanyUpdated}
             />
          </div>
 
-         <div className={body.wrapper}>
-            {contacts.map((contact) => {
-               const { Icon, label, tone, value, copyable } = contact;
+         {missingFields.length > 0 && (
+            <div className={completeness.banner}>
+               <div className={completeness.left}>
+                  <CircleAlert
+                     className={completeness.icon}
+                     aria-hidden
+                  />
+                  <div className="min-w-0">
+                     <p className={completeness.title}>
+                        {func.translate('completeness_title', {
+                           filled: filledCount,
+                           total: profileFields.length,
+                        })}
+                     </p>
+                     <p className={completeness.desc}>
+                        {func.translate('completeness_missing', {
+                           fields: missingFields.map((f) => f.label.toLowerCase()).join(', '),
+                        })}
+                     </p>
+                  </div>
+               </div>
+
+               <CompanyEditForm
+                  variant="primary"
+                  className="self-start sm:self-auto"
+                  company={state.company}
+                  triggerLabel={func.translate('complete_action')}
+                  onUpdate={func.handleCompanyUpdated}
+               />
+            </div>
+         )}
+
+         <dl className={fields.grid}>
+            {profileFields.map((field) => {
+               const hasValue = Boolean(field.value?.trim());
 
                return (
                   <div
-                     key={`contact-${label}-${value}`}
-                     className={body.item.wrapper}
+                     key={field.key}
+                     className={fields.item({ spanFull: Boolean(field.spanFull) })}
                   >
-                     <div className={body.item.icon({ tone })}>
-                        <Icon size={18} />
-                     </div>
-                     <div className={body.content.wrapper}>
-                        <span className={body.content.label}>{label}</span>
-                        <span className={body.content.value({ isEmpty: !value })}>
-                           {value || func.translate('not_specified')}
-                           {copyable && value && <CopyButton value={value} />}
-                        </span>
-                     </div>
+                     <dt className={fields.label}>{field.label}</dt>
+                     <dd className={fields.value({ isEmpty: !hasValue })}>
+                        <span className="truncate">{hasValue ? field.value : func.translate('not_specified')}</span>
+                        {field.copyable && hasValue && field.value && <CopyButton value={field.value} />}
+                     </dd>
                   </div>
                );
             })}
-         </div>
-      </div>
+         </dl>
+      </section>
    );
 };

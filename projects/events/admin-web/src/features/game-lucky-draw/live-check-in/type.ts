@@ -19,6 +19,7 @@ export interface Properties {
    ref?: React.Ref<ImperativeHandle>;
    gameId: string;
    isActive?: boolean;
+   hideStats?: boolean;
    onStatsChange?: (snapshot: Live_Stats_Snapshot) => void;
    className?: string;
 }

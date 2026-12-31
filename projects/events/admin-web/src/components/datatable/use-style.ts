@@ -2,12 +2,11 @@ import { tv } from 'tailwind-variants';
 
 const themes = {
    button: tv({
-      base: 'inline-flex items-center gap-[calc(var(--spacing-primary)*3/8)] py-[calc(var(--spacing-primary)*3/8)] text-13 font-semibold rounded-primary shadow-sm transition-colors cursor-pointer',
+      base: 'inline-flex h-8.5 items-center gap-1.5 rounded-md px-3 text-xs sm:text-13 font-medium transition-colors cursor-pointer whitespace-nowrap',
       variants: {
          variant: {
-            primary: 'px-[calc(var(--spacing-primary)*7/8)] text-neutral-50 bg-neutral-900 hover:bg-neutral-950',
-            secondary:
-               'px-[calc(var(--spacing-primary)*3/4)] text-neutral-800 bg-neutral-50 border border-utility-300 hover:bg-neutral-100',
+            primary: 'bg-primary text-primary-foreground shadow-2xs hover:bg-primary-700',
+            secondary: 'border border-border bg-card text-foreground hover:bg-muted',
          },
          disabled: {
             true: 'opacity-50 pointer-events-none cursor-not-allowed',
@@ -20,7 +19,7 @@ const themes = {
       },
    }),
    table_th: tv({
-      base: 'px-[calc(var(--spacing-primary)*5/4)] py-[calc(var(--spacing-primary)*3/4)] text-neutral-600 text-11 font-bold uppercase',
+      base: 'h-10 px-4 text-xs font-medium text-muted-foreground align-middle',
       variants: {
          align: {
             left: 'text-left',
@@ -33,10 +32,10 @@ const themes = {
       },
    }),
    table_tr: tv({
-      base: 'transition-colors hover:bg-neutral-100/60',
+      base: 'border-b border-border last:border-b-0 transition-colors hover:bg-muted/50',
       variants: {
          selected: {
-            true: 'bg-primary-100/30 hover:bg-primary-100/50',
+            true: 'bg-accent/50 hover:bg-accent/70',
             false: '',
          },
       },
@@ -45,7 +44,7 @@ const themes = {
       },
    }),
    table_td: tv({
-      base: 'align-middle px-[calc(var(--spacing-primary)*5/4)] h-12',
+      base: 'align-middle px-4 py-2.5 h-12',
       variants: {
          align: {
             left: 'text-left',
@@ -53,8 +52,8 @@ const themes = {
             right: 'text-right',
          },
          emphasis: {
-            true: 'text-neutral-900 text-14 font-semibold',
-            false: 'text-neutral-600 text-13',
+            true: 'text-foreground text-sm font-medium',
+            false: 'text-foreground/85 text-13',
          },
       },
       defaultVariants: {
@@ -63,7 +62,7 @@ const themes = {
       },
    }),
    checkbox: tv({
-      base: 'size-4 rounded-sm border-utility-300 accent-neutral-900 cursor-pointer',
+      base: 'size-4 rounded-sm border-input accent-primary cursor-pointer',
       variants: {
          disabled: {
             true: 'opacity-40 cursor-not-allowed pointer-events-none',
@@ -75,15 +74,27 @@ const themes = {
       },
    }),
    page_button: tv({
-      base: 'p-[calc(var(--spacing-primary)*3/8)] rounded-primary border border-utility-300 bg-neutral-50 transition-colors',
+      base: 'inline-flex size-8 items-center justify-center rounded-md border border-border bg-card transition-colors',
       variants: {
          disabled: {
-            true: 'text-neutral-400 cursor-not-allowed pointer-events-none',
-            false: 'text-neutral-700 hover:bg-neutral-100 cursor-pointer',
+            true: 'text-muted-foreground/40 cursor-not-allowed pointer-events-none',
+            false: 'text-foreground hover:bg-muted cursor-pointer',
          },
       },
       defaultVariants: {
          disabled: false,
+      },
+   }),
+   column_btn: tv({
+      base: 'inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-13 font-medium transition-colors cursor-pointer whitespace-nowrap',
+      variants: {
+         hasHidden: {
+            true: 'border-primary/40 bg-accent/60 text-accent-foreground hover:bg-accent',
+            false: 'border-border bg-card text-foreground hover:bg-muted',
+         },
+      },
+      defaultVariants: {
+         hasHidden: false,
       },
    }),
 };
@@ -91,73 +102,106 @@ const themes = {
 export const useStyle = {
    root: {
       wrapper: tv({
-         base: 'flex flex-col bg-neutral-50 border border-utility-300 rounded-secondary shadow-sm overflow-hidden',
+         base: 'flex flex-col rounded-xl border border-border bg-card shadow-card',
       }),
    },
    header: {
-      wrapper: `flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-primary px-primary sm:px-[calc(var(--spacing-primary)*5/4)] py-primary bg-neutral-100/30 border-b border-utility-300`,
+      wrapper:
+         'flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5',
       title: {
-         wrapper: 'flex flex-wrap items-center gap-[calc(var(--spacing-primary)*5/8)]',
-         text: 'text-neutral-900 text-16 font-bold',
-         badge: 'inline-flex items-center px-[calc(var(--spacing-primary)/2)] h-6 text-neutral-700 text-12 font-semibold bg-neutral-200 rounded-primary',
-         selected_badge: `inline-flex items-center gap-[calc(var(--spacing-primary)/4)] px-[calc(var(--spacing-primary)/2)] h-6 text-primary-700 text-12 font-semibold bg-primary-100 border border-primary-200 rounded-primary`,
-         clear_button: 'inline-flex items-center text-primary-700 hover:text-primary-950 cursor-pointer',
+         wrapper: 'flex flex-wrap items-center gap-2',
+         text: 'text-base font-semibold text-foreground',
+         badge: 'num inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground',
+         selected_badge:
+            'num inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground',
+         clear_button: 'inline-flex items-center text-accent-foreground/80 hover:text-accent-foreground cursor-pointer',
          clear_icon: 'size-3.5',
       },
       tools: {
-         wrapper: 'flex flex-wrap items-center gap-[calc(var(--spacing-primary)/2)]',
+         wrapper: 'flex flex-wrap items-center gap-1.5 sm:gap-2',
          button: themes.button,
-         icon: 'size-4',
+         icon: 'size-3.5 shrink-0',
          label: 'text-13',
       },
    },
    toolbar: {
-      wrapper: `flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 px-primary sm:px-[calc(var(--spacing-primary)*5/4)] py-primary bg-neutral-50 border-b border-utility-300`,
+      wrapper:
+         'flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 border-b border-border px-4 py-3 sm:px-5',
       search: {
-         wrapper: 'relative flex-1 min-w-0',
-         icon: 'absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-neutral-400 pointer-events-none',
-         input: 'pl-[calc(var(--spacing-primary)*2.5)] pr-[calc(var(--spacing-primary)*2)] w-full h-10 text-neutral-950 text-13 bg-neutral-100 border border-utility-300 rounded-primary transition-all focus:outline-none focus:border-primary-500 focus:bg-neutral-50 focus:ring-2 focus:ring-primary-500/20',
+         wrapper: 'relative flex-1 min-w-52',
+         icon: 'pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground',
+         input: 'h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-primary focus:bg-card focus:ring-2 focus:ring-ring/20',
       },
       filter: {
-         wrapper: 'flex flex-wrap items-center gap-[calc(var(--spacing-primary)*3/4)] w-full sm:w-auto',
-         select: `w-full sm:w-auto px-[calc(var(--spacing-primary)*3/4)] h-10 text-13 font-medium bg-neutral-50 border border-utility-300 rounded-primary appearance-none cursor-pointer focus:outline-none`,
+         wrapper: 'flex flex-wrap items-center gap-2 w-full sm:w-auto',
+         select:
+            'h-9 w-full sm:w-auto rounded-md border border-input bg-card px-3 text-13 font-medium text-foreground transition-colors hover:bg-muted/40 focus:border-primary cursor-pointer',
+      },
+      columns: {
+         wrapper: 'relative shrink-0',
+         trigger: themes.column_btn,
+         count_pill: 'num rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground',
+         popover:
+            'absolute right-0 top-full z-30 mt-1.5 w-76 overflow-hidden rounded-xl border border-border bg-popover shadow-lg',
+         popover_header:
+            'flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-3.5 py-2.5',
+         popover_title: 'text-xs font-semibold text-foreground',
+         reset_btn:
+            'text-xs font-medium text-primary hover:underline disabled:opacity-40 disabled:pointer-events-none cursor-pointer',
+         list: 'max-h-80 overflow-y-auto p-1.5 flex flex-col gap-0.5',
+         row: 'flex items-center justify-between gap-1 rounded-md px-2 py-1 transition-colors hover:bg-muted/70',
+         toggle_btn:
+            'flex min-w-0 flex-1 items-center justify-between gap-2 py-0.5 text-left text-13 text-foreground cursor-pointer disabled:opacity-75 disabled:cursor-default',
+         item_left: 'flex min-w-0 items-center gap-2.5',
+         check_box: tv({
+            base: 'flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors',
+            variants: {
+               checked: {
+                  true: 'border-primary bg-primary text-primary-foreground',
+                  false: 'border-input bg-card text-transparent',
+               },
+            },
+         }),
+         pinned_tag: 'shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground',
+         order_group: 'flex shrink-0 items-center gap-0.5 pl-1 border-l border-border/60',
+         order_btn:
+            'inline-flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-card hover:text-foreground disabled:opacity-25 disabled:pointer-events-none cursor-pointer',
       },
    },
    table: {
       scroll_wrapper: tv({
-         base: 'overflow-x-auto',
+         base: 'relative w-full overflow-x-auto',
          variants: {
             compact: {
-               true: 'min-h-64 sm:min-h-105',
-               false: 'min-h-80 sm:min-h-135',
+               true: 'min-h-52',
+               false: 'min-h-72',
             },
          },
          defaultVariants: {
             compact: false,
          },
       }),
-      wrapper: 'w-full text-left border-collapse whitespace-nowrap',
+      wrapper: 'w-full text-left border-collapse whitespace-nowrap text-sm',
       head: {
-         wrapper: 'sticky top-0 z-10 bg-neutral-100 border-b border-utility-300',
+         wrapper: 'border-b border-border bg-muted/35',
          th: themes.table_th,
-         checkbox_th:
-            'w-11 pl-[calc(var(--spacing-primary)*5/4)] pr-2 py-[calc(var(--spacing-primary)*3/4)] align-middle',
+         checkbox_th: 'w-11 pl-4 pr-2 h-10 align-middle',
       },
       body: {
-         wrapper: 'divide-y divide-neutral-200',
+         wrapper: '',
          tr: themes.table_tr,
          td: themes.table_td,
-         checkbox_td: 'w-11 pl-[calc(var(--spacing-primary)*5/4)] pr-2 h-12 align-middle',
+         checkbox_td: 'w-11 pl-4 pr-2 h-12 align-middle',
       },
       checkbox: themes.checkbox,
-      checkbox_skeleton: 'size-4 bg-neutral-200 rounded-[4px] animate-pulse',
-      skeleton: 'w-3/4 h-4 bg-neutral-200 rounded-primary animate-pulse',
+      checkbox_skeleton: 'size-4 bg-muted rounded-[4px] animate-pulse',
+      skeleton: 'w-3/4 h-3.5 bg-muted rounded-md animate-pulse',
       empty_state: tv({
-         base: 'text-center align-middle',
+         base: 'text-center align-middle text-muted-foreground',
          variants: {
             compact: {
-               true: 'py-14 sm:py-20 text-14 text-neutral-500 font-medium',
-               false: 'py-14 sm:py-24 text-16 sm:text-18! text-neutral-950 font-semibold',
+               true: 'py-12 text-sm',
+               false: 'py-16 text-sm',
             },
          },
          defaultVariants: {
@@ -166,14 +210,16 @@ export const useStyle = {
       }),
    },
    pagination: {
-      wrapper: `flex flex-col sm:flex-row items-center justify-between gap-2.5 px-primary sm:px-[calc(var(--spacing-primary)*5/4)] py-[calc(var(--spacing-primary)*3/4)] bg-neutral-100/60 border-t border-utility-300`,
-      summary: 'text-neutral-500 text-13 text-center sm:text-left',
+      wrapper:
+         'flex flex-col sm:flex-row items-center justify-between gap-2.5 border-t border-border px-4 py-2.5 sm:px-5 text-sm text-muted-foreground rounded-b-xl',
+      summary: 'num text-13 text-muted-foreground text-center sm:text-left',
       control: {
-         wrapper: `flex flex-wrap items-center justify-center gap-[calc(var(--spacing-primary)*3/4)]`,
-         limit_select: `px-[calc(var(--spacing-primary)*3/4)] py-[calc(var(--spacing-primary)*3/8)] text-12 font-medium bg-neutral-50 border border-utility-300 rounded-primary appearance-none cursor-pointer focus:outline-none`,
-         nav_wrapper: 'flex items-center gap-[calc(var(--spacing-primary)/4)]',
+         wrapper: 'flex flex-wrap items-center justify-center gap-2',
+         limit_select:
+            'h-8 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground cursor-pointer hover:bg-muted/50',
+         nav_wrapper: 'flex items-center gap-1',
          page_button: themes.page_button,
-         page_indicator: 'px-[calc(var(--spacing-primary)/2)] text-neutral-800 text-12 font-semibold',
+         page_indicator: 'num px-2 text-xs font-medium text-foreground',
          icon: 'size-4',
       },
    },

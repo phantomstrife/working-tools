@@ -1,5 +1,11 @@
 import { I18nProvider } from '@admin-web/locale';
-import { fontInter, fontMontserrat, fontPlayfairDisplay } from '@admin-web/styles/fonts';
+import {
+   fontBeVietnamPro,
+   fontInter,
+   fontJetBrainsMono,
+   fontMontserrat,
+   fontPlayfairDisplay,
+} from '@admin-web/styles/fonts';
 
 import '@admin-web/styles/theme.css';
 
@@ -9,7 +15,7 @@ const RootLayout: AdminWeb.Router.Layout = (properties) => {
    return (
       <html
          lang="vi"
-         className={`${fontInter.variable} ${fontMontserrat.variable} ${fontPlayfairDisplay.variable}`}
+         className={`${fontBeVietnamPro.variable} ${fontJetBrainsMono.variable} ${fontInter.variable} ${fontMontserrat.variable} ${fontPlayfairDisplay.variable}`}
       >
          <body>
             <I18nProvider>{children}</I18nProvider>
@@ -19,8 +25,8 @@ const RootLayout: AdminWeb.Router.Layout = (properties) => {
 };
 
 export const metadata: AdminWeb.Router.Metadata = {
-   title: 'Lucky draw',
-   description: '',
+   title: 'Bảng điều khiển | Event Tools',
+   description: 'Quản trị sự kiện, check-in trực tiếp, khách mời, giải thưởng và nhân sự.',
    icons: {
       icon: [
          { url: '/favicon/favicon.ico' },

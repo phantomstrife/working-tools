@@ -22,7 +22,7 @@ export const PrizePanel: AdminWeb.Component<Types.Properties> = (properties) => 
    return (
       <>
          <DataTable
-            compact
+            columnStorageKey="lucky-draw-prizes"
             className={param.className}
             title={func.translate('title')}
             totalCount={param.totalCount}

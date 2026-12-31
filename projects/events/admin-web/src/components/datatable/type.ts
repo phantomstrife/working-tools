@@ -6,6 +6,7 @@ export interface Properties<T> {
    title: ReactNode;
    totalCount?: number;
    rowKey?: keyof T | ((row: T) => string);
+   columnStorageKey?: string;
    tools?: Tool<T>[];
    searchTool?: SearchTool;
    filterTools?: FilterTool[];
@@ -19,6 +20,9 @@ export interface State<T> {
    page: number;
    pageSize: number;
    selectedMap: Record<string, T>;
+   hiddenColumnsMap: Record<string, boolean>;
+   columnOrder: string[];
+   isColumnMenuOpen: boolean;
 }
 
 export type ReactNode = AdminWeb.ReactNode;
@@ -61,8 +65,11 @@ export interface FilterTool {
 export interface Column<T> {
    key: string;
    header: ReactNode;
+   label?: string;
    align?: 'left' | 'center' | 'right';
    emphasis?: boolean;
+   hideable?: boolean;
+   defaultHidden?: boolean;
    render?: (row: T, index: number) => ReactNode;
 }
 

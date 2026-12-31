@@ -2,11 +2,11 @@ import { tv } from 'tailwind-variants';
 
 const themes = {
    button: tv({
-      base: 'p-[calc(var(--spacing-primary)*3/8)] rounded-primary transition-colors cursor-pointer',
+      base: 'inline-flex size-8 items-center justify-center rounded-md transition-colors cursor-pointer',
       variants: {
          danger: {
-            true: 'text-error-600 hover:bg-error-50',
-            false: 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200',
+            true: 'text-destructive hover:bg-destructive-soft',
+            false: 'text-muted-foreground hover:text-foreground hover:bg-muted',
          },
       },
       defaultVariants: {
@@ -16,8 +16,7 @@ const themes = {
 };
 
 export const useStyle = {
-   wrapper: 'inline-flex items-center justify-end gap-[calc(var(--spacing-primary)*3/8)]',
+   wrapper: 'inline-flex items-center justify-end gap-1',
    button: themes.button,
    icon: 'size-4',
 };
-

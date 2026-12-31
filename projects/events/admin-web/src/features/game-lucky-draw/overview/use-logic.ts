@@ -1,17 +1,16 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 
 import { useStoreModal } from '@admin-web/components/modal';
-import { MODAL_ID as EVENT_SELECTOR_MODAL_ID } from '@admin-web/features/event/game-selector/constants';
 import { GAME_RESET_MODAL_ID } from '@admin-web/features/game-lucky-draw/game-reset-modal/constants';
 import { useDeepState } from '@admin-web/hooks/deep-state';
 import { useTranslate } from '@admin-web/locale';
 import { useServicesGameLuckyDrawPrizesGet } from '@admin-web/services/game-lucky-draw/prizes-get';
-import { useServicesGameGetStaff } from '@admin-web/services/game/get-staff';
+import { useServicesGameStaffSearch } from '@admin-web/services/game/staff-search';
 
 import type * as Types from './type';
 
 export function useLogic(properties: Types.Properties, refs: Types.PanelRefs) {
-   const { game, role, isSuperAdmin = false } = properties;
+   const { ref, game, role, isSuperAdmin = false, onMetricsChange } = properties;
    const resolvedRole = role ?? (isSuperAdmin ? 'SUPER_ADMIN' : null);
    const canResetGame = resolvedRole === 'SUPER_ADMIN' || resolvedRole === 'ADMIN';
 
@@ -21,61 +20,83 @@ export function useLogic(properties: Types.Properties, refs: Types.PanelRefs) {
       prefix: 'features.game_luck_draw.overview',
    });
 
+   const { translate: translateStaff } = useTranslate({
+      prefix: 'features.lucky_draw.staff_panel',
+   });
+
    const [state, setState] = useDeepState<Types.State>({
       loading: false,
+      prizes: [],
       prizeCount: 0,
+      staffPreview: [],
       staffCount: 0,
-      activeTab: 'ATTENDANTS',
       liveCheckedInCount: 0,
       liveTotalCount: 0,
       isLiveConnected: false,
    });
 
+   const onMetricsChangeRef = useRef(onMetricsChange);
+   useEffect(() => {
+      onMetricsChangeRef.current = onMetricsChange;
+   }, [onMetricsChange]);
+
+   useEffect(() => {
+      onMetricsChangeRef.current?.({
+         checkedInCount: state.liveCheckedInCount,
+         totalGuestsCount: state.liveTotalCount,
+         prizeCount: state.prizeCount,
+         staffCount: state.staffCount,
+         isSyncing: state.loading,
+      });
+   }, [
+      state.liveCheckedInCount,
+      state.liveTotalCount,
+      state.loading,
+      state.prizeCount,
+      state.staffCount,
+   ]);
+
    const fetchPrizes = useCallback(async () => {
-      const servicesGameLuckyDrawGetPrizes = await useServicesGameLuckyDrawPrizesGet({
+      const result = await useServicesGameLuckyDrawPrizesGet({
          id: game.id,
       });
 
-      if (servicesGameLuckyDrawGetPrizes.error) {
+      if (result.error) {
          return;
       }
 
-      const prizes = servicesGameLuckyDrawGetPrizes.data.prizes;
-      const prizeCount = prizes.reduce((sum, prize) => sum + prize.remaining_quantity, 0);
-
-      setState(prizeCount, 'prizeCount');
+      const sortedPrizes = [...result.data.prizes].sort((a, b) => a.tier_order - b.tier_order);
+      setState({
+         prizes: sortedPrizes,
+         prizeCount: sortedPrizes.length,
+      });
    }, [game.id, setState]);
 
    const fetchStaffs = useCallback(async () => {
-      const servicesGameGetStaff = await useServicesGameGetStaff({
-         id: game.id,
+      const result = await useServicesGameStaffSearch({
+         gameId: game.id,
+         page: 1,
+         pageSize: 6,
       });
 
-      if (servicesGameGetStaff.error) {
+      if (result.error || !result.data) {
          return;
       }
 
-      const staffCount = servicesGameGetStaff.data.accounts.length;
-
-      setState(staffCount, 'staffCount');
+      setState({
+         staffPreview: result.data.staff,
+         staffCount: result.data.totalCount,
+      });
    }, [game.id, setState]);
 
    const synchronizeStats = useCallback(async () => {
-      setState({
-         loading: true,
-      });
-
+      setState({ loading: true });
       await Promise.all([fetchPrizes(), fetchStaffs()]);
-
-      setState({
-         loading: false,
-      });
-   }, [setState, fetchPrizes, fetchStaffs]);
+      setState({ loading: false });
+   }, [fetchPrizes, fetchStaffs, setState]);
 
    const synchronizeData = useCallback(async () => {
-      setState({
-         loading: true,
-      });
+      setState({ loading: true });
 
       await Promise.all([
          fetchPrizes(),
@@ -86,10 +107,8 @@ export function useLogic(properties: Types.Properties, refs: Types.PanelRefs) {
          refs.staff.current?.manualRefresh(),
       ]);
 
-      setState({
-         loading: false,
-      });
-   }, [setState, fetchPrizes, fetchStaffs, refs]);
+      setState({ loading: false });
+   }, [fetchPrizes, fetchStaffs, refs, setState]);
 
    const handleOpenResetModal = useCallback(() => {
       if (!canResetGame) {
@@ -99,15 +118,13 @@ export function useLogic(properties: Types.Properties, refs: Types.PanelRefs) {
       modalActions.openModal(GAME_RESET_MODAL_ID);
    }, [canResetGame, modalActions]);
 
-   const handleOpenInvitationEditor = useCallback(() => {
-      modalActions.openModal(EVENT_SELECTOR_MODAL_ID.INVITATION_TEMPLATE_EDITOR);
-   }, [modalActions]);
-
-   const handleSelectTab = useCallback(
-      (tab: Types.Attendants_Workspace_Tab) => {
-         setState(tab, 'activeTab');
-      },
-      [setState],
+   useImperativeHandle(
+      ref,
+      () => ({
+         synchronizeData,
+         openResetModal: handleOpenResetModal,
+      }),
+      [handleOpenResetModal, synchronizeData],
    );
 
    const handleLiveStatsChange = useCallback(
@@ -121,7 +138,17 @@ export function useLogic(properties: Types.Properties, refs: Types.PanelRefs) {
       [setState],
    );
 
-   useEffect(() => void synchronizeStats(), [synchronizeStats]);
+   const handleCreatePrizeFromSummary = useCallback(() => {
+      refs.prizes.current?.openCreateModal();
+   }, [refs.prizes]);
+
+   const handleAssignStaffFromSummary = useCallback(() => {
+      refs.staff.current?.openAssignModal();
+   }, [refs.staff]);
+
+   useEffect(() => {
+      void synchronizeStats();
+   }, [synchronizeStats]);
 
    return {
       state,
@@ -132,13 +159,13 @@ export function useLogic(properties: Types.Properties, refs: Types.PanelRefs) {
       },
       func: {
          translate,
+         translateStaff,
          fetchPrizes: () => void fetchPrizes(),
          fetchStaffs: () => void fetchStaffs(),
          synchronizeData,
-         handleOpenResetModal,
-         handleOpenInvitationEditor,
-         handleSelectTab,
          handleLiveStatsChange,
+         handleCreatePrizeFromSummary,
+         handleAssignStaffFromSummary,
       },
    };
 }

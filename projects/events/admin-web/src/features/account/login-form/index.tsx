@@ -1,6 +1,6 @@
 'use client';
 
-import { LogOutIcon, MailIcon, LockIcon } from 'lucide-react';
+import { LockIcon, MailIcon } from 'lucide-react';
 
 import { useLogic } from './use-logic';
 import { useStyle } from './use-style';
@@ -15,38 +15,55 @@ export const PageAuthorizeLogin: AdminWeb.Router.Page = () => {
          onSubmit={func.handleLogin}
       >
          <div className={top.wrapper}>
-            <div className={top.icon}>
-               <LogOutIcon />
-            </div>
-            <span className={top.header}>{func.translate('features.authorize.login_form.title')}</span>
-            <span className={top.description}>{func.translate('features.authorize.login_form.description')}</span>
+            <div className={top.brand_badge}>E</div>
+            <h1 className={top.header}>{func.translate('features.authorize.login_form.title')}</h1>
+            <p className={top.description}>{func.translate('features.authorize.login_form.description')}</p>
          </div>
+
          <div className={form.wrapper}>
-            <div className={form.input.wrapper}>
-               <MailIcon />
-               <input
-                  type="email"
-                  id="email"
-                  className={form.input.field}
-                  value={state.email}
-                  placeholder={func.translate('features.authorize.login_form.email_placeholder')}
-                  onChange={(e) => func.setState(e.target.value, 'email')}
-                  disabled={state.loading}
-               />
+            <div className={form.field}>
+               <label
+                  htmlFor="email"
+                  className={form.label}
+               >
+                  {func.translate('features.authorize.login_form.email_placeholder')}
+               </label>
+               <div className={form.input.wrapper}>
+                  <MailIcon className={form.input.icon} />
+                  <input
+                     type="email"
+                     id="email"
+                     className={form.input.field}
+                     value={state.email}
+                     placeholder="admin@company.com"
+                     onChange={(e) => func.setState(e.target.value, 'email')}
+                     disabled={state.loading}
+                  />
+               </div>
             </div>
-            <div className={form.input.wrapper}>
-               <LockIcon />
-               <input
-                  type="password"
-                  id="password"
-                  className={form.input.field}
-                  value={state.password}
-                  placeholder={func.translate('features.authorize.login_form.password_placeholder')}
-                  onChange={(e) => func.setState(e.target.value, 'password')}
-                  disabled={state.loading}
-               />
+
+            <div className={form.field}>
+               <label
+                  htmlFor="password"
+                  className={form.label}
+               >
+                  {func.translate('features.authorize.login_form.password_placeholder')}
+               </label>
+               <div className={form.input.wrapper}>
+                  <LockIcon className={form.input.icon} />
+                  <input
+                     type="password"
+                     id="password"
+                     className={form.input.field}
+                     value={state.password}
+                     placeholder="••••••••"
+                     onChange={(e) => func.setState(e.target.value, 'password')}
+                     disabled={state.loading}
+                  />
+               </div>
             </div>
          </div>
+
          {state.error && (
             <p
                className={error.wrapper}
@@ -55,6 +72,7 @@ export const PageAuthorizeLogin: AdminWeb.Router.Page = () => {
                {state.error}
             </p>
          )}
+
          <div className={tool.wrapper}>
             <button
                type="submit"

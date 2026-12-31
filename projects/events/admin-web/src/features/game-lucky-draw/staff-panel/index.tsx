@@ -21,7 +21,6 @@ export const StaffPanel: AdminWeb.Component<Types.Properties> = (properties) => 
    return (
       <>
          <DataTable
-            compact
             className={param.className}
             title={func.translate('title')}
             totalCount={param.totalCount}

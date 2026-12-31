@@ -80,12 +80,21 @@ export function useLogic(properties: Types.Properties) {
       });
    }, [gameId, state.page, state.pageSize, state.debouncedSearch, state.filter, setState]);
 
+   const handleCreate = useCallback(() => {
+      setState({
+         targetPrize: null,
+         formSessionKey: state.formSessionKey + 1,
+      });
+      modalActions.openModal(MODAL_ID.PRIZE_FORM);
+   }, [modalActions, setState, state.formSessionKey]);
+
    useImperativeHandle(
       ref,
       () => ({
          manualRefresh: handleSearch,
+         openCreateModal: handleCreate,
       }),
-      [handleSearch],
+      [handleCreate, handleSearch],
    );
 
    useEffect(() => {
@@ -132,14 +141,6 @@ export function useLogic(properties: Types.Properties) {
          page: 1,
          pageSize: nextPageSize,
       });
-   };
-
-   const handleCreate = () => {
-      setState({
-         targetPrize: null,
-         formSessionKey: state.formSessionKey + 1,
-      });
-      modalActions.openModal(MODAL_ID.PRIZE_FORM);
    };
 
    const handleEdit = (prize: Types.Prize) => {

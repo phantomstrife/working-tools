@@ -1,41 +1,12 @@
-import { cx, tv } from 'tailwind-variants';
-
-import css from './style.module.css';
+import { tv } from 'tailwind-variants';
 
 const themes = {
-   accent_bar: tv({
-      base: 'w-full h-1.5 bg-linear-to-r',
-      variants: {
-         status: {
-            ACTIVE: 'from-success-600 via-success-400 to-success-500',
-            INACTIVE: 'from-error-600 via-error-400 to-error-500',
-            SUSPENDED: 'from-neutral-600 via-neutral-400 to-neutral-500',
-         },
-      },
-      defaultVariants: {
-         status: 'ACTIVE',
-      },
-   }),
-   icon_tone: tv({
-      base: 'flex items-center justify-center size-14 rounded-primary transition-colors duration-200',
-      variants: {
-         tone: {
-            primary: 'bg-primary-100 text-primary-600 group-hover:bg-primary-600 group-hover:text-neutral-50',
-            info: 'bg-info-50 text-info-600 group-hover:bg-info-600 group-hover:text-neutral-50',
-            success: 'bg-success-50 text-success-600 group-hover:bg-success-600 group-hover:text-neutral-50',
-            warning: 'bg-warning-50 text-warning-600 group-hover:bg-warning-600 group-hover:text-neutral-50',
-         },
-      },
-      defaultVariants: {
-         tone: 'primary',
-      },
-   }),
-   detail_value: tv({
-      base: 'flex items-center gap-x-primary text-14 truncate',
+   field_value: tv({
+      base: 'mt-0.5 flex items-center gap-2 text-sm break-words',
       variants: {
          isEmpty: {
-            true: 'text-neutral-400 italic font-normal',
-            false: 'text-neutral-950 font-medium',
+            true: 'text-muted-foreground/70 italic font-normal',
+            false: 'text-foreground font-medium',
          },
       },
       defaultVariants: {
@@ -46,38 +17,41 @@ const themes = {
 
 export const useStyle = {
    root: {
-      wrapper: `relative overflow-hidden rounded-primary bg-neutral-50 border border-utility-300 shadow-xl transition-all duration-200`,
-      accent_bar: themes.accent_bar,
+      wrapper: 'rounded-xl border border-border bg-card shadow-card overflow-hidden',
    },
    header: {
-      wrapper: cx(
-         'relative grid items-center justify-start justify-items-start gap-x-primary gap-y-2 p-primary sm:p-[calc(var(--spacing-primary)*2)] border-b border-utility-200',
-         css.header_wrapper,
-      ),
-      logo: {
-         wrapper: cx(
-            'group relative flex size-16 sm:size-24 md:size-30 shrink-0 items-center justify-center rounded-primary bg-linear-to-br from-neutral-50 to-neutral-100 border border-utility-200 shadow-inner overflow-hidden',
-            css.header_logo_wrapper,
-         ),
-         image: 'w-full h-full object-cover transition-transform duration-300 group-hover:scale-105',
-         icon: 'size-6 text-neutral-400',
-      },
-      name: cx('text-20 sm:text-28 pr-10 font-medium tracking-tight text-neutral-950 truncate max-w-full', css.header_name),
-      badge: css.header_status,
-      industry: css.header_industry,
-      tax: css.header_tax,
-      action: `absolute top-4 right-4`,
+      wrapper: 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border px-4 py-4 sm:px-5',
+      left: 'flex min-w-0 items-center gap-3',
+      logo_box:
+         'flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-accent text-accent-foreground border border-border',
+      logo_img: 'size-full object-cover',
+      logo_icon: 'size-5',
+      title_group: 'min-w-0 flex flex-col gap-1',
+      name: 'truncate text-lg font-semibold text-foreground',
    },
-   body: {
-      wrapper: 'grid grid-cols-1 md:grid-cols-2 gap-primary p-primary sm:p-[calc(var(--spacing-primary)*2)]',
-      item: {
-         wrapper: `group relative flex items-start gap-primary min-w-0 p-primary bg-neutral-50 border border-utility-300 rounded-primary transition-all duration-150 hover:border-primary-200 hover:shadow-lg`,
-         icon: themes.icon_tone,
-      },
-      content: {
-         wrapper: 'flex flex-col justify-center h-full min-w-0',
-         label: 'flex items-center justify-between mb-1 text-neutral-600/50 text-12 font-semibold uppercase',
-         value: themes.detail_value,
-      },
+   completeness: {
+      banner:
+         'm-4 flex flex-col gap-3 rounded-lg bg-warning-soft p-4 sm:m-5 sm:flex-row sm:items-center sm:justify-between',
+      left: 'flex min-w-0 gap-3',
+      icon: 'mt-0.5 size-5 shrink-0 text-warning',
+      title: 'text-sm font-semibold text-foreground',
+      desc: 'mt-0.5 text-sm text-foreground/80',
+   },
+   fields: {
+      grid: 'grid gap-x-8 gap-y-4 px-4 py-4 sm:grid-cols-2 sm:px-5',
+      item: tv({
+         base: 'min-w-0',
+         variants: {
+            spanFull: {
+               true: 'sm:col-span-2',
+               false: '',
+            },
+         },
+         defaultVariants: {
+            spanFull: false,
+         },
+      }),
+      label: 'text-xs text-muted-foreground',
+      value: themes.field_value,
    },
 };

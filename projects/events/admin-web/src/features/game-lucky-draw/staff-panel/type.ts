@@ -3,6 +3,7 @@ import type * as StaffSearchTypes from '@admin-web/services/game/staff-search/ty
 
 export interface ImperativeHandle {
    manualRefresh: () => Promise<void>;
+   openAssignModal: () => void;
 }
 
 export interface Properties {
