@@ -5,7 +5,6 @@ import { MODAL_ID as EVENT_SELECTOR_MODAL_ID } from '@admin-web/features/event/g
 import { GAME_RESET_MODAL_ID } from '@admin-web/features/game-lucky-draw/game-reset-modal/constants';
 import { useDeepState } from '@admin-web/hooks/deep-state';
 import { useTranslate } from '@admin-web/locale';
-
 import { useServicesGameLuckyDrawPrizesGet } from '@admin-web/services/game-lucky-draw/prizes-get';
 import { useServicesGameGetStaff } from '@admin-web/services/game/get-staff';
 
@@ -26,6 +25,10 @@ export function useLogic(properties: Types.Properties, refs: Types.PanelRefs) {
       loading: false,
       prizeCount: 0,
       staffCount: 0,
+      activeTab: 'ATTENDANTS',
+      liveCheckedInCount: 0,
+      liveTotalCount: 0,
+      isLiveConnected: false,
    });
 
    const fetchPrizes = useCallback(async () => {
@@ -78,6 +81,7 @@ export function useLogic(properties: Types.Properties, refs: Types.PanelRefs) {
          fetchPrizes(),
          fetchStaffs(),
          refs.attendants.current?.manualRefresh(),
+         refs.liveCheckIn.current?.manualRefresh(),
          refs.prizes.current?.manualRefresh(),
          refs.staff.current?.manualRefresh(),
       ]);
@@ -99,6 +103,24 @@ export function useLogic(properties: Types.Properties, refs: Types.PanelRefs) {
       modalActions.openModal(EVENT_SELECTOR_MODAL_ID.INVITATION_TEMPLATE_EDITOR);
    }, [modalActions]);
 
+   const handleSelectTab = useCallback(
+      (tab: Types.Attendants_Workspace_Tab) => {
+         setState(tab, 'activeTab');
+      },
+      [setState],
+   );
+
+   const handleLiveStatsChange = useCallback(
+      (snapshot: Types.LiveStatsSnapshot) => {
+         setState({
+            liveCheckedInCount: snapshot.checkedInCount,
+            liveTotalCount: snapshot.totalCount,
+            isLiveConnected: snapshot.isRealtimeConnected,
+         });
+      },
+      [setState],
+   );
+
    useEffect(() => void synchronizeStats(), [synchronizeStats]);
 
    return {
@@ -115,6 +137,8 @@ export function useLogic(properties: Types.Properties, refs: Types.PanelRefs) {
          synchronizeData,
          handleOpenResetModal,
          handleOpenInvitationEditor,
+         handleSelectTab,
+         handleLiveStatsChange,
       },
    };
 }

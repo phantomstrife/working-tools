@@ -1,11 +1,12 @@
 'use client';
 
 import { useRef } from 'react';
-import { Gift, ImagePlus, RefreshCw, RotateCcw, User2Icon } from 'lucide-react';
+import { Activity, Gift, ImagePlus, RefreshCw, RotateCcw, User2Icon, Users } from 'lucide-react';
 
 import { StatusBadge } from '@admin-web/components/status-badge';
 import { AttendantsDatatable } from '@admin-web/features/game-lucky-draw/attendants-datatable';
 import { GameResetModal } from '@admin-web/features/game-lucky-draw/game-reset-modal';
+import { LiveCheckIn } from '@admin-web/features/game-lucky-draw/live-check-in';
 import { PrizePanel } from '@admin-web/features/game-lucky-draw/prize-panel';
 import { StaffPanel } from '@admin-web/features/game-lucky-draw/staff-panel';
 
@@ -16,15 +17,20 @@ import type * as Types from './type';
 
 export const GameLuckyDrawOverview: AdminWeb.Component<Types.Properties> = (properties) => {
    const attendantsRef = useRef<Types.AttendantsDatatableHandle>(null);
+   const liveCheckInRef = useRef<Types.LiveCheckInHandle>(null);
    const prizesRef = useRef<Types.PrizePanelHandle>(null);
    const staffRef = useRef<Types.StaffPanelHandle>(null);
 
    const { state, param, func } = useLogic(properties, {
       attendants: attendantsRef,
+      liveCheckIn: liveCheckInRef,
       prizes: prizesRef,
       staff: staffRef,
    });
    const { root, statistic } = useStyle;
+
+   const isAttendantsTab = state.activeTab === 'ATTENDANTS';
+   const isLiveCheckInTab = state.activeTab === 'LIVE_CHECK_IN';
 
    return (
       <div className={root.wrapper}>
@@ -85,12 +91,56 @@ export const GameLuckyDrawOverview: AdminWeb.Component<Types.Properties> = (prop
             </div>
          </div>
 
-         <AttendantsDatatable
-            ref={attendantsRef}
-            key={`attendants-${param.game.id}`}
-            gameId={param.game.id}
-            isLoading={state.loading}
-         />
+         <div className={root.tabs_section}>
+            <div
+               role="tablist"
+               className={root.tabs_bar}
+            >
+               <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isAttendantsTab}
+                  onClick={() => func.handleSelectTab('ATTENDANTS')}
+                  className={root.tab_btn({ active: isAttendantsTab })}
+               >
+                  <Users size={15} />
+                  <span>{func.translate('tabs.attendants')}</span>
+               </button>
+               <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isLiveCheckInTab}
+                  onClick={() => func.handleSelectTab('LIVE_CHECK_IN')}
+                  className={root.tab_btn({ active: isLiveCheckInTab })}
+               >
+                  <Activity size={15} />
+                  <span>{func.translate('tabs.live_check_in')}</span>
+                  <span className={root.tab_live_dot({ connected: state.isLiveConnected })} />
+                  <span className={root.tab_badge({ active: isLiveCheckInTab })}>
+                     {state.liveCheckedInCount}/{state.liveTotalCount}
+                  </span>
+               </button>
+            </div>
+
+            <div className={root.tab_panel({ active: isAttendantsTab })}>
+               <AttendantsDatatable
+                  ref={attendantsRef}
+                  key={`attendants-${param.game.id}`}
+                  gameId={param.game.id}
+                  isLoading={state.loading}
+               />
+            </div>
+
+            <div className={root.tab_panel({ active: isLiveCheckInTab })}>
+               <LiveCheckIn
+                  ref={liveCheckInRef}
+                  key={`live-check-in-${param.game.id}`}
+                  gameId={param.game.id}
+                  isActive={isLiveCheckInTab}
+                  onStatsChange={func.handleLiveStatsChange}
+               />
+            </div>
+         </div>
 
          <div className={root.panels_grid}>
             <PrizePanel
