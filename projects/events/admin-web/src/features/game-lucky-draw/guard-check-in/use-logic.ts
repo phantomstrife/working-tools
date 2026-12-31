@@ -11,6 +11,7 @@ import { useServicesGameLuckyDrawGuardAttendantSearch } from '@admin-web/service
 import { useServicesGameLuckyDrawGuardAttendantUpdateRepresentative } from '@admin-web/services/game-lucky-draw/guard-attendant-update-representative';
 
 import {
+   CAMERA_RESCAN_EMPTY_FRAMES,
    CAMERA_SCAN_INTERVAL_MS,
    MIN_SEARCH_KEYWORD_LENGTH,
    MODAL_ID,
@@ -131,7 +132,11 @@ export function useLogic(
    const mediaStreamRef = useRef<MediaStream | null>(null);
    const scanIntervalRef = useRef<number | null>(null);
    const lastScannedRef = useRef<string>('');
+   const awaitClearCameraPayloadRef = useRef(false);
+   const emptyFramesSinceConfirmRef = useRef(0);
    const isSubmittingRef = useRef(false);
+   const isConfirmingRef = useRef(false);
+   const submitQrPayloadRef = useRef<(rawPayload: string) => Promise<void>>(async () => undefined);
    const searchDebounceRef = useRef<number | null>(null);
    const searchAbortRef = useRef<AbortController | null>(null);
    const searchSeqRef = useRef(0);
@@ -184,6 +189,8 @@ export function useLogic(
       }
 
       lastScannedRef.current = '';
+      awaitClearCameraPayloadRef.current = false;
+      emptyFramesSinceConfirmRef.current = 0;
 
       setState({
          isCameraActive: false,
@@ -205,6 +212,9 @@ export function useLogic(
             attendant: Types.Attendant;
          },
          qrCodePayload?: string,
+         options?: {
+            resetAfterSuccess?: boolean;
+         },
       ) => {
          const now = Date.now();
          const displayName = [response.attendant.salutation?.trim(), response.attendant.full_name]
@@ -230,6 +240,7 @@ export function useLogic(
 
          const isFirstCheckIn = response.status === 'CHECKED_IN';
          const kind = isFirstCheckIn ? 'SUCCESS' : 'ALREADY';
+         const shouldResetAfterConfirm = Boolean(options?.resetAfterSuccess && isFirstCheckIn);
 
          const updatedResults = state.searchResults.map((item) =>
             item.id === response.attendant.id ? response.attendant : item,
@@ -244,18 +255,41 @@ export function useLogic(
             ...state.recentHistory.filter((entry) => entry.attendant.id !== response.attendant.id),
          ].slice(0, RECENT_HISTORY_LIMIT);
 
+         if (shouldResetAfterConfirm) {
+            if (mediaStreamRef.current && qrCodePayload) {
+               lastScannedRef.current = qrCodePayload;
+               awaitClearCameraPayloadRef.current = true;
+               emptyFramesSinceConfirmRef.current = 0;
+            } else {
+               lastScannedRef.current = '';
+               awaitClearCameraPayloadRef.current = false;
+               emptyFramesSinceConfirmRef.current = 0;
+            }
+         }
+
          setState({
             checkedInCount: isFirstCheckIn ? state.checkedInCount + 1 : state.checkedInCount,
             searchResults: updatedResults,
-            previewRepresentativeSalutationInput: response.attendant.representative_salutation ?? '',
-            previewRepresentativeInput: response.attendant.representative ?? '',
-            previewRepresentativePhoneInput: response.attendant.representative_phone ?? '',
-            lastResult: {
-               kind,
-               attendant: response.attendant,
-               qrCodePayload,
-               at: now,
-            },
+            ...(shouldResetAfterConfirm
+               ? {
+                    lastScannedPayload: '',
+                    lastResult: null,
+                    qrInput: '',
+                    previewRepresentativeSalutationInput: '',
+                    previewRepresentativeInput: '',
+                    previewRepresentativePhoneInput: '',
+                 }
+               : {
+                    previewRepresentativeSalutationInput: response.attendant.representative_salutation ?? '',
+                    previewRepresentativeInput: response.attendant.representative ?? '',
+                    previewRepresentativePhoneInput: response.attendant.representative_phone ?? '',
+                    lastResult: {
+                       kind,
+                       attendant: response.attendant,
+                       qrCodePayload,
+                       at: now,
+                    },
+                 }),
             recentHistory: nextRecent,
          });
 
@@ -340,6 +374,10 @@ export function useLogic(
       [applyCheckInOutcome, gameId, localizeError, scannerInputRef, setState],
    );
 
+   useEffect(() => {
+      submitQrPayloadRef.current = submitQrPayload;
+   }, [submitQrPayload]);
+
    const handleQrFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       if (!SHOW_QR_SCANNER_BLOCK) {
@@ -350,6 +388,8 @@ export function useLogic(
 
    const handleResetScan = useCallback(() => {
       lastScannedRef.current = '';
+      awaitClearCameraPayloadRef.current = false;
+      emptyFramesSinceConfirmRef.current = 0;
       setState({
          lastScannedPayload: '',
          lastResult: null,
@@ -365,11 +405,18 @@ export function useLogic(
    }, [scannerInputRef, setState, state.qrMode]);
 
    const handleConfirmQrCheckIn = useCallback(async () => {
-      if (!gameId || !state.lastResult || state.lastResult.kind !== 'PREVIEW' || state.isConfirmingCheckIn) {
+      if (
+         !gameId ||
+         !state.lastResult ||
+         state.lastResult.kind !== 'PREVIEW' ||
+         state.isConfirmingCheckIn ||
+         isConfirmingRef.current
+      ) {
          return;
       }
 
       const targetResult = state.lastResult;
+      isConfirmingRef.current = true;
       setState(true, 'isConfirmingCheckIn');
 
       const serviceCheckIn = await useServicesGameLuckyDrawAttendantCheckInBrowser({
@@ -385,6 +432,7 @@ export function useLogic(
          representativePhone: state.previewRepresentativePhoneInput.trim() || null,
       });
 
+      isConfirmingRef.current = false;
       setState(false, 'isConfirmingCheckIn');
 
       if (serviceCheckIn.error) {
@@ -406,7 +454,9 @@ export function useLogic(
          return;
       }
 
-      applyCheckInOutcome(serviceCheckIn.data, targetResult.qrCodePayload);
+      applyCheckInOutcome(serviceCheckIn.data, targetResult.qrCodePayload, {
+         resetAfterSuccess: true,
+      });
       if (SHOW_QR_SCANNER_BLOCK) {
          scannerInputRef.current?.focus();
       }
@@ -537,7 +587,8 @@ export function useLogic(
                !video ||
                !canvas ||
                video.readyState !== video.HAVE_ENOUGH_DATA ||
-               isSubmittingRef.current
+               isSubmittingRef.current ||
+               isConfirmingRef.current
             ) {
                return;
             }
@@ -557,13 +608,30 @@ export function useLogic(
             });
 
             const detectedPayload = qrCode?.data?.trim() ?? '';
-            if (!detectedPayload || detectedPayload === lastScannedRef.current) {
+            if (!detectedPayload) {
+               if (awaitClearCameraPayloadRef.current) {
+                  emptyFramesSinceConfirmRef.current += 1;
+                  if (emptyFramesSinceConfirmRef.current >= CAMERA_RESCAN_EMPTY_FRAMES) {
+                     lastScannedRef.current = '';
+                     awaitClearCameraPayloadRef.current = false;
+                     emptyFramesSinceConfirmRef.current = 0;
+                  }
+               }
                return;
             }
 
+            if (detectedPayload === lastScannedRef.current) {
+               if (awaitClearCameraPayloadRef.current) {
+                  emptyFramesSinceConfirmRef.current = 0;
+               }
+               return;
+            }
+
+            awaitClearCameraPayloadRef.current = false;
+            emptyFramesSinceConfirmRef.current = 0;
             lastScannedRef.current = detectedPayload;
             setState(detectedPayload, 'lastScannedPayload');
-            void submitQrPayload(detectedPayload);
+            void submitQrPayloadRef.current(detectedPayload);
          }, CAMERA_SCAN_INTERVAL_MS);
       } catch {
          stopCamera();
@@ -578,7 +646,6 @@ export function useLogic(
       state.isCameraActive,
       state.isCameraStarting,
       stopCamera,
-      submitQrPayload,
       translate,
       videoRef,
    ]);
