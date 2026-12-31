@@ -33,10 +33,18 @@ import type * as Types from './type';
 export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) => {
    const scannerInputRef = useRef<HTMLInputElement>(null);
    const cameraSectionRef = useRef<HTMLDivElement>(null);
+   const feedbackSectionRef = useRef<HTMLDivElement>(null);
    const videoRef = useRef<HTMLVideoElement>(null);
    const canvasRef = useRef<HTMLCanvasElement>(null);
 
-   const { state, param, func } = useLogic(properties, scannerInputRef, cameraSectionRef, videoRef, canvasRef);
+   const { state, param, func } = useLogic(
+      properties,
+      scannerInputRef,
+      cameraSectionRef,
+      feedbackSectionRef,
+      videoRef,
+      canvasRef,
+   );
    const { root, stats, card, qr, feedback, manual, edit_modal } = useStyle;
 
    const formatDateTime = (isoOrEpoch: string | number | null) => {
@@ -268,7 +276,10 @@ export const GuardCheckIn: AdminWeb.Component<Types.Properties> = (properties) =
                </div>
             )}
 
-            <div className={root.right_col({ singleColumn: isSingleColumn })}>
+            <div
+               ref={feedbackSectionRef}
+               className={root.right_col({ singleColumn: isSingleColumn })}
+            >
                <div className={card.wrapper}>
                   <div className={card.header}>
                      <div className={card.title_row}>

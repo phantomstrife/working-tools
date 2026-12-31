@@ -85,6 +85,7 @@ export function useLogic(
    properties: Types.Properties,
    scannerInputRef: React.RefObject<HTMLInputElement | null>,
    cameraSectionRef: React.RefObject<HTMLDivElement | null>,
+   feedbackSectionRef: React.RefObject<HTMLDivElement | null>,
    videoRef: React.RefObject<HTMLVideoElement | null>,
    canvasRef: React.RefObject<HTMLCanvasElement | null>,
 ) {
@@ -369,10 +370,16 @@ export function useLogic(
 
          applyCheckInOutcome(serviceCheckIn.data, payload);
          if (SHOW_QR_SCANNER_BLOCK) {
-            scannerInputRef.current?.focus();
+            scannerInputRef.current?.focus({ preventScroll: true });
          }
+         window.requestAnimationFrame(() => {
+            feedbackSectionRef.current?.scrollIntoView({
+               behavior: 'smooth',
+               block: 'start',
+            });
+         });
       },
-      [applyCheckInOutcome, gameId, localizeError, scannerInputRef, setState],
+      [applyCheckInOutcome, feedbackSectionRef, gameId, localizeError, scannerInputRef, setState],
    );
 
    useEffect(() => {
